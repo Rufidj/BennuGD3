@@ -1,5 +1,6 @@
 name: Build and release BGD3
 
+# To launch it by hand: Actions tab, "Build and release BGD3", "Run workflow".
 # Runs when a release is created (the files are attached to it) or by hand (the files are kept as artifacts).
 # PS3, PS4 and macOS are not built here: they need toolchains or SDKs that the runners do not have.
 
