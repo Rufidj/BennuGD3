@@ -1,0 +1,37 @@
+info 10x6
+fila 0 -1999829637137850880
+fila 5 386172612014145024
+fila 10 8299249943170153984
+fila 15 8405950484130668032
+clone 1 3080348220968935680
+block 1998630859367398912 6030336735757393408
+put 4208833737105850368
+cpoint 1 2,3
+texto 59x8
+x=14 dist=26 ang=-1
+x=18 dist=22 ang=-1
+x=22 dist=18 ang=-1
+x=26 dist=14 ang=-1
+x=30 dist=10 ang=-1
+colision en x=34 con dx=6 cbox=-1 pen=-3,-7
+x=34 dist=6 ang=-1
+colision en x=38 con dx=2 cbox=-1 pen=-7,-7
+x=38 dist=2 ang=-1
+colision en x=42 con dx=-2 cbox=-1 pen=7,-7
+x=42 dist=2 ang=-1
+colision en x=46 con dx=-6 cbox=-1 pen=3,-7
+x=46 dist=6 ang=-1
+x=50 dist=10 ang=-1
+x=54 dist=14 ang=-1
+colisiones=4
+real 0 0
+advance 28.660254 15
+xadvance 28.660254 10
+region_out=0
+region_out lejos=1
+pantalla 1679762239713544704
+pantalla2 2326450891768171008
+pantalla3 -5032121676150396416
+mouse 32 24 1
+tecla 0 0
+salida 0

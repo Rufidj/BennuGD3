@@ -1,5 +1,6 @@
 build/*
 *.dcb
+*.dcb3
 save.dat
 *.tar*
 
@@ -28,3 +29,21 @@ android_projects/*/build/
 android_projects/*/.gradle/
 android_projects/*/app/build/
 android_projects/*/app/.cxx/
+
+# generado por bgdapps/make-fakedl.sh (build estatico)
+bgdapps/include/fake_dl.h
+otros_tests/
+
+# SDL2 real para Linux (vendor/build-sdl2.sh)
+vendor/sdl2/
+
+# dependencias de Android (copia local, no se versiona)
+vendor/android/
+
+# generado y copias locales: no se versionan
+/release/
+/tmp/
+/games/BGD2-BubbleBobble/
+/games/bgd2-columns/
+/games/Echov1.3.4 (10 anniversary)/
+/games/EEEEK! EEEEEK! HOOOOOOK!!!/

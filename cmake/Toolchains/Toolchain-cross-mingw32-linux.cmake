@@ -32,3 +32,10 @@ SET(CMAKE_FIND_ROOT_PATH  /usr/${COMPILER_PREFIX} ${USER_CMAKE_FIND_PATH})
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
 set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
+
+# pkg-config de la toolchain (sdl2.pc, SDL2_mixer.pc, theora... del sysroot mingw), nunca el del host:
+# con el del host se enlazaria libSDL2 de Linux dentro de un .exe.
+find_program(_bgd_cross_pkgconfig NAMES ${COMPILER_PREFIX}-pkg-config NO_CMAKE_FIND_ROOT_PATH)
+if(_bgd_cross_pkgconfig)
+    set(PKG_CONFIG_EXECUTABLE "${_bgd_cross_pkgconfig}" CACHE FILEPATH "pkg-config de la toolchain cruzada" FORCE)
+endif()

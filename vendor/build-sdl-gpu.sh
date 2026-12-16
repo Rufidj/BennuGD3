@@ -2,7 +2,7 @@
 
 show_help() {
     echo "usage:"
-    echo "    $0 [windows|windows32|linux|linux32|switch] [debug] [clean] [verbose] [one-job]"
+    echo "    $0 [windows|windows32|linux|linux32|switch] [debug] [clean] [verbose] [one-job] [vulkan|no-vulkan]"
     exit 1
 }
 
@@ -78,6 +78,7 @@ build_target() {
                 CMAKE_EXTRA="-DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK/build/cmake/android.toolchain.cmake \
                     -DANDROID_ABI=$ABI \
                     -DANDROID_PLATFORM=android-$API \
+                    -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 \
                     -DPREFIX_JNI=$PREFIX_JNI \
                     -DSDL2_INCLUDE_DIR=$PREFIX_JNI/include/SDL2 \
                     -DSDL2_LIBRARY=$PREFIX_JNI/lib/libSDL2.so"
@@ -91,6 +92,7 @@ build_target() {
                 CMAKE_EXTRA="-DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK/build/cmake/android.toolchain.cmake \
                     -DANDROID_ABI=$ABI \
                     -DANDROID_PLATFORM=android-$API \
+                    -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 \
                     -DPREFIX_JNI=$PREFIX_JNI \
                     -DSDL2_INCLUDE_DIR=$PREFIX_JNI/include/SDL2 \
                     -DSDL2_LIBRARY=$PREFIX_JNI/lib/libSDL2.so"
@@ -104,6 +106,7 @@ build_target() {
                 CMAKE_EXTRA="-DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK/build/cmake/android.toolchain.cmake \
                     -DANDROID_ABI=$ABI \
                     -DANDROID_PLATFORM=android-$API \
+                    -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 \
                     -DPREFIX_JNI=$PREFIX_JNI \
                     -DSDL2_INCLUDE_DIR=$PREFIX_JNI/include/SDL2 \
                     -DSDL2_LIBRARY=$PREFIX_JNI/lib/libSDL2.so"
@@ -117,9 +120,19 @@ build_target() {
                 CMAKE_EXTRA="-DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK/build/cmake/android.toolchain.cmake \
                     -DANDROID_ABI=$ABI \
                     -DANDROID_PLATFORM=android-$API \
+                    -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 \
                     -DPREFIX_JNI=$PREFIX_JNI \
                     -DSDL2_INCLUDE_DIR=$PREFIX_JNI/include/SDL2 \
                     -DSDL2_LIBRARY=$PREFIX_JNI/lib/libSDL2.so"
+                ;;
+
+            vulkan)
+                # ya es el valor por defecto donde se admite
+                VULKAN=ON
+                ;;
+
+            no-vulkan)
+                VULKAN=OFF
                 ;;
 
             debug)
@@ -150,6 +163,35 @@ build_target() {
         show_help
     fi
 
+    # Vulkan (y OpenGL, para quien lo pida al arrancar) en toda plataforma que admita Vulkan
+    if [ -z "$VULKAN" ]; then
+        case $TARGET in
+            linux-gnu|i386-linux-gnu|x86_64-w64-mingw32|i686-w64-mingw32|*-linux-android*) VULKAN=ON ;;
+        esac
+    fi
+    VULKAN_EXTRA=""
+    if [ "$VULKAN" = "ON" ]; then
+        VULKAN_EXTRA="-UDISABLE_*"      # OpenGL con los valores propios de SDL_gpu: se elige al arrancar
+        case $TARGET in
+            *-w64-mingw32|*-linux-android*)
+                TC=""
+                for a in $CMAKE_EXTRA; do
+                    case $a in -DCMAKE_TOOLCHAIN_FILE=*|-DANDROID_*|-DBUILD_WIN32=*) TC="$TC $(echo "$a" | sed "s|=\.\./\.\./|=$PWD/../|")" ;; esac
+                done
+                sh ./build-glslang.sh $TARGET $TC || exit 1
+                VULKAN_EXTRA="$VULKAN_EXTRA -DVULKAN_HEADERS_DIR=$PWD/glslang/include -Dglslang_DIR=$PWD/glslang/$TARGET/lib/cmake/glslang"
+                ;;
+        esac
+    fi
+
+    if [ "$TARGET" = "linux-gnu" ]; then
+        # el mismo SDL2 con el que se compila BGD3 (build.sh)
+        sh ./build-sdl2.sh "$TARGET" || exit 1
+        SDL2_PREFIX="$PWD/sdl2/$TARGET"
+        PKG_CONFIG_PATH="$SDL2_PREFIX/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+        CMAKE_EXTRA="$CMAKE_EXTRA -U*SDL2_* -DSDL2_DIR=$SDL2_PREFIX/lib/cmake/SDL2 -DSDL2_INCLUDE_DIR=$SDL2_PREFIX/include/SDL2 -DSDL2_LIBRARY=$SDL2_PREFIX/lib/libSDL2.so"
+    fi
+
     export PKG_CONFIG_PATH
     export TARGET
 
@@ -166,7 +208,21 @@ build_target() {
 
     #cmake ../.. $DEBUG -DCMAKE_BUILD_TYPE=$BUILD_TYPE $CMAKE_EXTRA $VERBOSE -DSDL_gpu_BUILD_TESTS=YES -DSDL_gpu_BUILD_VIDEO_TEST=YES -DSDL_gpu_BUILD_TOOLS=YES
     #cmake ../.. $DEBUG -DCMAKE_BUILD_TYPE=$BUILD_TYPE $CMAKE_EXTRA $VERBOSE -DSDL_gpu_BUILD_TESTS=YES -DBUILD_TESTS=YES -DBUILD_VIDEO_TEST=YES -DBUILD_TOOLS=YES
-    cmake ../.. $DEBUG -DINCLUDE_DIRECTORIES="${INCLUDE_DIRECTORIES}" -DCMAKE_BUILD_TYPE=$BUILD_TYPE $CMAKE_EXTRA $VERBOSE -DSDL_gpu_BUILD_TESTS=NO -DBUILD_TESTS=NO -DBUILD_VIDEO_TEST=NO -DBUILD_TOOLS=NO -DBUILD_DEMOS=NO -DBUILD_STATIC=YES
+    # sin OpenGL ya no llegan solas las librerias que venian con el
+    LINK_EXTRA=()
+    if [ "$VULKAN" = "ON" ]; then
+        case $TARGET in
+            *-linux-android*) LINK_EXTRA=("-DCMAKE_CXX_STANDARD_LIBRARIES=-llog -landroid -lc++_static -lc++abi -latomic -lm") ;;
+            *-w64-mingw32)    LINK_EXTRA=("-DCMAKE_SHARED_LINKER_FLAGS=-static -static-libgcc -static-libstdc++") ;;
+        esac
+    fi
+
+    # libraries look for their dependencies next to themselves, not in the build tree
+    case $TARGET in
+        *linux-gnu) LINK_EXTRA+=(-DCMAKE_BUILD_WITH_INSTALL_RPATH=ON '-DCMAKE_INSTALL_RPATH=$ORIGIN') ;;
+    esac
+
+    cmake ../.. "${LINK_EXTRA[@]}" $DEBUG -DINCLUDE_DIRECTORIES="${INCLUDE_DIRECTORIES}" -DCMAKE_BUILD_TYPE=$BUILD_TYPE $CMAKE_EXTRA $VERBOSE -DSDL_gpu_BUILD_TESTS=NO -DBUILD_TESTS=NO -DBUILD_VIDEO_TEST=NO -DBUILD_TOOLS=NO -DBUILD_DEMOS=NO -DBUILD_STATIC=YES ${VULKAN:+-DENABLE_VULKAN=$VULKAN} $VULKAN_EXTRA || exit 1
     if grep -q "CMAKE_GENERATOR:INTERNAL=Ninja" CMakeCache.txt; then
         ninja
     elif grep -q "CMAKE_GENERATOR:INTERNAL=Unix Makefiles" CMakeCache.txt; then

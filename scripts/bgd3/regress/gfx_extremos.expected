@@ -1,0 +1,6 @@
+linea horizontal, extremos: en (10,20)=si en (30,20)=si
+linea vertical, extremos: en (40,10)=si en (40,30)=si
+punto y el de abajo: en (30,20)=si en (30,21)=no
+triangulo, vertices: en (50,10)=si en (10,40)=si
+triangulo relleno, lado de arriba e izquierdo: en (30,10)=no en (10,25)=si
+salida 0

@@ -1,0 +1,42 @@
+--- a/gpu/ps4_vk_wsi.cpp
++++ b/gpu/ps4_vk_wsi.cpp
+@@ -614,7 +614,6 @@
+     auto allocate = device_fn<PFN_vkAllocateMemory>(device, "vkAllocateMemory");
+     auto map = device_fn<PFN_vkMapMemory>(device, "vkMapMemory");
+     auto bind = device_fn<PFN_vkBindImageMemory>(device, "vkBindImageMemory");
+-    auto layout_of = device_fn<PFN_vkGetImageSubresourceLayout>(device, "vkGetImageSubresourceLayout");
+     VkImageUsageFlags usage = info->imageUsage | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+     // Storage only where linear images of the format can be: asked of a format that can't, image creation is invalid
+     // usage, not an error code to fall back on. (FSR, which needs it, then can't run: said once in the log.)
+@@ -632,7 +631,11 @@
+         ici.mipLevels = 1;
+         ici.arrayLayers = 1;
+         ici.samples = VK_SAMPLE_COUNT_1_BIT;
+-        ici.tiling = VK_IMAGE_TILING_LINEAR;
++        ici.tiling = VK_IMAGE_TILING_OPTIMAL;
++        // "de pantalla" (wsi_image_create_info de Mesa): mosaico display 2D, el que VideoOut sabe leer
++        struct { VkStructureType sType; const void* pNext; bool scanout; bool blit_src; } wsi_info{
++            VkStructureType(1000001002), nullptr, true, false};
++        ici.pNext = &wsi_info;
+         ici.usage = usage;
+         ici.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+         step("wsi: image %u: vkCreateImage", k);
+@@ -676,16 +679,12 @@
+         VkDeviceSize offset = ((at + kFramebufferAlign - 1) & ~(kFramebufferAlign - 1)) - at;
+         offset = (offset + req.alignment - 1) & ~(req.alignment - 1);
+         bind(device, sc->images[k], sc->memory[k], offset);
+-        VkImageSubresource sub{VK_IMAGE_ASPECT_COLOR_BIT, 0, 0};
+-        VkSubresourceLayout layout;
+-        layout_of(device, sc->images[k], &sub, &layout);
+-        addresses[k] = base + offset + layout.offset;
+-        pitch = uint32_t(layout.rowPitch / 4);
++        addresses[k] = base + offset;
+         sc->pitch = pitch;
+     }
+     OrbisVideoOutBufferAttribute attribute;
+     const uint32_t pixel_format = bgra ? kPixelFormatA8R8G8B8Srgb : ORBIS_VIDEO_OUT_PIXEL_FORMAT_A8B8G8R8_SRGB;
+-    sceVideoOutSetBufferAttribute(&attribute, pixel_format, ORBIS_VIDEO_OUT_TILING_MODE_LINEAR, 0, kScreenWidth,
++    sceVideoOutSetBufferAttribute(&attribute, pixel_format, ORBIS_VIDEO_OUT_TILING_MODE_TILE, 0, kScreenWidth,
+                                   kScreenHeight, pitch);
+     // a free bank (the old swapchain is usually still on screen while this one registers)
+     release_retired();

@@ -9,7 +9,8 @@ add_definitions(-DVERSION="2.0.0")
 add_definitions(${EXTRA_CFLAGS})
 
 if (LIBRARY_BUILD_TYPE STREQUAL "STATIC")
-    file(GLOB MODULE_HEADERS "${CMAKE_SOURCE_DIR}/modules/*")
+    file(GLOB MODULE_HEADERS "${CMAKE_SOURCE_DIR}/bgdmodules/*")
+    list(FILTER MODULE_HEADERS EXCLUDE REGEX "/(unified|libmod_example)$")
 
     find_package(SDL2 REQUIRED)
     find_package(SDL2_mixer REQUIRED)
@@ -29,7 +30,7 @@ if (LIBRARY_BUILD_TYPE STREQUAL "STATIC")
     endforeach()
 endif()
 
-include_directories(${CMAKE_SOURCE_DIR}/core/include ${CMAKE_SOURCE_DIR}/core/bgdrtm ${CMAKE_SOURCE_DIR}/tools/moddesc ${INCLUDE_DIRECTORIES})
+include_directories(${CMAKE_SOURCE_DIR}/bgdapps/include ${CMAKE_SOURCE_DIR}/bgdapps/bgdrtm ${CMAKE_SOURCE_DIR}/tools/moddesc ${INCLUDE_DIRECTORIES})
 
 file(GLOB SOURCES
      "${CMAKE_SOURCE_DIR}/tools/moddesc/*.c"

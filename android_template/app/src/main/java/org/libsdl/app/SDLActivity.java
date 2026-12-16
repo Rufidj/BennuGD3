@@ -413,6 +413,16 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
         }
 
         setContentView(mLayout);
+        // BGD3: desde Android 15 la ventana ocupa tambien las barras del sistema y taparian el juego; se deja el sitio de
+        // las barras y del recorte de la camara, como en las versiones anteriores (a pantalla completa no hay barras: 0)
+        if (Build.VERSION.SDK_INT >= 35) {
+            mLayout.setOnApplyWindowInsetsListener((v, insets) -> {
+                android.graphics.Insets i = insets.getInsets(android.view.WindowInsets.Type.systemBars()
+                        | android.view.WindowInsets.Type.displayCutout());
+                v.setPadding(i.left, i.top, i.right, i.bottom);
+                return insets;
+            });
+        }
 
         setWindowStyle(false);
 
@@ -1375,7 +1385,12 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
             onNativeKeyDown(keyCode);
             return true;
         } else if (event.getAction() == KeyEvent.ACTION_UP) {
-            onNativeKeyUp(keyCode);
+            // BGD3: el gesto "atras" baja y sube la tecla a la vez, entre dos fotogramas, y key(_ESC) no la veia
+            if (keyCode == KeyEvent.KEYCODE_BACK && event.getEventTime() - event.getDownTime() < 100) {
+                new Handler().postDelayed(() -> onNativeKeyUp(KeyEvent.KEYCODE_BACK), 100);
+            } else {
+                onNativeKeyUp(keyCode);
+            }
             return true;
         }
 

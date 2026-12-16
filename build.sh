@@ -2,7 +2,7 @@
 
 show_help() {
     echo "usage:"
-    echo "    $0 [windows|windows32|linux|linux32|switch|macosx|ps3] [debug] [clean] [packages] [use_sdl2|use_sdl2_gpu] [verbose] [static] [one-job]"
+    echo "    $0 [windows|windows32|linux|linux32|switch|macosx|ps3|ps4] [debug] [clean] [packages] [use_sdl2|use_sdl2_gpu] [verbose] [static] [one-job]"
     exit 1
 }
 
@@ -133,6 +133,7 @@ build_target() {
     local EXTRA_CFLAGS=
     local MISC_FLAGS=
     local ONE_JOB=0
+    local MAKE_TARGET=
 
     args=$@
 
@@ -164,6 +165,8 @@ build_target() {
                 COMPILER=""
                 SDL2GPUDIR="../../vendor/sdl-gpu/build/$ENV{TARGET}"
                 STATIC_ENABLED=1 # force STATIC
+                # video Theora desactivado: libvorbis (theoraplay) y libvorbisidec/Tremor (SDL2_mixer de devkitPro) chocan al enlazar
+                MISC_FLAGS+=" -DBGDCORE_VIDEO=OFF"
                 if [ "$MSYSTEM" = "" ]; then
                     # linux
                     CMAKE_EXTRA="-DCMAKE_TOOLCHAIN_FILE=$DEVKITPRO/cmake/Switch.cmake -DBUILD_TARGET=interpreter"
@@ -198,6 +201,28 @@ build_target() {
                 CMAKE_INCLUDE_DIRECTORIES=$PS3DEV/ppu/include:$PS3DEV/ppu/include/simdmath
                 CMAKE_LIBRARY_DIRECTORIES=$PS3DEV/ppu/lib
                 CMAKE_PREFIX_PATH=$PS3DEV/ppu
+                ;;
+
+            ps4)
+                # PS4 va con Vulkan (build/x86_64-ps4-elf-vulkan, lo que usa `bgdc -t ps4`). PS4_RENDERER=software: el antiguo.
+                if [ "$PS4_RENDERER" != software ]; then
+                    sh scripts/bgd3/native/ps4_vulkan/build.sh || exit 1
+                    return
+                fi
+                # OpenOrbis (PacBrew). SIN PROBAR: falta compilar con el toolchain.
+                MAKE_TARGET=bgdcore          # solo el core: el interprete aun no compila para PS4
+                TARGET=x86_64-pc-freebsd-elf   # el toolchain de OpenOrbis impone este nombre
+                COMPILER=""
+                STATIC_ENABLED=1
+                USE_SDL2=1
+                USE_SDL2_GPU=0
+                export OPENORBIS=${OPENORBIS:-/opt/pacbrew/ps4/openorbis}
+                export OO_PS4_TOOLCHAIN=$OPENORBIS
+                # video: libtheoradec no viene en PacBrew, la instala scripts/bgd3/native/ps4_theora.sh
+                MISC_FLAGS+=" -DBGDCORE_VIDEO=ON"
+                CMAKE_EXTRA="-DCMAKE_TOOLCHAIN_FILE=${PS4_CMAKE_TOOLCHAIN:-$OPENORBIS/cmake/ps4.cmake} -DBUILD_TARGET=interpreter"
+                # openorbis-pkg-config borra PKG_CONFIG_SYSROOT_DIR: con el toolchain fuera de /opt/pacbrew se usa el del sistema
+                [[ "$OPENORBIS" == /opt/pacbrew/* ]] || CMAKE_EXTRA+=" -DPKG_CONFIG_EXECUTABLE=$(command -v pkg-config)"
                 ;;
 
             windows32|win32)
@@ -271,6 +296,7 @@ build_target() {
                 CMAKE_EXTRA="-DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK/build/cmake/android.toolchain.cmake \
                     -DANDROID_ABI=$ABI \
                     -DANDROID_PLATFORM=android-$API \
+                    -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 \
                     -DPREFIX_JNI=$PREFIX_JNI \
                     -DSDL2_INCLUDE_DIR=$PREFIX_JNI/include/SDL2 \
                     -DSDL2_IMAGE_INCLUDE_DIR=$PREFIX_JNI/include \
@@ -289,6 +315,7 @@ build_target() {
                 CMAKE_EXTRA="-DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK/build/cmake/android.toolchain.cmake \
                     -DANDROID_ABI=$ABI \
                     -DANDROID_PLATFORM=android-$API \
+                    -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 \
                     -DPREFIX_JNI=$PREFIX_JNI \
                     -DSDL2_INCLUDE_DIR=$PREFIX_JNI/include/SDL2 \
                     -DSDL2_IMAGE_INCLUDE_DIR=$PREFIX_JNI/include \
@@ -307,6 +334,7 @@ build_target() {
                 CMAKE_EXTRA="-DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK/build/cmake/android.toolchain.cmake \
                     -DANDROID_ABI=$ABI \
                     -DANDROID_PLATFORM=android-$API \
+                    -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 \
                     -DPREFIX_JNI=$PREFIX_JNI \
                     -DSDL2_INCLUDE_DIR=$PREFIX_JNI/include/SDL2 \
                     -DSDL2_IMAGE_INCLUDE_DIR=$PREFIX_JNI/include \
@@ -325,6 +353,7 @@ build_target() {
                 CMAKE_EXTRA="-DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK/build/cmake/android.toolchain.cmake \
                     -DANDROID_ABI=$ABI \
                     -DANDROID_PLATFORM=android-$API \
+                    -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 \
                     -DPREFIX_JNI=$PREFIX_JNI \
                     -DSDL2_INCLUDE_DIR=$PREFIX_JNI/include/SDL2 \
                     -DSDL2_IMAGE_INCLUDE_DIR=$PREFIX_JNI/include \
@@ -356,23 +385,24 @@ build_target() {
                 mkdir -p packages 2>/dev/null
                 rm -f packages/*
                 if [[ -d build/linux-gnu/bin  ]]; then
-                    tar -zcvf packages/bgd2-linux-gnu-$(date +"%Y-%m-%d").tgz build/linux-gnu/bin/* dependencies/linux-gnu/* WhatsNew.txt --transform='s,[^/]*/,,g';
+                    tar -zcvf packages/bgd3-linux-gnu-$(date +"%Y-%m-%d").tgz build/linux-gnu/bin/* dependencies/linux-gnu/* WhatsNew.txt --transform='s,[^/]*/,,g';
                 fi
                 if [[ -d build/i386-linux-gnu/bin ]]; then
-                    tar -zcvf packages/bgd2-i386-linux-gnu-$(date +"%Y-%m-%d").tgz build/i386-linux-gnu/bin/* dependencies/i386-linux-gnu/* WhatsNew.txt --transform='s,[^/]*/,,g';
+                    tar -zcvf packages/bgd3-i386-linux-gnu-$(date +"%Y-%m-%d").tgz build/i386-linux-gnu/bin/* dependencies/i386-linux-gnu/* WhatsNew.txt --transform='s,[^/]*/,,g';
                 fi
                 if [[ -d build/i686-w64-mingw32/bin ]]; then
-                    rar a -ep1 packages/bgd2-i686-w64-mingw32-$(date +"%Y-%m-%d").rar build/i686-w64-mingw32/bin/*.exe build/i686-w64-mingw32/bin/*.dll dependencies/i686-w64-mingw32/* WhatsNew.txt;
+                    rar a -ep1 packages/bgd3-i686-w64-mingw32-$(date +"%Y-%m-%d").rar build/i686-w64-mingw32/bin/*.exe build/i686-w64-mingw32/bin/*.dll dependencies/i686-w64-mingw32/* WhatsNew.txt;
                 fi
                 if [[ -d build/x86_64-w64-mingw32/bin ]]; then
-                    rar a -ep1 packages/bgd2-x86_64-w64-mingw32-$(date +"%Y-%m-%d").rar build/x86_64-w64-mingw32/bin/*.exe build/x86_64-w64-mingw32/bin/*.dll dependencies/x86_64-w64-mingw32/* WhatsNew.txt;
+                    rar a -ep1 packages/bgd3-x86_64-w64-mingw32-$(date +"%Y-%m-%d").rar build/x86_64-w64-mingw32/bin/*.exe build/x86_64-w64-mingw32/bin/*.dll dependencies/x86_64-w64-mingw32/* WhatsNew.txt;
                 fi
                 if [[ -d build/aarch64-none-elf/bin ]]; then
-                    tar -zcvf packages/bgd2-aarch64-none-elf-$(date +"%Y-%m-%d").tgz build/aarch64-none-elf/bin/bgdi.elf WhatsNew.txt  --transform='s,[^/]*/,,g';
+                    tar -zcvf packages/bgd3-aarch64-none-elf-$(date +"%Y-%m-%d").tgz build/aarch64-none-elf/bin/bgd3i.elf WhatsNew.txt  --transform='s,[^/]*/,,g';
                 fi
                 if [[ -d build/x86_64-apple-darwin14/bin ]]; then
-                    build_app bgdc
-                    build_app bgdi
+                    build_app bgd3c
+                    build_app bgd3i
+                    build_app bgd3
                     build_app moddesc
                 fi
                 exit 0
@@ -426,9 +456,21 @@ build_target() {
     then
         EXTRA_CFLAGS+=" -D__STATIC__"
         LIBRARY_BUILD_TYPE=STATIC
-        cd core
+        cd bgdapps
         ./make-fakedl.sh
         cd -
+    fi
+
+    if [ "$TARGET" == "linux-gnu" ]
+    then
+        # SDL2 real propio, no el del sistema (que puede ser sdl2-compat)
+        sh vendor/build-sdl2.sh "$TARGET" || exit 1
+        SDL2_PREFIX="$PWD/vendor/sdl2/$TARGET"
+        PKG_CONFIG_PATH="$SDL2_PREFIX/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+        # -U: un build ya configurado guarda las rutas del SDL2 del sistema
+        CMAKE_EXTRA+=" -U*SDL2_* -UBGC_PC_SDL2* -DSDL2_DIR=$SDL2_PREFIX/lib/cmake/SDL2"
+        CMAKE_EXTRA+=" -DSDL2_INCLUDE_DIR=$SDL2_PREFIX/include/SDL2 -DSDL2_LIBRARY=$SDL2_PREFIX/lib/libSDL2.so"
+        CMAKE_EXTRA+=' -DCMAKE_BUILD_RPATH=$ORIGIN'
     fi
 
     export PKG_CONFIG_PATH
@@ -447,17 +489,23 @@ build_target() {
     echo "### Building BennuGD ($TARGET) ###"
     mkdir -p build/$TARGET 2>/dev/null
     cd build/$TARGET
-    cmake ../.. $DEBUG ${CMAKE_CXX_COMPILER} -DTARGET=${TARGET} -DINCLUDE_DIRECTORIES="${INCLUDE_DIRECTORIES}" -DCMAKE_BUILD_TYPE=$BUILD_TYPE $CMAKE_EXTRA $VERBOSE -DEXTRA_CFLAGS="$EXTRA_CFLAGS" $MISC_FLAGS -DLIBRARY_BUILD_TYPE=$LIBRARY_BUILD_TYPE -DSTDLIBSFLAGS="${STDLIBSFLAGS}"
+    cmake ../.. $DEBUG ${CMAKE_CXX_COMPILER} -DTARGET=${TARGET} -DINCLUDE_DIRECTORIES="${INCLUDE_DIRECTORIES}" -DCMAKE_BUILD_TYPE=$BUILD_TYPE $CMAKE_EXTRA $VERBOSE -DEXTRA_CFLAGS="$EXTRA_CFLAGS" $MISC_FLAGS -DLIBRARY_BUILD_TYPE=$LIBRARY_BUILD_TYPE -DSTDLIBSFLAGS="${STDLIBSFLAGS}" || exit 1
     if grep -q "CMAKE_GENERATOR:INTERNAL=Ninja" CMakeCache.txt; then
-        ninja
+        ninja || exit 1
     elif grep -q "CMAKE_GENERATOR:INTERNAL=Unix Makefiles" CMakeCache.txt; then
         if [ $ONE_JOB -eq 0 ]; then
-            make -j
+            make -j $MAKE_TARGET || exit 1
         else
-            make
+            make $MAKE_TARGET || exit 1
         fi
     fi
     cd -
+
+    # la biblioteca viaja con los binarios (los paquetes copian bin/ entero)
+    if [ "$TARGET" == "linux-gnu" ]
+    then
+        cp -f "$SDL2_PREFIX/lib/libSDL2-2.0.so.0" "build/$TARGET/bin/" || exit 1
+    fi
 
 }
 
