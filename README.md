@@ -105,3 +105,7 @@ cmake -S bgdcore -B build-core && cmake --build build-core && ctest --test-dir b
 ## License
 
 MIT, see `LICENSE.md`.
+
+## Support the project
+
+If BennuGD is useful to you, you can [support its development with a PayPal donation](https://www.paypal.com/donate/?hosted_button_id=FWQEW9A29VVAN).
