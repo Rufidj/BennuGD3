@@ -31,7 +31,7 @@
 #include "bgdrtm.h"
 #include "bgddl.h"
 
-#include "libbggfx.h"
+#include "bgd_gfx_link.h"
 #include "libmod_gfx.h"
 
 #include "bgload.h"

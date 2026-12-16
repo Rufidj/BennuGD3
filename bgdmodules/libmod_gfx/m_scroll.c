@@ -36,7 +36,7 @@
 #include "bgdrtm.h"
 #include "bgddl.h"
 
-#include "libbggfx.h"
+#include "bgd_gfx_link.h"
 #include "libmod_gfx.h"
 
 /* --------------------------------------------------------------------------- */
@@ -44,35 +44,35 @@
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_scroll_start( INSTANCE * my, int64_t * params ) {
-    scroll_start( params[0], params[1], params[2], params[3], params[4], params[5], params[6], 0, 0 );
+    bgc_gfx_scroll_start( params[0], params[1], params[2], params[3], params[4], params[5], params[6], 0, 0 );
     return 1;
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_scroll_start2( INSTANCE * my, int64_t * params ) {
-    scroll_start( params[0], params[1], params[2], params[3], params[4], params[5], params[6], params[7], params[8] );
+    bgc_gfx_scroll_start( params[0], params[1], params[2], params[3], params[4], params[5], params[6], params[7], params[8] );
     return 1;
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_scroll_start3( INSTANCE * my, int64_t * params ) {
-    scroll_start( params[0], params[1], params[2], params[1], params[3], params[4], params[5], 0, 0 );
+    bgc_gfx_scroll_start( params[0], params[1], params[2], params[1], params[3], params[4], params[5], 0, 0 );
     return 1;
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_scroll_stop( INSTANCE * my, int64_t * params ) {
-    scroll_stop( params[0] );
+    bgc_gfx_scroll_stop( params[0] );
     return 1;
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_scroll_move( INSTANCE * my, int64_t * params ) {
-    scroll_update( params[0] );
+    bgc_gfx_scroll_update( params[0] );
     return 1;
 }
 

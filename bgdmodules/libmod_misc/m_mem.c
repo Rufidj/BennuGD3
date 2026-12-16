@@ -32,162 +32,20 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* WIN32 INCLUDES */
-#ifdef WIN32
-#include <windows.h>
-#include <winbase.h>
-#include <windef.h>
-#endif
-
-/* BeOS INCLUDES */
-#ifdef TARGET_BEOS
-#include <unistd.h>
-#include <sys/utsname.h>
-#include <sys/types.h>
-#include <ctype.h>
-#include <be/kernel/OS.h>
-#endif
-
-/* LINUX INCLUDES */
-#ifdef __linux__
-#include <unistd.h>
-#include <sys/sysinfo.h>
-#include <sys/utsname.h>
-#include <ctype.h>
-#define KERNELC_V_1 2
-#define KERNELC_V_2 3
-#define KERNELC_V_3 16
-#endif
-
-/* Mac OS X INCLUDES */
-#ifdef __APPLE__
-#include <unistd.h>
-#include <sys/utsname.h>
-#include <ctype.h>
-#endif
-
-/* BSD INCLUDES */
-#ifdef TARGET_BSD
-#include <unistd.h>
-#include <sys/utsname.h>
-#include <ctype.h>
-#endif
-
-#ifdef __ANDROID__
-#include "strings.h"
-#endif
+#include <bgdcore/util.h>
 
 #include "bgddl.h"
 
 #include "libmod_misc.h"
 
-/*
- * Dynamic memory
- */
-
-/* Linux utility function */
-
-#ifdef __linux__
-static int kernel_version_type( void ) {
-    struct utsname sysinf;
-    int kernel_v[3];
-    int i, t, fv = 0;
-
-    if ( uname( &sysinf ) == -1 ) return -1;
-
-    bzero(( int* )kernel_v, sizeof( int )*3 );
-
-    for ( i = 0, t = 0; i <= 2; i++ ) {
-        if ( sysinf.release[t] ) {
-            kernel_v[i] = atoi( &sysinf.release[t] );
-            while ( sysinf.release[++t] && sysinf.release[t] != '.' )
-               ;
-            t++;
-        }
-    }
-
-               if ( kernel_v[0] > KERNELC_V_1 ) fv = 1; else if ( kernel_v[0] < KERNELC_V_1 ) fv = 2;
-    if ( !fv ) if ( kernel_v[1] > KERNELC_V_2 ) fv = 1; else if ( kernel_v[1] < KERNELC_V_2 ) fv = 2;
-    if ( !fv ) if ( kernel_v[2] > KERNELC_V_3 ) fv = 1; else if ( kernel_v[2] < KERNELC_V_3 ) fv = 2;
-
-    return fv;
-}
-#endif
-
-/* MEMORY_FREE()
- *  Returns the number of free bytes (physycal memory only)
- *  This value is intended only for informational purposes
- *  and may or may not be an approximation.
- */
+/* BGD3: la memoria libre/total y los rellenos de 16/32/64 bits estan en libbgdcore (bgdcore/util.h). */
 
 int64_t libmod_misc_mem_memory_free( INSTANCE * my, int64_t * params ) {
-#ifdef WIN32
-    MEMORYSTATUS mem;
-    GlobalMemoryStatus( &mem );
-    return mem.dwAvailPhys;
-
-#elif defined(TARGET_BEOS)
-    system_info info;
-    get_system_info( &info );
-    return B_PAGE_SIZE * ( info.max_pages - info.used_pages );
-
-#elif !defined(__APPLE__) && !defined(TARGET_WII) && !defined(__SWITCH__) && !defined(PS3_PPU)
-    /* Linux and other Unix (?) */
-    struct sysinfo meminf;
-    int fv;
-
-    if ( sysinfo( &meminf ) == -1 ) return -1;
-
-    if ( !( fv = kernel_version_type() ) ) return -1;
-
-    if ( fv == 1 )
-        return meminf.freeram * meminf.mem_unit;
-    else
-        return meminf.freeram;
-
-    return -1;
-
-#else
-    return 0; //TODO
-
-#endif
+    return bgc_memory_free();
 }
 
-/* MEMORY_TOTAL();
- *  Return total number of bytes of physical memory
- */
-
 int64_t libmod_misc_mem_memory_total( INSTANCE * my, int64_t * params ) {
-#ifdef WIN32
-    MEMORYSTATUS mem;
-    GlobalMemoryStatus( &mem );
-    return mem.dwTotalPhys;
-
-#elif defined(TARGET_BEOS)
-    system_info info;
-    get_system_info( &info );
-    return  B_PAGE_SIZE * ( info.max_pages );
-
-#elif !defined(__APPLE__) && !defined(TARGET_WII) && !defined(__SWITCH__) && !defined(PS3_PPU)
-    /* Linux and other Unix (?) */
-    struct sysinfo meminf;
-    int fv;
-
-    if ( sysinfo( &meminf ) == -1 ) return -1;
-
-    if ( !( fv = kernel_version_type() ) ) return -1;
-
-    if ( fv == 1 )
-        return meminf.totalram * meminf.mem_unit;
-    else
-        return meminf.totalram;
-
-    return -1;
-
-#else
-    return 0; //TODO
-
-#endif
+    return bgc_memory_total();
 }
 
 int64_t libmod_misc_mem_memcmp( INSTANCE * my, int64_t * params ) {
@@ -210,29 +68,17 @@ int64_t libmod_misc_mem_memset( INSTANCE * my, int64_t * params ) {
 }
 
 int64_t libmod_misc_mem_memset16( INSTANCE * my, int64_t * params ) {
-    uint16_t * ptr = ( uint16_t * )( intptr_t )params[0];
-    const uint16_t b = params[1];
-    int n;
-
-    for ( n = params[2]; n; n-- ) *ptr++ = b;
+    bgc_mem_set16(( void * )( intptr_t )params[0], ( uint16_t )params[1], ( size_t )params[2] );
     return 1;
 }
 
 int64_t libmod_misc_mem_memset32( INSTANCE * my, int64_t * params ) {
-    uint32_t * ptr = ( uint32_t * )( intptr_t )params[0];
-    const uint32_t b = params[1];
-    int n;
-
-    for ( n = params[2]; n; n-- ) *ptr++ = b;
+    bgc_mem_set32(( void * )( intptr_t )params[0], ( uint32_t )params[1], ( size_t )params[2] );
     return 1;
 }
 
 int64_t libmod_misc_mem_memset64( INSTANCE * my, int64_t * params ) {
-    uint64_t * ptr = ( uint64_t * )( intptr_t )params[0];
-    const uint64_t b = params[1];
-    int n;
-
-    for ( n = params[2]; n; n-- ) *ptr++ = b;
+    bgc_mem_set64(( void * )( intptr_t )params[0], ( uint64_t )params[1], ( size_t )params[2] );
     return 1;
 }
 

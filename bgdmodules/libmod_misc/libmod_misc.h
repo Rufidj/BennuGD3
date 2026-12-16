@@ -30,8 +30,9 @@
 /* ----------------------------------------------------------------- */
 
 #include "bgddl.h"
+#include <bgdcore/rterror.h>
 
-#include "b_crypt.h"
+#include <bgdcore/crypt.h>
 
 #include "m_crypt.h"
 #include "m_dir.h"

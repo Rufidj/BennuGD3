@@ -1,0 +1,84 @@
+# libmod_net.bgdn - manifiesto de traduccion nativa (formato: docs/bgd3/NATIVE.md)
+# Generado por scripts/bgd3/native/gen_bgdn.py; las lineas con plantilla escritas a mano se conservan al regenerar.
+@include <bgdcore/bgdcore.h>
+@include <bgdcore/net.h>
+
+@init
+    bgc_net_init();        /* Winsock en Windows y sockets en Switch, como module_initialize del modulo */
+@end
+@fini
+    bgc_net_exit();
+@end
+
+@helper bgdn_net_remote_addr
+static inline char * bgdn_net_remote_addr(void *n) { char ip[128]; return bgc_nstr_dup( bgc_net_remote_addr( ( bgc_net * ) n, ip, sizeof ip ) == 0 ? ip : "" ); }
+@end
+
+# --- funciones con firma C (convertidas de los @wrap por typed_wraps.py) ---
+@helper bgdn_net_send
+#define NET( n )    ( ( bgc_net * ) ( intptr_t ) p##n )
+static inline int64_t bgdn_net_send( int64_t p0, int64_t p1, int64_t p2 ) {
+    return ( int64_t ) bgc_net_send( NET( 0 ), ( const void * )( intptr_t ) p1, ( size_t ) p2 );
+}
+
+@end
+
+@helper bgdn_net_recv
+#define NET( n )    ( ( bgc_net * ) ( intptr_t ) p##n )
+static inline int64_t bgdn_net_recv( int64_t p0, int64_t p1, int64_t p2 ) {
+    return ( int64_t ) bgc_net_recv( NET( 0 ), ( void * )( intptr_t ) p1, ( size_t ) p2 );
+}
+
+@end
+
+@helper bgdn_net_close
+#define NET( n )    ( ( bgc_net * ) ( intptr_t ) p##n )
+static inline int64_t bgdn_net_close( int64_t p0 ) {
+    bgc_net_close( NET( 0 ) );
+    return 0;
+}
+
+@end
+
+@helper bgdn_net_getavailablebytes
+#define NET( n )    ( ( bgc_net * ) ( intptr_t ) p##n )
+static inline int64_t bgdn_net_getavailablebytes( int64_t p0 ) {
+    return ( int64_t ) bgc_net_available_bytes( NET( 0 ) );
+}
+
+@end
+
+@helper bgdn_net_getReceiveBufferSize
+#define NET( n )    ( ( bgc_net * ) ( intptr_t ) p##n )
+static inline int64_t bgdn_net_getReceiveBufferSize( int64_t p0 ) {
+    return ( int64_t ) bgc_net_receive_buffer_size( NET( 0 ) );
+}
+
+@end
+
+@helper bgdn_net_is_new_connection
+#define NET( n )    ( ( bgc_net * ) ( intptr_t ) p##n )
+static inline int64_t bgdn_net_is_new_connection( int64_t p0 ) {
+    return ( int64_t ) bgc_net_is_new_connection( NET( 0 ) );
+}
+
+@end
+
+@helper bgdn_net_is_message_incoming
+#define NET( n )    ( ( bgc_net * ) ( intptr_t ) p##n )
+static inline int64_t bgdn_net_is_message_incoming( int64_t p0 ) {
+    return ( int64_t ) bgc_net_is_message_incoming( NET( 0 ) );
+}
+
+@end
+
+NET_OPEN                   IISI                     : ( int64_t )( intptr_t ) bgc_net_open( $0, $1, *$s2 ? $s2 : NULL, $3 )
+NET_WAIT                   PIP                      : ( int64_t ) bgc_net_wait( ( bgc_list * )( intptr_t ) $0, $1, ( bgc_list * )( intptr_t ) $2 )
+NET_SEND                   PPI                      : bgdn_net_send( $0, $1, $2 )
+NET_RECV                   PPI                      : bgdn_net_recv( $0, $1, $2 )
+NET_CLOSE                  P                        : bgdn_net_close( $0 )
+NET_GETAVAILABLEBYTES      P                        : bgdn_net_getavailablebytes( $0 )
+NET_GETRECEIVEBUFFERSIZE   P                        : bgdn_net_getReceiveBufferSize( $0 )
+NET_GETREMOTEADDR          P                        : bgdn_net_remote_addr( ( void * )( intptr_t ) $0 )
+NET_IS_NEW_CONNECTION      P                        : bgdn_net_is_new_connection( $0 )
+NET_IS_MESSAGE_INCOMING    P                        : bgdn_net_is_message_incoming( $0 )

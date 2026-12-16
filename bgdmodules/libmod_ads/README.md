@@ -1,6 +1,6 @@
-# Mod Ads for BennuGD2 (Android)
+# Mod Ads for BennuGD3 (Android)
 
-This module allows you to monetize your BennuGD2 games on Android using Google AdMob (Banners and Interstitials).
+This module allows you to monetize your BennuGD3 games on Android using Google AdMob (Banners and Interstitials).
 
 ## Integration Steps
 
@@ -39,7 +39,7 @@ If you have a custom `SDLActivity.java`, ensure you handle the Banner Ad lifecyc
 
 ## BennuGD Usage
 
-Use the following functions in your BennuGD script (see `test_ads.prg` for example):
+Use the following functions in your BennuGD script (see `examples/28-ads`, `examples/30-ads-rewarded` and `examples/29-ads-consent`):
 
 ```bennugd
 // Initialize
@@ -67,4 +67,4 @@ ADS_HIDE_BANNER();
 This module is designed to compile on all platforms (Windows, Linux, macOS) to support cross-compilation and bytecode generation.
 
 - **On Android**: The functions are fully implemented and use JNI to interact with the Google Mobile Ads SDK.
-- **On other platforms**: The functions exist but do nothing (stubs). They return 0 or 1 as appropriate but have no effect. This allows tools like `bgdc` to compile scripts that use this module without errors.
+- **On other platforms**: The functions exist but do nothing (stubs). They return 0 or 1 as appropriate but have no effect. This allows tools like `bgd3c` to compile scripts that use this module without errors.

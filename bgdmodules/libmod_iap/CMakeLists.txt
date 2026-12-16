@@ -9,10 +9,10 @@ find_package(SDL2 REQUIRED)
 
 add_definitions(${EXTRA_CFLAGS})
 
-include_directories(${SDL2_INCLUDE_DIR} ${SDL2_INCLUDE_DIRS} ${CMAKE_SOURCE_DIR}/core/include ${CMAKE_SOURCE_DIR}/core/bgdrtm ${CMAKE_SOURCE_DIR}/modules/libmod_iap  ${INCLUDE_DIRECTORIES})
+include_directories(${SDL2_INCLUDE_DIR} ${SDL2_INCLUDE_DIRS} ${CMAKE_SOURCE_DIR}/bgdapps/include ${CMAKE_SOURCE_DIR}/bgdapps/bgdrtm ${CMAKE_SOURCE_DIR}/bgdmodules/libmod_iap  ${INCLUDE_DIRECTORIES})
 
 file(GLOB SOURCES_LIBMOD_IAP
-     "${CMAKE_SOURCE_DIR}/modules/libmod_iap/*.c"
+     "${CMAKE_SOURCE_DIR}/bgdmodules/libmod_iap/*.c"
      )
 
 add_library(mod_iap ${LIBRARY_BUILD_TYPE} ${SOURCES_LIBMOD_IAP})

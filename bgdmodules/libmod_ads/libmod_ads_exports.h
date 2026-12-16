@@ -38,25 +38,27 @@
 
 #if defined(__BGDC__) || !defined(__STATIC__)
 
+#include <bgdcore/ads.h>
+
 /* ----------------------------------------------------------------- */
 
 DLCONSTANT  __bgdexport( libmod_ads, constants_def)[] =
 {
     // Constantes para posiciones del banner
-    { "ADS_BANNER_POS_TOP"          , TYPE_QWORD    , 0                     },
-    { "ADS_BANNER_POS_BOTTOM"       , TYPE_QWORD    , 1                     },
+    { "ADS_BANNER_POS_TOP"          , TYPE_QWORD    , BGC_ADS_BANNER_POS_TOP                     },
+    { "ADS_BANNER_POS_BOTTOM"       , TYPE_QWORD    , BGC_ADS_BANNER_POS_BOTTOM                     },
     
     // Constantes para eventos
-    { "ADS_EVENT_NONE"              , TYPE_QWORD    , 0                     },
-    { "ADS_EVENT_INTERSTITIAL_CLOSED", TYPE_QWORD   , 1                     },
-    { "ADS_EVENT_REWARDED_LOADED"   , TYPE_QWORD    , 2                     },
-    { "ADS_EVENT_REWARDED_SHOW_FAILED", TYPE_QWORD  , 3                     },
-    { "ADS_EVENT_REWARDED_CLOSED"   , TYPE_QWORD    , 4                     },
-    { "ADS_EVENT_REWARDED_EARNED"   , TYPE_QWORD    , 5                     },
-    { "ADS_EVENT_CONSENT_READY"     , TYPE_QWORD    , 6                     },
-    { "ADS_EVENT_CONSENT_ERROR"     , TYPE_QWORD    , 7                     },
-    { "ADS_EVENT_CONSENT_FORM_DISMISSED", TYPE_QWORD, 8                     },
-    { "ADS_EVENT_CONSENT_FORM_ERROR", TYPE_QWORD    , 9                     },
+    { "ADS_EVENT_NONE"              , TYPE_QWORD    , BGC_ADS_EVENT_NONE                     },
+    { "ADS_EVENT_INTERSTITIAL_CLOSED", TYPE_QWORD   , BGC_ADS_EVENT_INTERSTITIAL_CLOSED                     },
+    { "ADS_EVENT_REWARDED_LOADED"   , TYPE_QWORD    , BGC_ADS_EVENT_REWARDED_LOADED                     },
+    { "ADS_EVENT_REWARDED_SHOW_FAILED", TYPE_QWORD  , BGC_ADS_EVENT_REWARDED_SHOW_FAILED                     },
+    { "ADS_EVENT_REWARDED_CLOSED"   , TYPE_QWORD    , BGC_ADS_EVENT_REWARDED_CLOSED                     },
+    { "ADS_EVENT_REWARDED_EARNED"   , TYPE_QWORD    , BGC_ADS_EVENT_REWARDED_EARNED                     },
+    { "ADS_EVENT_CONSENT_READY"     , TYPE_QWORD    , BGC_ADS_EVENT_CONSENT_READY                     },
+    { "ADS_EVENT_CONSENT_ERROR"     , TYPE_QWORD    , BGC_ADS_EVENT_CONSENT_ERROR                     },
+    { "ADS_EVENT_CONSENT_FORM_DISMISSED", TYPE_QWORD, BGC_ADS_EVENT_CONSENT_FORM_DISMISSED                     },
+    { "ADS_EVENT_CONSENT_FORM_ERROR", TYPE_QWORD    , BGC_ADS_EVENT_CONSENT_FORM_ERROR                     },
 
     { NULL                          , 0             , 0                     }
 } ;

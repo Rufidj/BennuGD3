@@ -377,7 +377,7 @@ int64_t modstring_string_resize_array( INSTANCE * my, int64_t * params )
     int64_t * new_array = realloc( current_array, ( new_size + 1 ) * sizeof( int64_t ) ) ;
     if ( !new_array ) return ( int64_t ) current_size ;
     
-    if ( current_size < new_size ) memset( new_array + new_size, 0, ( new_size - current_size ) * sizeof( int64_t ) );
+    if ( current_size < new_size ) memset( new_array + current_size + 1, 0, ( new_size - current_size ) * sizeof( int64_t ) );
 
     *new_array = new_size;
     *presult = new_array + 1;
@@ -419,14 +419,6 @@ int64_t modstring_string_size_array( INSTANCE * my, int64_t * params )
 {
     if ( !params[0] ) return ( int64_t ) 0;
     return ( ( int64_t * )( intptr_t ) ( params[0] ) )[ -1 ];
-}
-
-/* ----------------------------------------------------------------- */
-
-int64_t modstring_string_dump( INSTANCE * my, int64_t * params )
-{
-    string_dump( printf ) ;
-    return 1 ;
 }
 
 /* ----------------------------------------------------------------- */

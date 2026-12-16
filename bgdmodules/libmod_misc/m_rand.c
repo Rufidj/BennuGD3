@@ -28,28 +28,22 @@
 
 #include <stdlib.h>
 
-#include "bgddl.h"
-#include "fmath.h"
+#include <bgdcore/util.h>
 
+#include "bgddl.h"
 #include "libmod_misc.h"
 
 /* ---------------------------------------------------------------------- */
 
 int64_t libmod_misc_rand_seed( INSTANCE * my, int64_t * params ) {
-    srand( params[0] );
+    bgc_rand_seed( params[0] );
     return 1;
 }
 
 /* ---------------------------------------------------------------------- */
 
 int64_t libmod_misc_rand_std( INSTANCE * my, int64_t * params ) {
-    int64_t num1 = MIN( params[0], params[1] ),
-            num2 = MAX( params[0], params[1] ),
-            var = num2 - num1 + 1;
-
-    if ( var > RAND_MAX ) return num1 + rand() * ((( double ) var ) / RAND_MAX );
-
-    return num1 + rand() % var;
+    return bgc_rand_range( params[0], params[1] );
 }
 
 /* ----------------------------------------------------------------- */

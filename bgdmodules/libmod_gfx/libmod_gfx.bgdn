@@ -1,0 +1,2320 @@
+# libmod_gfx.bgdn - manifiesto de traduccion nativa (formato: docs/bgd3/NATIVE.md)
+# Generado por scripts/bgd3/native/gen_bgdn.py; las lineas con plantilla escritas a mano se conservan al regenerar.
+@include <bgdcore/bgdcore.h>
+@include <bgdcore/bgload.h>
+
+@helper bgdn_rgba_get
+static inline int64_t bgdn_rgba_get(int64_t c, uint8_t *r, uint8_t *g, uint8_t *b, uint8_t *a) {
+    *r = BGC_BGDCOLOR_R(c); *g = BGC_BGDCOLOR_G(c); *b = BGC_BGDCOLOR_B(c); *a = BGC_BGDCOLOR_A(c);
+    return 1;
+}
+@end
+
+@helper bgdn_map_clone
+static inline int64_t bgdn_map_clone(int64_t file, int64_t graph) {
+    bgc_graph *origin = bgc_gfx_bitmap_get(file, graph), *g = NULL;
+    if (origin) g = bgc_gfx_bitmap_clone(origin);
+    if (!g) return 0;
+    g->code = bgc_gfx_bitmap_next_code();
+    bgc_gfx_grlib_add_map(0, g);
+    return g->code;
+}
+@end
+
+@helper bgdn_map_new_ext
+static inline int64_t bgdn_map_new_ext(int64_t w, int64_t h, int64_t flags) {
+    bgc_graph *g = bgc_gfx_bitmap_new_syslib(w, h);
+    if (g && (flags & 0x1 /* B_CLEAR, constante del modulo */)) bgc_gfx_clear(g);
+    return g ? g->code : 0;
+}
+@end
+
+@helper bgdn_fnt_bitmap
+static inline int64_t bgdn_fnt_bitmap( int64_t fpg, int64_t gr, int has_clip, int64_t cx, int64_t cy, int64_t cw_, int64_t ch_,
+                                       int64_t charset, int64_t width, int64_t height, int64_t first, int64_t last, int64_t options,
+                                       const char * charmap, int64_t cell_w, int64_t cell_h, int64_t margin_l, int64_t margin_t, int64_t spacing ) {
+    /* FNT_NEW desde un mapa: la region de recorte (x, y, ancho, alto; 0 = hasta el borde) y la tabla de caracteres son opcionales */
+    bgc_graph * bmp = bgc_gfx_bitmap_get( fpg, gr );
+    if ( !bmp ) return -1;
+    bgc_region r = { cx, cy, cw_ ? cx + cw_ - 1 : 0, ch_ ? cy + ch_ - 1 : 0 };
+#ifdef USE_SDL2
+    return bgc_gfx_font_new_from_bitmap( bmp, has_clip ? &r : NULL, charset, width, height, first, last, options, ( const unsigned char * ) charmap, cell_w, cell_h, margin_l, margin_t, spacing );
+#endif
+#ifdef USE_SDL2_GPU
+    return bgc_gfx_font_new_from_bitmap( bmp, NULL, has_clip ? &r : NULL, charset, width, height, first, last, options, ( const unsigned char * ) charmap, cell_w, cell_h, margin_l, margin_t, spacing );
+#endif
+}
+@end
+
+@helper bgdn_map_name
+static inline char * bgdn_map_name(int64_t fpg, int64_t gr) { bgc_graph *g = bgc_gfx_bitmap_get( fpg, gr ); return g ? bgc_nstr_dup( g->name ) : NULL; }
+@end
+
+@helper bgdn_map_set_name
+static inline int64_t bgdn_map_set_name(int64_t fpg, int64_t gr, const char *name) {
+    bgc_graph *g = bgc_gfx_bitmap_get( fpg, gr );
+    if ( g ) { strncpy( g->name, name, sizeof g->name ); g->name[sizeof g->name - 1] = 0; }
+    return 0;
+}
+@end
+
+@helper bgdn_map_save
+static inline int64_t bgdn_map_save(int64_t fpg, int64_t gr, const char *file) { bgc_graph *g = bgc_gfx_bitmap_get( fpg, gr ); return g ? bgc_gfx_map_save( g, file ) : -1; }
+@end
+
+@helper bgdn_write_in_map
+static inline int64_t bgdn_write_in_map(int64_t font, const char *text, int64_t align) { bgc_graph *g = bgc_gfx_text_bitmap( font, text, align ); return g ? g->code : 0; }
+@end
+
+@helper bgdn_write_in_map2
+static inline int64_t bgdn_write_in_map2(int64_t fpg, int64_t gr, int64_t font, int64_t x, int64_t y, const char *text, int64_t align) {
+    bgc_graph *dest = bgc_gfx_bitmap_get( fpg, gr );
+    return dest ? bgc_gfx_text_in_bitmap( dest, font, x, y, text, align ) : 0;
+}
+@end
+
+# --- funciones con firma C (convertidas de los @wrap por typed_wraps.py) ---
+@helper bgdn_gfx_advance
+#define PDOUBLE( n )    ( *( double * ) &p##n )
+static inline int64_t bgdn_gfx_advance( INSTANCE * my, double p0 ) {
+    bgc_gfx_advance( BGD_INSTANCE( my ), PDOUBLE( 0 ) );
+    return 1 ;
+}
+@end
+
+@helper bgdn_gfx_xadvance
+#define PDOUBLE( n )    ( *( double * ) &p##n )
+static inline int64_t bgdn_gfx_xadvance( INSTANCE * my, int64_t p0, double p1 ) {
+    bgc_gfx_xadvance( BGD_INSTANCE( my ), p0, PDOUBLE( 1 ) );
+    return 1 ;
+}
+@end
+
+@helper bgdn_gfx_get_angle
+static inline int64_t bgdn_gfx_get_angle( INSTANCE * my, int64_t p0 ) {
+    return bgdn_gfx___get_angle( my, instance_get( p0 ) );
+}
+@end
+
+@helper bgdn_gfx_get_angle2
+static inline int64_t bgdn_gfx_get_angle2( int64_t p0, int64_t p1 ) {
+    return bgdn_gfx___get_angle( instance_get( p0 ), instance_get( p1 ) );
+}
+@end
+
+@helper bgdn_gfx_get_dist
+static inline double bgdn_gfx_get_dist( INSTANCE * my, int64_t p0 ) {
+    return bgdn_gfx___get_distance( my, instance_get( p0 ) );
+}
+@end
+
+@helper bgdn_gfx_get_dist2
+static inline double bgdn_gfx_get_dist2( int64_t p0, int64_t p1 ) {
+    return bgdn_gfx___get_distance( instance_get( p0 ), instance_get( p1 ) );
+}
+@end
+
+@helper bgdn_gfx_get_real_point3
+#define PDOUBLE( n )    ( *( double * ) &p##n )
+static inline int64_t bgdn_gfx_get_real_point3( INSTANCE * my, int64_t p0, double p1, double p2, int64_t p3, int64_t p4 ) {
+    my = instance_get( p0 );
+    if ( !my ) return 0;
+    return bgc_gfx_get_real_point( BGD_INSTANCE( my ), PDOUBLE( 1 ), PDOUBLE( 2 ), ( double * ) ( intptr_t ) p3, ( double * ) ( intptr_t ) p4 );
+}
+@end
+
+@helper bgdn_gfx_get_real_point2
+static inline int64_t bgdn_gfx_get_real_point2( INSTANCE * my, int64_t p0, int64_t p1, int64_t p2, int64_t p3 ) {
+    my = instance_get( p0 );
+    if ( !my ) return 0;
+    return bgdn_gfx_get_real_point( my, p1, p2, p3 );
+}
+@end
+
+@helper bgdn_gfx_get_real_point
+static inline int64_t bgdn_gfx_get_real_point( INSTANCE * my, int64_t p0, int64_t p1, int64_t p2 ) {
+    return bgc_gfx_get_real_cpoint( BGD_INSTANCE( my ), p0, ( double * ) ( intptr_t ) p1, ( double * ) ( intptr_t ) p2 );
+}
+@end
+
+@helper bgdn_gfx_collision2
+static inline int64_t bgdn_gfx_collision2( INSTANCE * my, int64_t p0, int64_t p1 ) {
+    my = instance_get( p0 );
+    if ( !my ) return 0;
+    return bgc_gfx_collision( BGD_INSTANCE( my ), p1 );
+}
+@end
+
+@helper bgdn_gfx_collision
+static inline int64_t bgdn_gfx_collision( INSTANCE * my, int64_t p0 ) {
+    return bgc_gfx_collision( BGD_INSTANCE( my ), p0 );
+}
+@end
+
+@helper bgdn_gfx_define_region
+static inline int64_t bgdn_gfx_define_region( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4 ) {
+    bgc_gfx_region_define( p0, p1, p2, p3, p4 ) ;
+    return p0 ;
+}
+@end
+
+@helper bgdn_gfx_out_region
+static inline int64_t bgdn_gfx_out_region( int64_t p0, int64_t p1 ) {
+    INSTANCE * proc = instance_get( p0 ) ;
+    int64_t region = p1 ;
+    bgc_region bbox ;
+    bgc_graph * gr ;
+
+    if ( region < 0 || region >= BGC_MAX_REGIONS || !proc ) return 0 ;
+
+    gr = instance_graph( proc ) ;
+    if ( !gr ) return 0 ;
+
+    bgdn_gfx_instance_get_bbox( proc, gr, &bbox );
+
+    if ( (*(uint64_t *)( (uint8_t *)( proc )->h + $loc(ctype) )) == BGC_C_SCROLL ) {
+        bgc_scrolldata  * scroll;
+        int i;
+
+        int64_t cnumber = (*(uint64_t *)( (uint8_t *)( proc )->h + $loc(cnumber) ));
+        if ( !cnumber ) cnumber = -1;        /* BGD3: todos los scrolls (la mascara de 32 bits y 1 << i con i >= 32 eran comportamiento indefinido) */
+
+        for ( i = 0 ; i < BGC_MAX_SCROLLS ; i++ ) {
+            if ( /*scroll &&*/ bgc_gfx_scrolls[i].active && ( cnumber & ( ( int64_t ) 1 << i ) ) ) {
+                bbox.x  -= bgc_gfx_scrolls[i].posx0 ;
+                bbox.y  -= bgc_gfx_scrolls[i].posy0 ;
+                bbox.x2 -= bgc_gfx_scrolls[i].posx0 ;
+                bbox.y2 -= bgc_gfx_scrolls[i].posy0 ;
+                break;
+            }
+        }
+    }
+
+    return bgc_gfx_region_is_out( &bgc_gfx_regions[region], &bbox ) ;
+}
+@end
+
+@helper bgdn_gfx_get_screen
+static inline int64_t bgdn_gfx_get_screen( void ) {
+    bgc_graph * capture = bgc_gfx_g_get_screen();
+    if ( capture ) return capture->code;
+    return 0;
+}
+@end
+
+@helper bgdn_gfx_get_rgb
+static inline int64_t bgdn_gfx_get_rgb( int64_t p0, int64_t p1, int64_t p2, int64_t p3 ) {
+    uint32_t color = p0;
+
+//    SDL_GetRGB( p0, gPixelFormat, &r, &g, &b ) ;
+
+    Uint8 r = BGC_BGDCOLOR_R( color );
+    Uint8 g = BGC_BGDCOLOR_G( color );
+    Uint8 b = BGC_BGDCOLOR_B( color );
+
+    *( uint8_t * )( intptr_t )(p1) = ( uint8_t ) r;
+    *( uint8_t * )( intptr_t )(p2) = ( uint8_t ) g;
+    *( uint8_t * )( intptr_t )(p3) = ( uint8_t ) b;
+
+    return 1 ;
+}
+@end
+
+@helper bgdn_gfx_get_rgb_map
+static inline int64_t bgdn_gfx_get_rgb_map( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5 ) {
+
+    return bgdn_gfx_get_rgb( p2, p3, p4, p5 );
+
+/*
+    Uint8 r, g, b;
+#ifdef USE_SDL2
+    GRAPH * map = bitmap_get( p0, p1 ) ;
+    if ( !map->surface ) return 0;
+    SDL_GetRGB( p2, map->surface->format, &r, &g, &b ) ;
+#endif
+#ifdef USE_SDL2_GPU
+    SDL_GetRGB( p2, gPixelFormat, &r, &g, &b ) ;
+#endif
+    *( uint8_t * )( intptr_t )(p3) = ( uint8_t ) r;
+    *( uint8_t * )( intptr_t )(p4) = ( uint8_t ) g;
+    *( uint8_t * )( intptr_t )(p5) = ( uint8_t ) b;
+*/
+    return 1 ;
+}
+@end
+
+@helper bgdn_gfx_set_fps
+static inline int64_t bgdn_gfx_set_fps( int64_t p0, int64_t p1 ) {
+    bgc_gfx_set_fps( p0, p1 ) ;
+    return p0;
+}
+@end
+
+@helper bgdn_gfx_get_window_pos
+#define PI64( n )   ( ( bgdn_i64 * )( intptr_t ) p##n )
+static inline int64_t bgdn_gfx_get_window_pos( int64_t p0, int64_t p1 ) {
+    return bgc_gfx_window_get_pos( PI64( 0 ), PI64( 1 ) );
+}
+@end
+
+@helper bgdn_gfx_get_window_size
+#define PI64( n )   ( ( bgdn_i64 * )( intptr_t ) p##n )
+static inline int64_t bgdn_gfx_get_window_size( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5 ) {
+    bgc_gfx_window_get_size( PI64( 0 ), PI64( 1 ), PI64( 2 ), PI64( 3 ), PI64( 4 ), PI64( 5 ) );
+    return 1;
+}
+@end
+
+@helper bgdn_gfx_get_desktop_size
+#define PI64( n )   ( ( bgdn_i64 * )( intptr_t ) p##n )
+static inline int64_t bgdn_gfx_get_desktop_size( int64_t p0, int64_t p1 ) {
+    return bgc_gfx_desktop_get_size( PI64( 0 ), PI64( 1 ) );
+}
+@end
+
+@helper bgdn_gfx_hide_window
+static inline int64_t bgdn_gfx_hide_window( void ) { bgc_gfx_window_hide();     return 1; }
+@end
+
+@helper bgdn_gfx_show_window
+static inline int64_t bgdn_gfx_show_window( void ) { bgc_gfx_window_show();     return 1; }
+@end
+
+@helper bgdn_gfx_minimize
+static inline int64_t bgdn_gfx_minimize( void ) { bgc_gfx_window_minimize(); return 1; }
+@end
+
+@helper bgdn_gfx_maximize
+static inline int64_t bgdn_gfx_maximize( void ) { bgc_gfx_window_maximize(); return 1; }
+@end
+
+@helper bgdn_gfx_raise_window
+static inline int64_t bgdn_gfx_raise_window( void ) { bgc_gfx_window_raise();    return 1; }
+@end
+
+@helper bgdn_gfx_text_write_var
+static inline int64_t bgdn_gfx_text_write_var( INSTANCE * my, int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5, int64_t p6 ) {
+    int64_t params[7] = { p0, p1, p2, p3, p4, p5, p6 };
+    return bgdn_gfx___libmod_gfx_text_write_var( 0, my, params );
+}
+@end
+
+@helper bgdn_gfx_text_write_var2
+static inline int64_t bgdn_gfx_text_write_var2( INSTANCE * my, int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5, int64_t p6, int64_t p7 ) {
+    int64_t params[8] = { p0, p1, p2, p3, p4, p5, p6, p7 };
+    return bgdn_gfx___libmod_gfx_text_write_var( 1, my, params );
+}
+@end
+
+@helper bgdn_gfx_text_get_rgba
+static inline int64_t bgdn_gfx_text_get_rgba( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4 ) {
+    uint8_t r, g, b, a;
+    int64_t ret = bgc_gfx_text_getrgba( p0, &r, &g, &b, &a );
+
+    if ( p1 ) *( uint8_t * )( intptr_t ) p1 = r;
+    if ( p2 ) *( uint8_t * )( intptr_t ) p2 = g;
+    if ( p3 ) *( uint8_t * )( intptr_t ) p3 = b;
+    if ( p4 ) *( uint8_t * )( intptr_t ) p4 = a;
+
+    return( ret );
+}
+@end
+
+@helper bgdn_gfx_map_block_copy
+static inline int64_t bgdn_gfx_map_block_copy( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5, int64_t p6, int64_t p7, int64_t p8, int64_t p9, int64_t p10 ) {
+    return bgdn_gfx___libmod_gfx_map_block_copy(
+        p0,
+        p1,
+        p2,
+        p3,
+        p4,
+        p5,
+        p6,
+        p7,
+        p8,
+        p9,
+        p10,
+        255,
+        255,
+        255,
+        255,
+        BGC_BLEND_DISABLED,
+        NULL
+    );
+}
+@end
+
+@helper bgdn_gfx_map_block_copy2
+static inline int64_t bgdn_gfx_map_block_copy2( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5, int64_t p6, int64_t p7, int64_t p8, int64_t p9, int64_t p10, int64_t p11, int64_t p12, int64_t p13, int64_t p14 ) {
+    return bgdn_gfx___libmod_gfx_map_block_copy(
+        p0,
+        p1,
+        p2,
+        p3,
+        p4,
+        p5,
+        p6,
+        p7,
+        p8,
+        p9,
+        p10,
+        p11,
+        p12,
+        p13,
+        p14,
+        BGC_BLEND_DISABLED,
+        NULL
+    );
+}
+@end
+
+@helper bgdn_gfx_map_block_copy3
+static inline int64_t bgdn_gfx_map_block_copy3( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5, int64_t p6, int64_t p7, int64_t p8, int64_t p9, int64_t p10, int64_t p11, int64_t p12, int64_t p13, int64_t p14, int64_t p15 ) {
+    return bgdn_gfx___libmod_gfx_map_block_copy(
+        p0,
+        p1,
+        p2,
+        p3,
+        p4,
+        p5,
+        p6,
+        p7,
+        p8,
+        p9,
+        p10,
+        p11,
+        p12,
+        p13,
+        p14,
+        p15,
+        NULL
+    );
+}
+@end
+
+@helper bgdn_gfx_map_block_copy4
+static inline int64_t bgdn_gfx_map_block_copy4( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5, int64_t p6, int64_t p7, int64_t p8, int64_t p9, int64_t p10, int64_t p11, int64_t p12, int64_t p13, int64_t p14, int64_t p15, int64_t p16, int64_t p17, int64_t p18, int64_t p19, int64_t p20, int64_t p21 ) {
+    bgc_custom_blendmode custom_blendmode;
+
+    custom_blendmode.src_rgb    = p16;
+    custom_blendmode.dst_rgb    = p17;
+    custom_blendmode.src_alpha  = p18;
+    custom_blendmode.dst_alpha  = p19;
+    custom_blendmode.eq_rgb     = p20;
+    custom_blendmode.eq_alpha   = p21;
+
+    return bgdn_gfx___libmod_gfx_map_block_copy(
+        p0,
+        p1,
+        p2,
+        p3,
+        p4,
+        p5,
+        p6,
+        p7,
+        p8,
+        p9,
+        p10,
+        p11,
+        p12,
+        p13,
+        p14,
+        p15,
+        &custom_blendmode
+    );
+}
+@end
+
+@helper bgdn_gfx_map_block_copy5
+static inline int64_t bgdn_gfx_map_block_copy5( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5, int64_t p6, int64_t p7, int64_t p8, int64_t p9 ) {
+    return bgdn_gfx___libmod_gfx_map_block_copy(
+        p0,
+        p1,
+        p2,
+        p3,
+        p0,
+        p4,
+        p5,
+        p6,
+        p7,
+        p8,
+        p9,
+        255,
+        255,
+        255,
+        255,
+        BGC_BLEND_DISABLED,
+        NULL
+    );
+}
+@end
+
+@helper bgdn_gfx_map_put
+static inline int64_t bgdn_gfx_map_put( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5 ) {
+    bgc_graph * dest = bgc_gfx_bitmap_get( p0, p1 );
+    bgc_graph * orig = bgc_gfx_bitmap_get( p2, p3 );
+
+    if ( !dest || !orig ) return 0;
+
+    bgc_gfx_shader_activate( bgc_gfx_map_shader );
+
+    bgc_gfx_blit(    dest,
+                NULL,
+                p4,
+                p5,
+                0,
+                0,
+                100.0,
+                100.0,
+                BGC_POINT_UNDEFINED,
+                BGC_POINT_UNDEFINED,
+                orig,
+                NULL,
+                255,
+                255,
+                255,
+                255,
+                BGC_BLEND_DISABLED,
+                NULL
+            );
+    bgc_gfx_shader_deactivate();
+
+    return 1;
+}
+@end
+
+@helper bgdn_gfx_map_put2
+static inline int64_t bgdn_gfx_map_put2( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5, int64_t p6, int64_t p7, int64_t p8, int64_t p9, int64_t p10, int64_t p11, int64_t p12, int64_t p13 ) {
+    bgc_graph * dest = bgc_gfx_bitmap_get( p0, p1 );
+    bgc_graph * orig = bgc_gfx_bitmap_get( p2, p3 );
+    if ( !dest || !orig ) return 0;
+
+    bgc_gfx_shader_deactivate();
+
+    bgc_gfx_blit( dest,       // dest
+             NULL,       // clip
+             p4,  // x
+             p5,  // y
+             p9,  // flags
+             p6,  // angle
+             p7,  // scalex
+             p8,  // scaley
+             BGC_POINT_UNDEFINED, // centerx
+             BGC_POINT_UNDEFINED, // centery
+             orig,       // orig
+             NULL,       // orig_clip
+             p13, // alpha
+             p10, // r
+             p11, // g
+             p12, // b
+             BGC_BLEND_DISABLED,
+             NULL
+         );
+
+    return 1;
+}
+@end
+
+@helper bgdn_gfx_map_put3
+static inline int64_t bgdn_gfx_map_put3( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5, int64_t p6, int64_t p7, int64_t p8, int64_t p9, int64_t p10, int64_t p11, int64_t p12, int64_t p13, int64_t p14 ) {
+    bgc_graph * dest = bgc_gfx_bitmap_get( p0, p1 );
+    bgc_graph * orig = bgc_gfx_bitmap_get( p2, p3 );
+    if ( !dest || !orig ) return 0;
+
+    bgc_gfx_shader_deactivate();
+
+    bgc_gfx_blit( dest,       // dest
+             NULL,       // clip
+             p4,  // x
+             p5,  // y
+             p9,  // flags
+             p6,  // angle
+             p7,  // scalex
+             p8,  // scaley
+             BGC_POINT_UNDEFINED, // centerx
+             BGC_POINT_UNDEFINED, // centery
+             orig,       // orig
+             NULL,       // orig_clip
+             p13, // alpha
+             p10, // r
+             p11, // g
+             p12, // b
+             p14, // blend_mode
+             NULL
+         );
+
+    return 1;
+}
+@end
+
+@helper bgdn_gfx_map_put4
+static inline int64_t bgdn_gfx_map_put4( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5, int64_t p6, int64_t p7, int64_t p8, int64_t p9, int64_t p10, int64_t p11, int64_t p12, int64_t p13, int64_t p14, int64_t p15, int64_t p16, int64_t p17, int64_t p18, int64_t p19, int64_t p20 ) {
+    bgc_graph * dest = bgc_gfx_bitmap_get( p0, p1 );
+    bgc_graph * orig = bgc_gfx_bitmap_get( p2, p3 );
+    if ( !dest || !orig ) return 0;
+
+    bgc_custom_blendmode custom_blendmode;
+
+    custom_blendmode.src_rgb    = p15;
+    custom_blendmode.dst_rgb    = p16;
+    custom_blendmode.src_alpha  = p17;
+    custom_blendmode.dst_alpha  = p18;
+    custom_blendmode.eq_rgb     = p19;
+    custom_blendmode.eq_alpha   = p20;
+
+    bgc_gfx_shader_deactivate();
+
+    bgc_gfx_blit( dest,       // dest
+             NULL,       // clip
+             p4,  // x
+             p5,  // y
+             p9,  // flags
+             p6,  // angle
+             p7,  // scalex
+             p8,  // scaley
+             BGC_POINT_UNDEFINED, // centerx
+             BGC_POINT_UNDEFINED, // centery
+             orig,       // orig
+             NULL,       // orig_clip
+             p13, // alpha
+             p10, // r
+             p11, // g
+             p12, // b
+             p14, // blend_mode
+             &custom_blendmode
+         );
+
+    return 1;
+}
+@end
+
+@helper bgdn_gfx_map_clear
+static inline int64_t bgdn_gfx_map_clear( int64_t p0, int64_t p1 ) {
+    bgc_graph *graph = bgc_gfx_bitmap_get( p0, p1 );
+    if ( graph ) bgc_gfx_clear( graph );
+    return 1;
+}
+@end
+
+@helper bgdn_gfx_map_clear2
+static inline int64_t bgdn_gfx_map_clear2( int64_t p0, int64_t p1, int64_t p2 ) {
+    bgc_graph *graph = bgc_gfx_bitmap_get( p0, p1 );
+    if ( graph ) bgc_gfx_clear_as( graph, p2 );
+    return 1;
+}
+@end
+
+@helper bgdn_gfx_map_clear3
+static inline int64_t bgdn_gfx_map_clear3( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5 ) {
+    bgc_graph *graph = bgc_gfx_bitmap_get( p0, p1 );
+    if ( graph ) {
+        bgc_region region;
+        region.x = MIN( p2, p4 );
+        region.y = MIN( p3, p5 );
+        region.x2 = MAX( p2, p4 );
+        region.y2 = MAX( p3, p5 );
+        bgc_gfx_clear_region( graph, &region );
+    }
+    return 1;
+}
+@end
+
+@helper bgdn_gfx_map_clear4
+static inline int64_t bgdn_gfx_map_clear4( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5, int64_t p6 ) {
+    bgc_graph *graph = bgc_gfx_bitmap_get( p0, p1 );
+    if ( graph ) {
+        bgc_region region;
+        region.x = MIN( p2, p4 );
+        region.y = MIN( p3, p5 );
+        region.x2 = MAX( p2, p4 );
+        region.y2 = MAX( p3, p5 );
+        bgc_gfx_clear_region_as( graph, &region, p6 );
+    }
+    return 1;
+}
+@end
+
+@helper bgdn_gfx_map_exists
+static inline int64_t bgdn_gfx_map_exists( int64_t p0, int64_t p1 ) {
+    bgc_graph * graph = bgc_gfx_bitmap_get( p0, p1 );
+    return graph == NULL ? 0 : 1;
+}
+@end
+
+@helper bgdn_gfx_map_get_pixel
+static inline int64_t bgdn_gfx_map_get_pixel( int64_t p0, int64_t p1, int64_t p2, int64_t p3 ) {
+    bgc_graph * graph = bgc_gfx_bitmap_get( p0, p1 );
+    if ( !graph ) return -1;
+    return bgc_gfx_get_pixel( graph, p2, p3 );
+ }
+@end
+
+@helper bgdn_gfx_map_put_pixel
+static inline int64_t bgdn_gfx_map_put_pixel( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4 ) {
+    bgc_graph * graph = bgc_gfx_bitmap_get( p0, p1 );
+    if ( !graph ) return 0;
+    bgc_gfx_put_pixel( graph, p2, p3, p4 );
+    return 1;
+}
+@end
+
+@helper bgdn_gfx_fpg_add
+static inline int64_t bgdn_gfx_fpg_add( int64_t p0, int64_t p1, int64_t p2, int64_t p3 ) {
+    bgc_graph * orig = bgc_gfx_bitmap_get( p2, p3 );
+    bgc_graph * dest ;
+
+    if ( orig == NULL ) return 0;
+    dest = bgc_gfx_bitmap_clone( orig ) ;
+    dest->code = p1 ;
+
+    return bgc_gfx_grlib_add_map( p0, dest );
+}
+@end
+
+@helper bgdn_gfx_fpg_exists
+static inline int64_t bgdn_gfx_fpg_exists( int64_t p0 ) {
+    bgc_grlib * lib = bgc_gfx_grlib_get( p0 );
+    return lib == NULL ? 0 : 1;
+}
+@end
+
+@helper bgdn_gfx_graphic_set
+static inline int64_t bgdn_gfx_graphic_set( int64_t p0, int64_t p1, int64_t p2, int64_t p3 ) {
+    bgc_graph * graph;
+
+    graph = bgc_gfx_bitmap_get( p0, p1 );
+    if ( !graph ) return 0;
+
+    switch ( p2 ) {
+        case bgdn_gfx_G_CENTER_X:     /* g_center_x */
+            bgc_gfx_bitmap_set_cpoint( graph, 0, p3, ( graph->ncpoints ) ? ( graph->cpoints[0].y ) : ( graph->height / 2 ) );
+            return 1;
+
+        case bgdn_gfx_G_CENTER_Y:     /* g_center_y */
+            bgc_gfx_bitmap_set_cpoint( graph, 0, ( graph->ncpoints ) ? ( graph->cpoints[0].x ) : ( graph->width / 2 ), p3 );
+            return 1;
+    }
+    return 1;
+}
+@end
+
+@helper bgdn_gfx_graphic_info
+static inline int64_t bgdn_gfx_graphic_info( int64_t p0, int64_t p1, int64_t p2 ) {
+    bgc_graph * graph;
+
+    if ( !p0 && !p1 ) {
+        switch ( p2 ) {
+            case bgdn_gfx_G_WIDTH:           /* g_wide */
+                return bgc_gfx_scr_width;
+
+            case bgdn_gfx_G_HEIGHT:          /* g_height */
+                return bgc_gfx_scr_height;
+
+            case bgdn_gfx_G_CENTER_X:        /* g_center_x */
+                return bgc_gfx_scr_width / 2;
+
+            case bgdn_gfx_G_CENTER_Y:        /* g_center_y */
+                return bgc_gfx_scr_height / 2;
+
+            case bgdn_gfx_G_DEPTH:           /* g_depth */
+                return 32;
+
+        }
+        return 0;
+    }
+
+    graph = bgc_gfx_bitmap_get( p0, p1 );
+    if ( !graph ) return 0;
+
+    switch ( p2 ) {
+        case bgdn_gfx_G_WIDTH:           /* g_wide */
+            return graph->width;
+
+        case bgdn_gfx_G_HEIGHT:          /* g_height */
+            return graph->height;
+
+//        case G_PITCH:           /* g_pitch */
+//            return graph->pitch;
+
+        case bgdn_gfx_G_DEPTH:           /* g_depth */
+#ifdef USE_SDL2
+            if ( !graph->surface ) return -1;
+            return graph->surface->format->BitsPerPixel;
+#endif
+#ifdef USE_SDL2_GPU
+            if ( !graph->tex ) return -1;
+            return 32; // Only 32 bpp is supported
+#endif
+        case bgdn_gfx_G_CENTER_X:        /* g_center_x */
+            if ( graph->ncpoints > 0 && graph->cpoints[0].x != BGC_CPOINT_UNDEFINED ) return graph->cpoints[0].x;
+            return graph->width / 2;
+
+        case bgdn_gfx_G_CENTER_Y:        /* g_center_y */
+            if ( graph->ncpoints > 0 && graph->cpoints[0].y != BGC_CPOINT_UNDEFINED ) return graph->cpoints[0].y;
+            return graph->height / 2;
+    }
+
+    return 1;
+}
+@end
+
+@helper bgdn_gfx_get_point
+static inline int64_t bgdn_gfx_get_point( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4 ) {
+    bgc_graph * graph;
+
+    graph = bgc_gfx_bitmap_get( p0, p1 );
+    if ( !graph ) return 0;
+
+    /* Use the center as control point if it is not there */
+    if ( p2 == 0 && ( graph->ncpoints == 0 || graph->cpoints[0].x == BGC_CPOINT_UNDEFINED ) ) {
+        *( bgdn_i64 * )( intptr_t )p3 = graph->width / 2;
+        *( bgdn_i64 * )( intptr_t )p4 = graph->height / 2;
+        return 1;
+    }
+
+    if (( uint64_t )p2 >= graph->ncpoints || p2 < 0 ) return 0;
+
+    if ( graph->cpoints[p2].x == BGC_CPOINT_UNDEFINED && graph->cpoints[p2].y == BGC_CPOINT_UNDEFINED ) return 0;
+
+    *( bgdn_i64 * )( intptr_t )p3 = graph->cpoints[p2].x;
+    *( bgdn_i64 * )( intptr_t )p4 = graph->cpoints[p2].y;
+    return 1;
+}
+@end
+
+@helper bgdn_gfx_set_point
+static inline int64_t bgdn_gfx_set_point( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4 ) {
+    bgc_graph * graph = bgc_gfx_bitmap_get( p0, p1 );
+    if ( !graph || p2 < 0 || p2 > 999 ) return -1;
+    bgc_gfx_bitmap_set_cpoint( graph, ( uint32_t )p2, p3, p4 );
+    return 1;
+}
+@end
+
+@helper bgdn_gfx_set_center
+static inline int64_t bgdn_gfx_set_center( int64_t p0, int64_t p1, int64_t p2, int64_t p3 ) {
+    bgc_graph * graph = bgc_gfx_bitmap_get( p0, p1 );
+    if ( !graph ) return -1;
+    bgc_gfx_bitmap_set_cpoint( graph, 0, p2, p3 );
+    return 1;
+}
+@end
+
+@helper bgdn_gfx_get_point_total
+static inline int64_t bgdn_gfx_get_point_total( int64_t p0, int64_t p1 ) {
+    bgc_graph * graph;
+
+    graph = bgc_gfx_bitmap_get( p0, p1 );
+    if ( !graph ) return 0;
+
+    return graph->ncpoints;
+}
+@end
+
+@helper bgdn_gfx_set_box
+static inline int64_t bgdn_gfx_set_box( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5, int64_t p6, int64_t p7 ) {
+    bgc_graph * graph;
+
+    graph = bgc_gfx_bitmap_get( p0, p1 );
+    if ( !graph ) return 0;
+
+    bgc_gfx_bitmap_set_cbox( graph, p2, p3, p4, p5, p6, p7 );
+
+    return 1;
+}
+@end
+
+@helper bgdn_gfx_set_box2
+static inline int64_t bgdn_gfx_set_box2( INSTANCE * my, int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5 ) {
+    bgc_graph * graph;
+
+    graph = instance_graph( my );
+    if ( !graph ) return 0;
+
+    bgc_gfx_bitmap_set_cbox( graph, p0, p1, p2, p3, p4, p5 );
+
+    return 1;
+}
+@end
+
+@helper bgdn_gfx_get_box
+static inline int64_t bgdn_gfx_get_box( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5, int64_t p6, int64_t p7 ) {
+    bgc_graph * graph;
+
+    graph = bgc_gfx_bitmap_get( p0, p1 );
+    if ( !graph ) return 0;
+
+    bgc_cbox * cbox = bgc_gfx_bitmap_get_cbox( graph, p2 );
+    if ( !cbox ) return 0;
+
+    if ( p3 ) *( bgdn_i64 * )( intptr_t )p3 = cbox->shape;
+    if ( p4 ) *( bgdn_i64 * )( intptr_t )p4 = cbox->x;
+    if ( p5 ) *( bgdn_i64 * )( intptr_t )p5 = cbox->y;
+    if ( p6 ) *( bgdn_i64 * )( intptr_t )p6 = cbox->width;
+    if ( p7 ) *( bgdn_i64 * )( intptr_t )p7 = cbox->height;
+
+    return 1;
+}
+@end
+
+@helper bgdn_gfx_get_box2
+static inline int64_t bgdn_gfx_get_box2( INSTANCE * my, int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5 ) {
+    bgc_graph * graph;
+
+    graph = instance_graph( my );
+    if ( !graph ) return 0;
+
+    bgc_cbox * cbox = bgc_gfx_bitmap_get_cbox( graph, p0 );
+    if ( !cbox ) return 0;
+
+    if ( p1 ) *( bgdn_i64 * )( intptr_t )p1 = cbox->shape;
+    if ( p2 ) *( bgdn_i64 * )( intptr_t )p2 = cbox->x;
+    if ( p3 ) *( bgdn_i64 * )( intptr_t )p3 = cbox->y;
+    if ( p4 ) *( bgdn_i64 * )( intptr_t )p4 = cbox->width;
+    if ( p5 ) *( bgdn_i64 * )( intptr_t )p5 = cbox->height;
+
+    return 1;
+}
+@end
+
+@helper bgdn_gfx_get_box_by_pos
+static inline int64_t bgdn_gfx_get_box_by_pos( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5, int64_t p6, int64_t p7, int64_t p8 ) {
+    bgc_graph * graph;
+
+    graph = bgc_gfx_bitmap_get( p0, p1 );
+    if ( !graph ) return 0;
+
+    bgc_cbox * cbox = bgc_gfx_bitmap_get_cbox_by_pos( graph, p2 );
+    if ( !cbox ) return 0;
+
+    if ( p3 ) *( bgdn_i64 * )( intptr_t )p3 = cbox->code;
+    if ( p4 ) *( bgdn_i64 * )( intptr_t )p4 = cbox->shape;
+    if ( p5 ) *( bgdn_i64 * )( intptr_t )p5 = cbox->x;
+    if ( p6 ) *( bgdn_i64 * )( intptr_t )p6 = cbox->y;
+    if ( p7 ) *( bgdn_i64 * )( intptr_t )p7 = cbox->width;
+    if ( p8 ) *( bgdn_i64 * )( intptr_t )p8 = cbox->height;
+
+    return 1;
+}
+@end
+
+@helper bgdn_gfx_get_box_by_pos2
+static inline int64_t bgdn_gfx_get_box_by_pos2( INSTANCE * my, int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5, int64_t p6 ) {
+    bgc_graph * graph;
+
+    graph = instance_graph( my );
+    if ( !graph ) return 0;
+
+    bgc_cbox * cbox = bgc_gfx_bitmap_get_cbox_by_pos( graph, p0 );
+    if ( !cbox ) return 0;
+
+    if ( p1 ) *( bgdn_i64 * )( intptr_t )p1 = cbox->code;
+    if ( p2 ) *( bgdn_i64 * )( intptr_t )p2 = cbox->shape;
+    if ( p3 ) *( bgdn_i64 * )( intptr_t )p3 = cbox->x;
+    if ( p4 ) *( bgdn_i64 * )( intptr_t )p4 = cbox->y;
+    if ( p5 ) *( bgdn_i64 * )( intptr_t )p5 = cbox->width;
+    if ( p6 ) *( bgdn_i64 * )( intptr_t )p6 = cbox->height;
+
+    return 1;
+}
+@end
+
+@helper bgdn_gfx_remove_box
+static inline int64_t bgdn_gfx_remove_box( int64_t p0, int64_t p1, int64_t p2 ) {
+    bgc_graph * graph;
+
+    graph = bgc_gfx_bitmap_get( p0, p1 );
+    if ( !graph ) return 0;
+
+    bgc_gfx_bitmap_remove_cbox( graph, p2 );
+
+    return 1;
+}
+@end
+
+@helper bgdn_gfx_remove_box2
+static inline int64_t bgdn_gfx_remove_box2( INSTANCE * my, int64_t p0 ) {
+    bgc_graph * graph;
+
+    graph = instance_graph( my );
+    if ( !graph ) return 0;
+
+    bgc_gfx_bitmap_remove_cbox( graph, p0 );
+
+    return 1;
+}
+@end
+
+@helper bgdn_gfx_get_real_box_vertex2
+static inline int64_t bgdn_gfx_get_real_box_vertex2( INSTANCE * my, int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5 ) {
+    my = instance_get( p0 );
+    if ( !my ) return 0;
+    return bgdn_gfx_get_real_box_vertex( my, p1, p2, p3, p4, p5 );
+}
+@end
+
+@helper bgdn_gfx_get_real_box_vertex
+static inline int64_t bgdn_gfx___get_real_box_vertex( bgc_graph * graph, INSTANCE * my, int64_t * params );
+static inline int64_t bgdn_gfx_get_real_box_vertex( INSTANCE * my, int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4 ) {
+    int64_t params[5] = { p0, p1, p2, p3, p4 };
+    bgc_graph * graph = bgc_gfx_bitmap_get( params[ 0 ], params[ 1 ] );
+    if ( !graph ) return 0;
+    return bgdn_gfx___get_real_box_vertex( graph, my, &params[ 2 ] );
+}
+@end
+
+@helper bgdn_gfx_get_real_box_vertex3
+static inline int64_t bgdn_gfx_get_real_box_vertex3( INSTANCE * my, int64_t p0, int64_t p1, int64_t p2 ) {
+    int64_t params[3] = { p0, p1, p2 };
+    bgc_graph * graph = instance_graph( my );
+    if ( !graph ) return 0;
+    return bgdn_gfx___get_real_box_vertex( graph, my, params );
+}
+@end
+
+@helper bgdn_gfx_unload_fnt
+static inline int64_t bgdn_gfx_unload_fnt( int64_t p0 ) {
+    if ( p0 > 0 ) bgc_gfx_font_destroy( p0 );
+    return 0;
+}
+@end
+
+@helper bgdn_gfx_set_glyph
+static inline int64_t bgdn_gfx_set_glyph( int64_t p0, int64_t p1, int64_t p2, int64_t p3 ) {
+    bgc_graph * map = bgc_gfx_bitmap_get( p2, p3 );
+    if ( !map ) return 0;
+    return bgc_gfx_font_glyph_set( p0, p1, map );
+}
+@end
+
+@helper bgdn_gfx_draw_drawing_color
+static inline int64_t bgdn_gfx_draw_drawing_color( int64_t p0 ) {
+    bgdn_gfx___get_rgba( p0, &bgc_gfx_drawing_color_r, &bgc_gfx_drawing_color_g, &bgc_gfx_drawing_color_b, &bgc_gfx_drawing_color_a ) ;
+    return 1 ;
+}
+@end
+
+@helper bgdn_gfx_draw_drawing_color2
+#define DRAWING( p )    ( ( bgc_drawing * ) ( intptr_t ) ( p ) )
+static inline int64_t bgdn_gfx_draw_drawing_color2( int64_t p0, int64_t p1 ) {
+    uint8_t r, g, b, a;
+    if ( !p0 ) return -1;
+    bgdn_gfx___get_rgba( p1, &r, &g, &b, &a ) ;
+    bgc_gfx_drawing_set_color( DRAWING( p0 ), r, g, b, a );
+    return 1 ;
+}
+@end
+
+@helper bgdn_gfx_draw_drawing_rgba
+static inline int64_t bgdn_gfx_draw_drawing_rgba( int64_t p0, int64_t p1, int64_t p2, int64_t p3 ) {
+    bgc_gfx_drawing_color_r = p0;
+    bgc_gfx_drawing_color_g = p1;
+    bgc_gfx_drawing_color_b = p2;
+    bgc_gfx_drawing_color_a = p3;
+    return 1 ;
+}
+@end
+
+@helper bgdn_gfx_draw_drawing_rgba2
+#define DRAWING( p )    ( ( bgc_drawing * ) ( intptr_t ) ( p ) )
+static inline int64_t bgdn_gfx_draw_drawing_rgba2( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4 ) {
+    if ( !p0 ) return -1;
+    bgc_gfx_drawing_set_color( DRAWING( p0 ), p1, p2, p3, p4 );
+    return 1 ;
+}
+@end
+
+@helper bgdn_gfx_draw_drawing_blend_mode
+static inline int64_t bgdn_gfx_draw_drawing_blend_mode( int64_t p0 ) {
+    bgc_gfx_drawing_blend_mode = p0;
+    return 1 ;
+}
+@end
+
+@helper bgdn_gfx_draw_drawing_blend_mode2
+#define DRAWING( p )    ( ( bgc_drawing * ) ( intptr_t ) ( p ) )
+static inline int64_t bgdn_gfx_draw_drawing_blend_mode2( int64_t p0, int64_t p1 ) {
+    if ( !p0 ) return -1;
+    bgc_gfx_drawing_set_blend_mode( DRAWING( p0 ), p1 );
+    return 1 ;
+}
+@end
+
+@helper bgdn_gfx_draw_drawing_blend_mode3
+static inline int64_t bgdn_gfx_draw_drawing_blend_mode3( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5 ) {
+    bgc_gfx_drawing_blend_mode = BGC_BLEND_CUSTOM;
+    bgc_gfx_drawing_custom_blendmode.src_rgb    = p0;
+    bgc_gfx_drawing_custom_blendmode.dst_rgb    = p1;
+    bgc_gfx_drawing_custom_blendmode.src_alpha  = p2;
+    bgc_gfx_drawing_custom_blendmode.dst_alpha  = p3;
+    bgc_gfx_drawing_custom_blendmode.eq_rgb     = p4;
+    bgc_gfx_drawing_custom_blendmode.eq_alpha   = p5;
+    return 1 ;
+}
+@end
+
+@helper bgdn_gfx_draw_drawing_blend_mode4
+#define DRAWING( p )    ( ( bgc_drawing * ) ( intptr_t ) ( p ) )
+static inline int64_t bgdn_gfx_draw_drawing_blend_mode4( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5, int64_t p6 ) {
+    bgc_custom_blendmode cb;
+    if ( !p0 ) return -1;
+    cb.src_rgb    = p1;
+    cb.dst_rgb    = p2;
+    cb.src_alpha  = p3;
+    cb.dst_alpha  = p4;
+    cb.eq_rgb     = p5;
+    cb.eq_alpha   = p6;
+    bgc_gfx_drawing_set_custom_blend( DRAWING( p0 ), &cb );
+    return 1 ;
+}
+@end
+
+@helper bgdn_gfx_draw_drawing_z
+static inline int64_t bgdn_gfx_draw_drawing_z( int64_t p0 ) {
+    bgc_gfx_drawing_z = p0;
+    return 1 ;
+}
+@end
+
+@helper bgdn_gfx_draw_drawing_z2
+#define DRAWING( p )    ( ( bgc_drawing * ) ( intptr_t ) ( p ) )
+static inline int64_t bgdn_gfx_draw_drawing_z2( int64_t p0, int64_t p1 ) {
+    if ( !p0 ) return -1;
+    bgc_gfx_drawing_set_z( DRAWING( p0 ), p1 );
+    return 1 ;
+}
+@end
+
+@helper bgdn_gfx_draw_drawing_map
+static inline int64_t bgdn_gfx_draw_drawing_map( int64_t p0, int64_t p1 ) {
+    bgdn_gfx_drawing_graph = bgc_gfx_bitmap_get( p0, p1 ) ;
+    return 1 ;
+}
+@end
+
+@helper bgdn_gfx_draw_delete_drawing
+#define DRAWING( p )    ( ( bgc_drawing * ) ( intptr_t ) ( p ) )
+static inline int64_t bgdn_gfx_draw_delete_drawing( int64_t p0 ) {
+    if ( p0 ) bgc_gfx_drawing_destroy( DRAWING( p0 ) ); else bgc_gfx_drawing_destroy_all();
+    return 1;
+}
+@end
+
+@helper bgdn_gfx_draw_move_drawing
+#define DRAWING( p )    ( ( bgc_drawing * ) ( intptr_t ) ( p ) )
+static inline int64_t bgdn_gfx_draw_move_drawing( int64_t p0, int64_t p1, int64_t p2 ) {
+    bgc_gfx_drawing_move( DRAWING( p0 ), p1, p2 );
+    return 1;
+}
+@end
+
+@helper bgdn_gfx_draw_getcoords
+#define DRAWING( p )    ( ( bgc_drawing * ) ( intptr_t ) ( p ) )
+static inline int64_t bgdn_gfx_draw_getcoords( int64_t p0, int64_t p1, int64_t p2, int64_t p3 ) {
+    int64_t x, y, z;
+    if ( !p0 ) return -1;
+    bgc_gfx_drawing_get_position( DRAWING( p0 ), &x, &y, &z );
+    if ( p1 ) *( bgdn_i64 * )( intptr_t )(p1) = x;
+    if ( p2 ) *( bgdn_i64 * )( intptr_t )(p2) = y;
+    if ( p3 ) *( bgdn_i64 * )( intptr_t )(p3) = z;
+    return 1;
+}
+@end
+
+@helper bgdn_gfx_draw_point
+static inline int64_t bgdn_gfx_NEW_OBJ( bgc_drawing * d );
+#define P( n )  p##n
+static inline int64_t bgdn_gfx_draw_point( int64_t p0, int64_t p1 ) { 
+    if ( !bgdn_gfx_drawing_graph ) return bgdn_gfx_NEW_OBJ( bgc_gfx_drawing_point( P(0), P(1) ) ); 
+    bgc_gfx_draw_point( bgdn_gfx_drawing_graph, 0, P(0), P(1) ); 
+    return 1; 
+}
+@end
+
+@helper bgdn_gfx_draw_line
+static inline int64_t bgdn_gfx_NEW_OBJ( bgc_drawing * d );
+#define P( n )  p##n
+static inline int64_t bgdn_gfx_draw_line( int64_t p0, int64_t p1, int64_t p2, int64_t p3 ) { 
+    if ( !bgdn_gfx_drawing_graph ) return bgdn_gfx_NEW_OBJ( bgc_gfx_drawing_line( P(0), P(1), P(2), P(3) ) ); 
+    bgc_gfx_draw_line( bgdn_gfx_drawing_graph, 0, P(0), P(1), P(2), P(3) ); 
+    return 1; 
+}
+@end
+
+@helper bgdn_gfx_draw_rectangle
+static inline int64_t bgdn_gfx_NEW_OBJ( bgc_drawing * d );
+#define P( n )  p##n
+static inline int64_t bgdn_gfx_draw_rectangle( int64_t p0, int64_t p1, int64_t p2, int64_t p3 ) { 
+    if ( !bgdn_gfx_drawing_graph ) return bgdn_gfx_NEW_OBJ( bgc_gfx_drawing_rectangle( P(0), P(1), P(2), P(3) ) ); 
+    bgc_gfx_draw_rectangle( bgdn_gfx_drawing_graph, 0, P(0), P(1), P(2), P(3) ); 
+    return 1; 
+}
+@end
+
+@helper bgdn_gfx_draw_rectangle_filled
+static inline int64_t bgdn_gfx_NEW_OBJ( bgc_drawing * d );
+#define P( n )  p##n
+static inline int64_t bgdn_gfx_draw_rectangle_filled( int64_t p0, int64_t p1, int64_t p2, int64_t p3 ) { 
+    if ( !bgdn_gfx_drawing_graph ) return bgdn_gfx_NEW_OBJ( bgc_gfx_drawing_rectangle_filled( P(0), P(1), P(2), P(3) ) ); 
+    bgc_gfx_draw_rectangle_filled( bgdn_gfx_drawing_graph, 0, P(0), P(1), P(2), P(3) ); 
+    return 1; 
+}
+@end
+
+@helper bgdn_gfx_draw_points
+static inline int64_t bgdn_gfx_NEW_OBJ( bgc_drawing * d );
+#define P( n )  p##n
+#define PTR( n ) ( ( void * ) ( intptr_t ) p##n )
+static inline int64_t bgdn_gfx_draw_points( int64_t p0, int64_t p1 ) { 
+    if ( !bgdn_gfx_drawing_graph ) return bgdn_gfx_NEW_OBJ( bgc_gfx_drawing_points( P(0), PTR(1) ) ); 
+    bgc_gfx_draw_points( bgdn_gfx_drawing_graph, 0, P(0), PTR(1) ); 
+    return 1; 
+}
+@end
+
+@helper bgdn_gfx_draw_lines
+static inline int64_t bgdn_gfx_NEW_OBJ( bgc_drawing * d );
+#define P( n )  p##n
+#define PTR( n ) ( ( void * ) ( intptr_t ) p##n )
+static inline int64_t bgdn_gfx_draw_lines( int64_t p0, int64_t p1 ) { 
+    if ( !bgdn_gfx_drawing_graph ) return bgdn_gfx_NEW_OBJ( bgc_gfx_drawing_lines( P(0), PTR(1) ) ); 
+    bgc_gfx_draw_lines( bgdn_gfx_drawing_graph, 0, P(0), PTR(1) ); 
+    return 1; 
+}
+@end
+
+@helper bgdn_gfx_draw_rectangles
+static inline int64_t bgdn_gfx_NEW_OBJ( bgc_drawing * d );
+#define P( n )  p##n
+#define PTR( n ) ( ( void * ) ( intptr_t ) p##n )
+static inline int64_t bgdn_gfx_draw_rectangles( int64_t p0, int64_t p1 ) { 
+    if ( !bgdn_gfx_drawing_graph ) return bgdn_gfx_NEW_OBJ( bgc_gfx_drawing_rectangles( P(0), PTR(1) ) ); 
+    bgc_gfx_draw_rectangles( bgdn_gfx_drawing_graph, 0, P(0), PTR(1) ); 
+    return 1; 
+}
+@end
+
+@helper bgdn_gfx_draw_rectangles_filled
+static inline int64_t bgdn_gfx_NEW_OBJ( bgc_drawing * d );
+#define P( n )  p##n
+#define PTR( n ) ( ( void * ) ( intptr_t ) p##n )
+static inline int64_t bgdn_gfx_draw_rectangles_filled( int64_t p0, int64_t p1 ) { 
+    if ( !bgdn_gfx_drawing_graph ) return bgdn_gfx_NEW_OBJ( bgc_gfx_drawing_rectangles_filled( P(0), PTR(1) ) ); 
+    bgc_gfx_draw_rectangles_filled( bgdn_gfx_drawing_graph, 0, P(0), PTR(1) ); 
+    return 1; 
+}
+@end
+
+@helper bgdn_gfx_draw_circle
+static inline int64_t bgdn_gfx_NEW_OBJ( bgc_drawing * d );
+#define P( n )  p##n
+static inline int64_t bgdn_gfx_draw_circle( int64_t p0, int64_t p1, int64_t p2 ) { 
+    if ( !bgdn_gfx_drawing_graph ) return bgdn_gfx_NEW_OBJ( bgc_gfx_drawing_circle( P(0), P(1), P(2) ) ); 
+    bgc_gfx_draw_circle( bgdn_gfx_drawing_graph, 0, P(0), P(1), P(2), NULL, NULL ); 
+    return 1; 
+}
+@end
+
+@helper bgdn_gfx_draw_circle_filled
+static inline int64_t bgdn_gfx_NEW_OBJ( bgc_drawing * d );
+#define P( n )  p##n
+static inline int64_t bgdn_gfx_draw_circle_filled( int64_t p0, int64_t p1, int64_t p2 ) { 
+    if ( !bgdn_gfx_drawing_graph ) return bgdn_gfx_NEW_OBJ( bgc_gfx_drawing_circle_filled( P(0), P(1), P(2) ) ); 
+    bgc_gfx_draw_circle_filled( bgdn_gfx_drawing_graph, 0, P(0), P(1), P(2), NULL, NULL ); 
+    return 1; 
+}
+@end
+
+@helper bgdn_gfx_draw_bezier
+static inline int64_t bgdn_gfx_NEW_OBJ( bgc_drawing * d );
+#define P( n )  p##n
+static inline int64_t bgdn_gfx_draw_bezier( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5, int64_t p6, int64_t p7, int64_t p8 ) { 
+    if ( !bgdn_gfx_drawing_graph ) return bgdn_gfx_NEW_OBJ( bgc_gfx_drawing_bezier( P(0), P(1), P(2), P(3), P(4), P(5), P(6), P(7), P(8) ) ); 
+    bgc_gfx_draw_bezier( bgdn_gfx_drawing_graph, 0, P(0), P(1), P(2), P(3), P(4), P(5), P(6), P(7), P(8), NULL, NULL ); 
+    return 1; 
+}
+@end
+
+@helper bgdn_gfx_draw_arc
+static inline int64_t bgdn_gfx_NEW_OBJ( bgc_drawing * d );
+#define P( n )  p##n
+static inline int64_t bgdn_gfx_draw_arc( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4 ) { 
+    if ( !bgdn_gfx_drawing_graph ) return bgdn_gfx_NEW_OBJ( bgc_gfx_drawing_arc( P(0), P(1), P(2), P(3), P(4) ) ); 
+    bgc_gfx_draw_arc( bgdn_gfx_drawing_graph, 0, P(0), P(1), P(2), P(3), P(4) ); 
+    return 1; 
+}
+@end
+
+@helper bgdn_gfx_draw_arc_filled
+static inline int64_t bgdn_gfx_NEW_OBJ( bgc_drawing * d );
+#define P( n )  p##n
+static inline int64_t bgdn_gfx_draw_arc_filled( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4 ) { 
+    if ( !bgdn_gfx_drawing_graph ) return bgdn_gfx_NEW_OBJ( bgc_gfx_drawing_arc_filled( P(0), P(1), P(2), P(3), P(4) ) ); 
+    bgc_gfx_draw_arc_filled( bgdn_gfx_drawing_graph, 0, P(0), P(1), P(2), P(3), P(4) ); 
+    return 1; 
+}
+@end
+
+@helper bgdn_gfx_draw_ellipse
+static inline int64_t bgdn_gfx_NEW_OBJ( bgc_drawing * d );
+#define P( n )  p##n
+static inline int64_t bgdn_gfx_draw_ellipse( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4 ) { 
+    if ( !bgdn_gfx_drawing_graph ) return bgdn_gfx_NEW_OBJ( bgc_gfx_drawing_ellipse( P(0), P(1), P(2), P(3), P(4) ) ); 
+    bgc_gfx_draw_ellipse( bgdn_gfx_drawing_graph, 0, P(0), P(1), P(2), P(3), P(4) ); 
+    return 1; 
+}
+@end
+
+@helper bgdn_gfx_draw_ellipse_filled
+static inline int64_t bgdn_gfx_NEW_OBJ( bgc_drawing * d );
+#define P( n )  p##n
+static inline int64_t bgdn_gfx_draw_ellipse_filled( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4 ) { 
+    if ( !bgdn_gfx_drawing_graph ) return bgdn_gfx_NEW_OBJ( bgc_gfx_drawing_ellipse_filled( P(0), P(1), P(2), P(3), P(4) ) ); 
+    bgc_gfx_draw_ellipse_filled( bgdn_gfx_drawing_graph, 0, P(0), P(1), P(2), P(3), P(4) ); 
+    return 1; 
+}
+@end
+
+@helper bgdn_gfx_draw_sector
+static inline int64_t bgdn_gfx_NEW_OBJ( bgc_drawing * d );
+#define P( n )  p##n
+static inline int64_t bgdn_gfx_draw_sector( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5 ) { 
+    if ( !bgdn_gfx_drawing_graph ) return bgdn_gfx_NEW_OBJ( bgc_gfx_drawing_sector( P(0), P(1), P(2), P(3), P(4), P(5) ) ); 
+    bgc_gfx_draw_sector( bgdn_gfx_drawing_graph, 0, P(0), P(1), P(2), P(3), P(4), P(5) ); 
+    return 1; 
+}
+@end
+
+@helper bgdn_gfx_draw_sector_filled
+static inline int64_t bgdn_gfx_NEW_OBJ( bgc_drawing * d );
+#define P( n )  p##n
+static inline int64_t bgdn_gfx_draw_sector_filled( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5 ) { 
+    if ( !bgdn_gfx_drawing_graph ) return bgdn_gfx_NEW_OBJ( bgc_gfx_drawing_sector_filled( P(0), P(1), P(2), P(3), P(4), P(5) ) ); 
+    bgc_gfx_draw_sector_filled( bgdn_gfx_drawing_graph, 0, P(0), P(1), P(2), P(3), P(4), P(5) ); 
+    return 1; 
+}
+@end
+
+@helper bgdn_gfx_draw_triangle
+static inline int64_t bgdn_gfx_NEW_OBJ( bgc_drawing * d );
+#define P( n )  p##n
+static inline int64_t bgdn_gfx_draw_triangle( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5 ) { 
+    if ( !bgdn_gfx_drawing_graph ) return bgdn_gfx_NEW_OBJ( bgc_gfx_drawing_triangle( P(0), P(1), P(2), P(3), P(4), P(5) ) ); 
+    bgc_gfx_draw_triangle( bgdn_gfx_drawing_graph, 0, P(0), P(1), P(2), P(3), P(4), P(5) ); 
+    return 1; 
+}
+@end
+
+@helper bgdn_gfx_draw_triangle_filled
+static inline int64_t bgdn_gfx_NEW_OBJ( bgc_drawing * d );
+#define P( n )  p##n
+static inline int64_t bgdn_gfx_draw_triangle_filled( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5 ) { 
+    if ( !bgdn_gfx_drawing_graph ) return bgdn_gfx_NEW_OBJ( bgc_gfx_drawing_triangle_filled( P(0), P(1), P(2), P(3), P(4), P(5) ) ); 
+    bgc_gfx_draw_triangle_filled( bgdn_gfx_drawing_graph, 0, P(0), P(1), P(2), P(3), P(4), P(5) ); 
+    return 1; 
+}
+@end
+
+@helper bgdn_gfx_draw_rectangle_round
+static inline int64_t bgdn_gfx_NEW_OBJ( bgc_drawing * d );
+#define P( n )  p##n
+static inline int64_t bgdn_gfx_draw_rectangle_round( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4 ) { 
+    if ( !bgdn_gfx_drawing_graph ) return bgdn_gfx_NEW_OBJ( bgc_gfx_drawing_rectangle_round( P(0), P(1), P(2), P(3), P(4) ) ); 
+    bgc_gfx_draw_rectangle_round( bgdn_gfx_drawing_graph, 0, P(0), P(1), P(2), P(3), P(4) ); 
+    return 1; 
+}
+@end
+
+@helper bgdn_gfx_draw_rectangle_round_filled
+static inline int64_t bgdn_gfx_NEW_OBJ( bgc_drawing * d );
+#define P( n )  p##n
+static inline int64_t bgdn_gfx_draw_rectangle_round_filled( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4 ) { 
+    if ( !bgdn_gfx_drawing_graph ) return bgdn_gfx_NEW_OBJ( bgc_gfx_drawing_rectangle_round_filled( P(0), P(1), P(2), P(3), P(4) ) ); 
+    bgc_gfx_draw_rectangle_round_filled( bgdn_gfx_drawing_graph, 0, P(0), P(1), P(2), P(3), P(4) ); 
+    return 1; 
+}
+@end
+
+@helper bgdn_gfx_draw_polygon
+static inline int64_t bgdn_gfx_NEW_OBJ( bgc_drawing * d );
+#define P( n )  p##n
+#define PTR( n ) ( ( void * ) ( intptr_t ) p##n )
+static inline int64_t bgdn_gfx_draw_polygon( int64_t p0, int64_t p1 ) { 
+    if ( !bgdn_gfx_drawing_graph ) return bgdn_gfx_NEW_OBJ( bgc_gfx_drawing_polygon( P(0), PTR(1) ) ); 
+    bgc_gfx_draw_polygon( bgdn_gfx_drawing_graph, 0, P(0), PTR(1) ); 
+    return 1; 
+}
+@end
+
+@helper bgdn_gfx_draw_polygon_filled
+static inline int64_t bgdn_gfx_NEW_OBJ( bgc_drawing * d );
+#define P( n )  p##n
+#define PTR( n ) ( ( void * ) ( intptr_t ) p##n )
+static inline int64_t bgdn_gfx_draw_polygon_filled( int64_t p0, int64_t p1 ) { 
+    if ( !bgdn_gfx_drawing_graph ) return bgdn_gfx_NEW_OBJ( bgc_gfx_drawing_polygon_filled( P(0), PTR(1) ) ); 
+    bgc_gfx_draw_polygon_filled( bgdn_gfx_drawing_graph, 0, P(0), PTR(1) ); 
+    return 1; 
+}
+@end
+
+@helper bgdn_gfx_draw_polyline
+static inline int64_t bgdn_gfx_NEW_OBJ( bgc_drawing * d );
+#define P( n )  p##n
+#define PTR( n ) ( ( void * ) ( intptr_t ) p##n )
+static inline int64_t bgdn_gfx_draw_polyline( int64_t p0, int64_t p1, int64_t p2 ) { 
+    if ( !bgdn_gfx_drawing_graph ) return bgdn_gfx_NEW_OBJ( bgc_gfx_drawing_polyline( P(0), PTR(1), P(2) ) ); 
+    bgc_gfx_draw_polyline( bgdn_gfx_drawing_graph, 0, P(0), PTR(1), P(2) ); 
+    return 1; 
+}
+@end
+
+@helper bgdn_gfx_draw_get_thickness
+static inline float bgdn_gfx_draw_get_thickness( void ) {
+    return ( bgc_gfx_drawing_thickness );
+}
+@end
+
+@helper bgdn_gfx_draw_get_thickness2
+#define DRAWING( p )    ( ( bgc_drawing * ) ( intptr_t ) ( p ) )
+static inline float bgdn_gfx_draw_get_thickness2( int64_t p0 ) {
+    float val = 1.0f;
+    if ( p0 ) val = bgc_gfx_drawing_get_thickness( DRAWING( p0 ) );
+    return ( val );
+}
+@end
+
+@helper bgdn_gfx_path_free_results
+static inline int64_t bgdn_gfx_path_free_results( int64_t p0 ) {
+    free( ( void * ) ( intptr_t ) p0 );
+    return 1;
+}
+@end
+
+@helper bgdn_gfx_shader_free
+static inline int64_t bgdn_gfx_shader_free( int64_t p0 ) {
+    bgc_gfx_shader_free( ( bgc_shader * ) ( intptr_t ) p0 );
+    return 1;
+}
+@end
+
+@helper bgdn_gfx_shader_setparam
+static inline int64_t bgdn_gfx_shader_setparam( int64_t p0, int64_t p1, int64_t p2, int64_t p3 ) {
+    void * param = ( void * )( intptr_t ) p0;
+    if ( !param ) return -1;
+    int type = p1;
+    if ( !bgc_gfx_shader_type_is_integer_scalar( type ) ) return -1;
+    int location = p2;
+    if ( location == -1 ) return -1;
+    return bgc_gfx_shader_set_param( ( bgc_shader_parameters * ) param, type, location, 0, ( void * )( intptr_t ) p3, 0, 0, 0, 0, 0 );
+}
+@end
+
+@helper bgdn_gfx_shader_setparam_image
+static inline int64_t bgdn_gfx_shader_setparam_image( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5 ) {
+    void * param = ( void * )( intptr_t ) p0;
+    if ( !param ) return -1;
+    int type = p1;
+    if ( type != BGC_SHADER_IMAGE ) return -1;
+    int location = p2;
+    if ( location == -1 ) return -1;
+    if ( !bgc_gfx_bitmap_get( p3, p4 ) ) return -1;
+    return bgc_gfx_shader_set_param_image( ( bgc_shader_parameters * ) param, location, p3, p4, p5 );
+}
+@end
+
+@helper bgdn_gfx_shader_setparam_vector
+static inline int64_t bgdn_gfx_shader_setparam_vector( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4 ) {
+    void * param = ( void * )( intptr_t ) p0;
+    if ( !param ) return -1;
+    int type = p1;
+    if ( !bgc_gfx_shader_type_is_vector( type ) ) return -1;
+    int location = p2;
+    if ( location == -1 ) return -1;
+    return bgc_gfx_shader_set_param( ( bgc_shader_parameters * ) param, type, location, p3, ( void * )( intptr_t ) p4, 0, 0, 0, 0, 0 );
+}
+@end
+
+@helper bgdn_gfx_shader_setparam_matrix
+static inline int64_t bgdn_gfx_shader_setparam_matrix( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5, int64_t p6, int64_t p7 ) {
+    void * param = ( void * )( intptr_t ) p0;
+    if ( !param ) return -1;
+    int type = p1;
+    if ( type != BGC_UNIFORM_MATRIX ) return -1;
+    int location = p2;
+    if ( location == -1 ) return -1;
+    return bgc_gfx_shader_set_param( ( bgc_shader_parameters * ) param, type, location, 0, ( void * )( intptr_t ) p3, 0, p4, p5, p6, p7 );
+}
+@end
+
+@helper bgdn_gfx_shader_getparam
+static inline int64_t bgdn_gfx_shader_getparam( int64_t p0, int64_t p1, int64_t p2, int64_t p3 ) {
+    void *param = (void *)(intptr_t)p0;
+    if (!param) return -1;
+    int location = p1;
+    if (location == -1) return -1;
+
+    void *values;
+    int type;
+
+    if (bgc_gfx_shader_get_param((bgc_shader_parameters *)param, location, &type, NULL, &values, NULL, NULL, NULL, NULL, NULL) == 0) {
+        if ( p2 ) *( bgdn_i64 * )( intptr_t )p2 = type;
+        if ( !bgc_gfx_shader_type_is_scalar( type ) ) return -1;
+        *(void **)(intptr_t)p3 = values;
+        return 0;
+    } else {
+        return -1;
+    }
+}
+@end
+
+@helper bgdn_gfx_shader_getparam_vector
+static inline int64_t bgdn_gfx_shader_getparam_vector( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4 ) {
+    void *param = (void *)(intptr_t)p0;
+    if (!param) return -1;
+    int location = p1;
+    if (location == -1) return -1;
+
+    int type, n_values;
+    void *values;
+
+    if (bgc_gfx_shader_get_param((bgc_shader_parameters *)param, location, &type, &n_values, &values, NULL, NULL, NULL, NULL, NULL ) == 0) {
+        if ( p2 ) *( bgdn_i64 * )( intptr_t )p2 = type;
+        if ( !bgc_gfx_shader_type_is_vector( type ) ) return -1;
+        *( bgdn_i64 * )( intptr_t )p3 = n_values;
+        *(void **)(intptr_t)p4 = values;
+        return 0;
+    } else {
+        return -1;
+    }
+}
+@end
+
+@helper bgdn_gfx_shader_getparam_matrix
+static inline int64_t bgdn_gfx_shader_getparam_matrix( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5, int64_t p6, int64_t p7 ) {
+    void *param = (void *)(intptr_t)p0;
+    if (!param) return -1;
+    int location = p1;
+    if (location == -1) return -1;
+
+    int type, num_matrices, num_rows, num_columns, transpose;
+    void *values;
+
+    if (bgc_gfx_shader_get_param((bgc_shader_parameters *)param, location, &type, NULL, &values, NULL, &num_matrices, &num_rows, &num_columns, &transpose) == 0) {
+        if ( p2 ) *( bgdn_i64 * )( intptr_t )p2 = type;
+        if ( type != BGC_UNIFORM_MATRIX ) return -1;
+        *(void **)(intptr_t)p3 = values;
+        *( bgdn_i64 * )( intptr_t )p4 = num_matrices;
+        *( bgdn_i64 * )( intptr_t )p5 = num_rows;
+        *( bgdn_i64 * )( intptr_t )p6 = num_columns;
+        *( bgdn_i64 * )( intptr_t )p7 = transpose;
+        return 0;
+    } else {
+        return -1;
+    }
+}
+@end
+
+@helper bgdn_gfx_draw_point_color
+static inline int64_t bgdn_gfx_draw_point_color( int64_t p0, int64_t p1, int64_t p2 ) { 
+     
+    uint8_t old_drawing_color_r = bgc_gfx_drawing_color_r; 
+    uint8_t old_drawing_color_g = bgc_gfx_drawing_color_g; 
+    uint8_t old_drawing_color_b = bgc_gfx_drawing_color_b; 
+    uint8_t old_drawing_color_a = bgc_gfx_drawing_color_a; 
+ 
+    bgdn_gfx___get_rgba( p2, &bgc_gfx_drawing_color_r, &bgc_gfx_drawing_color_g, &bgc_gfx_drawing_color_b, &bgc_gfx_drawing_color_a ); 
+ 
+    int64_t result = bgdn_gfx_draw_point( p0, p1 ); 
+ 
+    bgc_gfx_drawing_color_r = old_drawing_color_r; 
+    bgc_gfx_drawing_color_g = old_drawing_color_g; 
+    bgc_gfx_drawing_color_b = old_drawing_color_b; 
+    bgc_gfx_drawing_color_a = old_drawing_color_a; 
+ 
+    return result ; 
+}
+@end
+
+@helper bgdn_gfx_draw_line_color
+static inline int64_t bgdn_gfx_draw_line_color( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4 ) { 
+     
+    uint8_t old_drawing_color_r = bgc_gfx_drawing_color_r; 
+    uint8_t old_drawing_color_g = bgc_gfx_drawing_color_g; 
+    uint8_t old_drawing_color_b = bgc_gfx_drawing_color_b; 
+    uint8_t old_drawing_color_a = bgc_gfx_drawing_color_a; 
+ 
+    bgdn_gfx___get_rgba( p4, &bgc_gfx_drawing_color_r, &bgc_gfx_drawing_color_g, &bgc_gfx_drawing_color_b, &bgc_gfx_drawing_color_a ); 
+ 
+    int64_t result = bgdn_gfx_draw_line( p0, p1, p2, p3 ); 
+ 
+    bgc_gfx_drawing_color_r = old_drawing_color_r; 
+    bgc_gfx_drawing_color_g = old_drawing_color_g; 
+    bgc_gfx_drawing_color_b = old_drawing_color_b; 
+    bgc_gfx_drawing_color_a = old_drawing_color_a; 
+ 
+    return result ; 
+}
+@end
+
+@helper bgdn_gfx_draw_rectangle_color
+static inline int64_t bgdn_gfx_draw_rectangle_color( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4 ) { 
+     
+    uint8_t old_drawing_color_r = bgc_gfx_drawing_color_r; 
+    uint8_t old_drawing_color_g = bgc_gfx_drawing_color_g; 
+    uint8_t old_drawing_color_b = bgc_gfx_drawing_color_b; 
+    uint8_t old_drawing_color_a = bgc_gfx_drawing_color_a; 
+ 
+    bgdn_gfx___get_rgba( p4, &bgc_gfx_drawing_color_r, &bgc_gfx_drawing_color_g, &bgc_gfx_drawing_color_b, &bgc_gfx_drawing_color_a ); 
+ 
+    int64_t result = bgdn_gfx_draw_rectangle( p0, p1, p2, p3 ); 
+ 
+    bgc_gfx_drawing_color_r = old_drawing_color_r; 
+    bgc_gfx_drawing_color_g = old_drawing_color_g; 
+    bgc_gfx_drawing_color_b = old_drawing_color_b; 
+    bgc_gfx_drawing_color_a = old_drawing_color_a; 
+ 
+    return result ; 
+}
+@end
+
+@helper bgdn_gfx_draw_rectangle_filled_color
+static inline int64_t bgdn_gfx_draw_rectangle_filled_color( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4 ) { 
+     
+    uint8_t old_drawing_color_r = bgc_gfx_drawing_color_r; 
+    uint8_t old_drawing_color_g = bgc_gfx_drawing_color_g; 
+    uint8_t old_drawing_color_b = bgc_gfx_drawing_color_b; 
+    uint8_t old_drawing_color_a = bgc_gfx_drawing_color_a; 
+ 
+    bgdn_gfx___get_rgba( p4, &bgc_gfx_drawing_color_r, &bgc_gfx_drawing_color_g, &bgc_gfx_drawing_color_b, &bgc_gfx_drawing_color_a ); 
+ 
+    int64_t result = bgdn_gfx_draw_rectangle_filled( p0, p1, p2, p3 ); 
+ 
+    bgc_gfx_drawing_color_r = old_drawing_color_r; 
+    bgc_gfx_drawing_color_g = old_drawing_color_g; 
+    bgc_gfx_drawing_color_b = old_drawing_color_b; 
+    bgc_gfx_drawing_color_a = old_drawing_color_a; 
+ 
+    return result ; 
+}
+@end
+
+@helper bgdn_gfx_draw_points_color
+static inline int64_t bgdn_gfx_draw_points_color( int64_t p0, int64_t p1, int64_t p2 ) { 
+     
+    uint8_t old_drawing_color_r = bgc_gfx_drawing_color_r; 
+    uint8_t old_drawing_color_g = bgc_gfx_drawing_color_g; 
+    uint8_t old_drawing_color_b = bgc_gfx_drawing_color_b; 
+    uint8_t old_drawing_color_a = bgc_gfx_drawing_color_a; 
+ 
+    bgdn_gfx___get_rgba( p2, &bgc_gfx_drawing_color_r, &bgc_gfx_drawing_color_g, &bgc_gfx_drawing_color_b, &bgc_gfx_drawing_color_a ); 
+ 
+    int64_t result = bgdn_gfx_draw_points( p0, p1 ); 
+ 
+    bgc_gfx_drawing_color_r = old_drawing_color_r; 
+    bgc_gfx_drawing_color_g = old_drawing_color_g; 
+    bgc_gfx_drawing_color_b = old_drawing_color_b; 
+    bgc_gfx_drawing_color_a = old_drawing_color_a; 
+ 
+    return result ; 
+}
+@end
+
+@helper bgdn_gfx_draw_lines_color
+static inline int64_t bgdn_gfx_draw_lines_color( int64_t p0, int64_t p1, int64_t p2 ) { 
+     
+    uint8_t old_drawing_color_r = bgc_gfx_drawing_color_r; 
+    uint8_t old_drawing_color_g = bgc_gfx_drawing_color_g; 
+    uint8_t old_drawing_color_b = bgc_gfx_drawing_color_b; 
+    uint8_t old_drawing_color_a = bgc_gfx_drawing_color_a; 
+ 
+    bgdn_gfx___get_rgba( p2, &bgc_gfx_drawing_color_r, &bgc_gfx_drawing_color_g, &bgc_gfx_drawing_color_b, &bgc_gfx_drawing_color_a ); 
+ 
+    int64_t result = bgdn_gfx_draw_lines( p0, p1 ); 
+ 
+    bgc_gfx_drawing_color_r = old_drawing_color_r; 
+    bgc_gfx_drawing_color_g = old_drawing_color_g; 
+    bgc_gfx_drawing_color_b = old_drawing_color_b; 
+    bgc_gfx_drawing_color_a = old_drawing_color_a; 
+ 
+    return result ; 
+}
+@end
+
+@helper bgdn_gfx_draw_rectangles_color
+static inline int64_t bgdn_gfx_draw_rectangles_color( int64_t p0, int64_t p1, int64_t p2 ) { 
+     
+    uint8_t old_drawing_color_r = bgc_gfx_drawing_color_r; 
+    uint8_t old_drawing_color_g = bgc_gfx_drawing_color_g; 
+    uint8_t old_drawing_color_b = bgc_gfx_drawing_color_b; 
+    uint8_t old_drawing_color_a = bgc_gfx_drawing_color_a; 
+ 
+    bgdn_gfx___get_rgba( p2, &bgc_gfx_drawing_color_r, &bgc_gfx_drawing_color_g, &bgc_gfx_drawing_color_b, &bgc_gfx_drawing_color_a ); 
+ 
+    int64_t result = bgdn_gfx_draw_rectangles( p0, p1 ); 
+ 
+    bgc_gfx_drawing_color_r = old_drawing_color_r; 
+    bgc_gfx_drawing_color_g = old_drawing_color_g; 
+    bgc_gfx_drawing_color_b = old_drawing_color_b; 
+    bgc_gfx_drawing_color_a = old_drawing_color_a; 
+ 
+    return result ; 
+}
+@end
+
+@helper bgdn_gfx_draw_rectangles_filled_color
+static inline int64_t bgdn_gfx_draw_rectangles_filled_color( int64_t p0, int64_t p1, int64_t p2 ) { 
+     
+    uint8_t old_drawing_color_r = bgc_gfx_drawing_color_r; 
+    uint8_t old_drawing_color_g = bgc_gfx_drawing_color_g; 
+    uint8_t old_drawing_color_b = bgc_gfx_drawing_color_b; 
+    uint8_t old_drawing_color_a = bgc_gfx_drawing_color_a; 
+ 
+    bgdn_gfx___get_rgba( p2, &bgc_gfx_drawing_color_r, &bgc_gfx_drawing_color_g, &bgc_gfx_drawing_color_b, &bgc_gfx_drawing_color_a ); 
+ 
+    int64_t result = bgdn_gfx_draw_rectangles_filled( p0, p1 ); 
+ 
+    bgc_gfx_drawing_color_r = old_drawing_color_r; 
+    bgc_gfx_drawing_color_g = old_drawing_color_g; 
+    bgc_gfx_drawing_color_b = old_drawing_color_b; 
+    bgc_gfx_drawing_color_a = old_drawing_color_a; 
+ 
+    return result ; 
+}
+@end
+
+@helper bgdn_gfx_draw_circle_color
+static inline int64_t bgdn_gfx_draw_circle_color( int64_t p0, int64_t p1, int64_t p2, int64_t p3 ) { 
+     
+    uint8_t old_drawing_color_r = bgc_gfx_drawing_color_r; 
+    uint8_t old_drawing_color_g = bgc_gfx_drawing_color_g; 
+    uint8_t old_drawing_color_b = bgc_gfx_drawing_color_b; 
+    uint8_t old_drawing_color_a = bgc_gfx_drawing_color_a; 
+ 
+    bgdn_gfx___get_rgba( p3, &bgc_gfx_drawing_color_r, &bgc_gfx_drawing_color_g, &bgc_gfx_drawing_color_b, &bgc_gfx_drawing_color_a ); 
+ 
+    int64_t result = bgdn_gfx_draw_circle( p0, p1, p2 ); 
+ 
+    bgc_gfx_drawing_color_r = old_drawing_color_r; 
+    bgc_gfx_drawing_color_g = old_drawing_color_g; 
+    bgc_gfx_drawing_color_b = old_drawing_color_b; 
+    bgc_gfx_drawing_color_a = old_drawing_color_a; 
+ 
+    return result ; 
+}
+@end
+
+@helper bgdn_gfx_draw_circle_filled_color
+static inline int64_t bgdn_gfx_draw_circle_filled_color( int64_t p0, int64_t p1, int64_t p2, int64_t p3 ) { 
+     
+    uint8_t old_drawing_color_r = bgc_gfx_drawing_color_r; 
+    uint8_t old_drawing_color_g = bgc_gfx_drawing_color_g; 
+    uint8_t old_drawing_color_b = bgc_gfx_drawing_color_b; 
+    uint8_t old_drawing_color_a = bgc_gfx_drawing_color_a; 
+ 
+    bgdn_gfx___get_rgba( p3, &bgc_gfx_drawing_color_r, &bgc_gfx_drawing_color_g, &bgc_gfx_drawing_color_b, &bgc_gfx_drawing_color_a ); 
+ 
+    int64_t result = bgdn_gfx_draw_circle_filled( p0, p1, p2 ); 
+ 
+    bgc_gfx_drawing_color_r = old_drawing_color_r; 
+    bgc_gfx_drawing_color_g = old_drawing_color_g; 
+    bgc_gfx_drawing_color_b = old_drawing_color_b; 
+    bgc_gfx_drawing_color_a = old_drawing_color_a; 
+ 
+    return result ; 
+}
+@end
+
+@helper bgdn_gfx_draw_bezier_color
+static inline int64_t bgdn_gfx_draw_bezier_color( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5, int64_t p6, int64_t p7, int64_t p8, int64_t p9 ) { 
+     
+    uint8_t old_drawing_color_r = bgc_gfx_drawing_color_r; 
+    uint8_t old_drawing_color_g = bgc_gfx_drawing_color_g; 
+    uint8_t old_drawing_color_b = bgc_gfx_drawing_color_b; 
+    uint8_t old_drawing_color_a = bgc_gfx_drawing_color_a; 
+ 
+    bgdn_gfx___get_rgba( p9, &bgc_gfx_drawing_color_r, &bgc_gfx_drawing_color_g, &bgc_gfx_drawing_color_b, &bgc_gfx_drawing_color_a ); 
+ 
+    int64_t result = bgdn_gfx_draw_bezier( p0, p1, p2, p3, p4, p5, p6, p7, p8 ); 
+ 
+    bgc_gfx_drawing_color_r = old_drawing_color_r; 
+    bgc_gfx_drawing_color_g = old_drawing_color_g; 
+    bgc_gfx_drawing_color_b = old_drawing_color_b; 
+    bgc_gfx_drawing_color_a = old_drawing_color_a; 
+ 
+    return result ; 
+}
+@end
+
+@helper bgdn_gfx_draw_arc_color
+static inline int64_t bgdn_gfx_draw_arc_color( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5 ) { 
+     
+    uint8_t old_drawing_color_r = bgc_gfx_drawing_color_r; 
+    uint8_t old_drawing_color_g = bgc_gfx_drawing_color_g; 
+    uint8_t old_drawing_color_b = bgc_gfx_drawing_color_b; 
+    uint8_t old_drawing_color_a = bgc_gfx_drawing_color_a; 
+ 
+    bgdn_gfx___get_rgba( p5, &bgc_gfx_drawing_color_r, &bgc_gfx_drawing_color_g, &bgc_gfx_drawing_color_b, &bgc_gfx_drawing_color_a ); 
+ 
+    int64_t result = bgdn_gfx_draw_arc( p0, p1, p2, p3, p4 ); 
+ 
+    bgc_gfx_drawing_color_r = old_drawing_color_r; 
+    bgc_gfx_drawing_color_g = old_drawing_color_g; 
+    bgc_gfx_drawing_color_b = old_drawing_color_b; 
+    bgc_gfx_drawing_color_a = old_drawing_color_a; 
+ 
+    return result ; 
+}
+@end
+
+@helper bgdn_gfx_draw_arc_filled_color
+static inline int64_t bgdn_gfx_draw_arc_filled_color( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5 ) { 
+     
+    uint8_t old_drawing_color_r = bgc_gfx_drawing_color_r; 
+    uint8_t old_drawing_color_g = bgc_gfx_drawing_color_g; 
+    uint8_t old_drawing_color_b = bgc_gfx_drawing_color_b; 
+    uint8_t old_drawing_color_a = bgc_gfx_drawing_color_a; 
+ 
+    bgdn_gfx___get_rgba( p5, &bgc_gfx_drawing_color_r, &bgc_gfx_drawing_color_g, &bgc_gfx_drawing_color_b, &bgc_gfx_drawing_color_a ); 
+ 
+    int64_t result = bgdn_gfx_draw_arc_filled( p0, p1, p2, p3, p4 ); 
+ 
+    bgc_gfx_drawing_color_r = old_drawing_color_r; 
+    bgc_gfx_drawing_color_g = old_drawing_color_g; 
+    bgc_gfx_drawing_color_b = old_drawing_color_b; 
+    bgc_gfx_drawing_color_a = old_drawing_color_a; 
+ 
+    return result ; 
+}
+@end
+
+@helper bgdn_gfx_draw_ellipse_color
+static inline int64_t bgdn_gfx_draw_ellipse_color( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5 ) { 
+     
+    uint8_t old_drawing_color_r = bgc_gfx_drawing_color_r; 
+    uint8_t old_drawing_color_g = bgc_gfx_drawing_color_g; 
+    uint8_t old_drawing_color_b = bgc_gfx_drawing_color_b; 
+    uint8_t old_drawing_color_a = bgc_gfx_drawing_color_a; 
+ 
+    bgdn_gfx___get_rgba( p5, &bgc_gfx_drawing_color_r, &bgc_gfx_drawing_color_g, &bgc_gfx_drawing_color_b, &bgc_gfx_drawing_color_a ); 
+ 
+    int64_t result = bgdn_gfx_draw_ellipse( p0, p1, p2, p3, p4 ); 
+ 
+    bgc_gfx_drawing_color_r = old_drawing_color_r; 
+    bgc_gfx_drawing_color_g = old_drawing_color_g; 
+    bgc_gfx_drawing_color_b = old_drawing_color_b; 
+    bgc_gfx_drawing_color_a = old_drawing_color_a; 
+ 
+    return result ; 
+}
+@end
+
+@helper bgdn_gfx_draw_ellipse_filled_color
+static inline int64_t bgdn_gfx_draw_ellipse_filled_color( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5 ) { 
+     
+    uint8_t old_drawing_color_r = bgc_gfx_drawing_color_r; 
+    uint8_t old_drawing_color_g = bgc_gfx_drawing_color_g; 
+    uint8_t old_drawing_color_b = bgc_gfx_drawing_color_b; 
+    uint8_t old_drawing_color_a = bgc_gfx_drawing_color_a; 
+ 
+    bgdn_gfx___get_rgba( p5, &bgc_gfx_drawing_color_r, &bgc_gfx_drawing_color_g, &bgc_gfx_drawing_color_b, &bgc_gfx_drawing_color_a ); 
+ 
+    int64_t result = bgdn_gfx_draw_ellipse_filled( p0, p1, p2, p3, p4 ); 
+ 
+    bgc_gfx_drawing_color_r = old_drawing_color_r; 
+    bgc_gfx_drawing_color_g = old_drawing_color_g; 
+    bgc_gfx_drawing_color_b = old_drawing_color_b; 
+    bgc_gfx_drawing_color_a = old_drawing_color_a; 
+ 
+    return result ; 
+}
+@end
+
+@helper bgdn_gfx_draw_sector_color
+static inline int64_t bgdn_gfx_draw_sector_color( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5, int64_t p6 ) { 
+     
+    uint8_t old_drawing_color_r = bgc_gfx_drawing_color_r; 
+    uint8_t old_drawing_color_g = bgc_gfx_drawing_color_g; 
+    uint8_t old_drawing_color_b = bgc_gfx_drawing_color_b; 
+    uint8_t old_drawing_color_a = bgc_gfx_drawing_color_a; 
+ 
+    bgdn_gfx___get_rgba( p6, &bgc_gfx_drawing_color_r, &bgc_gfx_drawing_color_g, &bgc_gfx_drawing_color_b, &bgc_gfx_drawing_color_a ); 
+ 
+    int64_t result = bgdn_gfx_draw_sector( p0, p1, p2, p3, p4, p5 ); 
+ 
+    bgc_gfx_drawing_color_r = old_drawing_color_r; 
+    bgc_gfx_drawing_color_g = old_drawing_color_g; 
+    bgc_gfx_drawing_color_b = old_drawing_color_b; 
+    bgc_gfx_drawing_color_a = old_drawing_color_a; 
+ 
+    return result ; 
+}
+@end
+
+@helper bgdn_gfx_draw_sector_filled_color
+static inline int64_t bgdn_gfx_draw_sector_filled_color( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5, int64_t p6 ) { 
+     
+    uint8_t old_drawing_color_r = bgc_gfx_drawing_color_r; 
+    uint8_t old_drawing_color_g = bgc_gfx_drawing_color_g; 
+    uint8_t old_drawing_color_b = bgc_gfx_drawing_color_b; 
+    uint8_t old_drawing_color_a = bgc_gfx_drawing_color_a; 
+ 
+    bgdn_gfx___get_rgba( p6, &bgc_gfx_drawing_color_r, &bgc_gfx_drawing_color_g, &bgc_gfx_drawing_color_b, &bgc_gfx_drawing_color_a ); 
+ 
+    int64_t result = bgdn_gfx_draw_sector_filled( p0, p1, p2, p3, p4, p5 ); 
+ 
+    bgc_gfx_drawing_color_r = old_drawing_color_r; 
+    bgc_gfx_drawing_color_g = old_drawing_color_g; 
+    bgc_gfx_drawing_color_b = old_drawing_color_b; 
+    bgc_gfx_drawing_color_a = old_drawing_color_a; 
+ 
+    return result ; 
+}
+@end
+
+@helper bgdn_gfx_draw_triangle_color
+static inline int64_t bgdn_gfx_draw_triangle_color( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5, int64_t p6 ) { 
+     
+    uint8_t old_drawing_color_r = bgc_gfx_drawing_color_r; 
+    uint8_t old_drawing_color_g = bgc_gfx_drawing_color_g; 
+    uint8_t old_drawing_color_b = bgc_gfx_drawing_color_b; 
+    uint8_t old_drawing_color_a = bgc_gfx_drawing_color_a; 
+ 
+    bgdn_gfx___get_rgba( p6, &bgc_gfx_drawing_color_r, &bgc_gfx_drawing_color_g, &bgc_gfx_drawing_color_b, &bgc_gfx_drawing_color_a ); 
+ 
+    int64_t result = bgdn_gfx_draw_triangle( p0, p1, p2, p3, p4, p5 ); 
+ 
+    bgc_gfx_drawing_color_r = old_drawing_color_r; 
+    bgc_gfx_drawing_color_g = old_drawing_color_g; 
+    bgc_gfx_drawing_color_b = old_drawing_color_b; 
+    bgc_gfx_drawing_color_a = old_drawing_color_a; 
+ 
+    return result ; 
+}
+@end
+
+@helper bgdn_gfx_draw_triangle_filled_color
+static inline int64_t bgdn_gfx_draw_triangle_filled_color( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5, int64_t p6 ) { 
+     
+    uint8_t old_drawing_color_r = bgc_gfx_drawing_color_r; 
+    uint8_t old_drawing_color_g = bgc_gfx_drawing_color_g; 
+    uint8_t old_drawing_color_b = bgc_gfx_drawing_color_b; 
+    uint8_t old_drawing_color_a = bgc_gfx_drawing_color_a; 
+ 
+    bgdn_gfx___get_rgba( p6, &bgc_gfx_drawing_color_r, &bgc_gfx_drawing_color_g, &bgc_gfx_drawing_color_b, &bgc_gfx_drawing_color_a ); 
+ 
+    int64_t result = bgdn_gfx_draw_triangle_filled( p0, p1, p2, p3, p4, p5 ); 
+ 
+    bgc_gfx_drawing_color_r = old_drawing_color_r; 
+    bgc_gfx_drawing_color_g = old_drawing_color_g; 
+    bgc_gfx_drawing_color_b = old_drawing_color_b; 
+    bgc_gfx_drawing_color_a = old_drawing_color_a; 
+ 
+    return result ; 
+}
+@end
+
+@helper bgdn_gfx_draw_rectangle_round_color
+static inline int64_t bgdn_gfx_draw_rectangle_round_color( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5 ) { 
+     
+    uint8_t old_drawing_color_r = bgc_gfx_drawing_color_r; 
+    uint8_t old_drawing_color_g = bgc_gfx_drawing_color_g; 
+    uint8_t old_drawing_color_b = bgc_gfx_drawing_color_b; 
+    uint8_t old_drawing_color_a = bgc_gfx_drawing_color_a; 
+ 
+    bgdn_gfx___get_rgba( p5, &bgc_gfx_drawing_color_r, &bgc_gfx_drawing_color_g, &bgc_gfx_drawing_color_b, &bgc_gfx_drawing_color_a ); 
+ 
+    int64_t result = bgdn_gfx_draw_rectangle_round( p0, p1, p2, p3, p4 ); 
+ 
+    bgc_gfx_drawing_color_r = old_drawing_color_r; 
+    bgc_gfx_drawing_color_g = old_drawing_color_g; 
+    bgc_gfx_drawing_color_b = old_drawing_color_b; 
+    bgc_gfx_drawing_color_a = old_drawing_color_a; 
+ 
+    return result ; 
+}
+@end
+
+@helper bgdn_gfx_draw_rectangle_round_filled_color
+static inline int64_t bgdn_gfx_draw_rectangle_round_filled_color( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5 ) { 
+     
+    uint8_t old_drawing_color_r = bgc_gfx_drawing_color_r; 
+    uint8_t old_drawing_color_g = bgc_gfx_drawing_color_g; 
+    uint8_t old_drawing_color_b = bgc_gfx_drawing_color_b; 
+    uint8_t old_drawing_color_a = bgc_gfx_drawing_color_a; 
+ 
+    bgdn_gfx___get_rgba( p5, &bgc_gfx_drawing_color_r, &bgc_gfx_drawing_color_g, &bgc_gfx_drawing_color_b, &bgc_gfx_drawing_color_a ); 
+ 
+    int64_t result = bgdn_gfx_draw_rectangle_round_filled( p0, p1, p2, p3, p4 ); 
+ 
+    bgc_gfx_drawing_color_r = old_drawing_color_r; 
+    bgc_gfx_drawing_color_g = old_drawing_color_g; 
+    bgc_gfx_drawing_color_b = old_drawing_color_b; 
+    bgc_gfx_drawing_color_a = old_drawing_color_a; 
+ 
+    return result ; 
+}
+@end
+
+@helper bgdn_gfx_draw_polygon_color
+static inline int64_t bgdn_gfx_draw_polygon_color( int64_t p0, int64_t p1, int64_t p2 ) { 
+     
+    uint8_t old_drawing_color_r = bgc_gfx_drawing_color_r; 
+    uint8_t old_drawing_color_g = bgc_gfx_drawing_color_g; 
+    uint8_t old_drawing_color_b = bgc_gfx_drawing_color_b; 
+    uint8_t old_drawing_color_a = bgc_gfx_drawing_color_a; 
+ 
+    bgdn_gfx___get_rgba( p2, &bgc_gfx_drawing_color_r, &bgc_gfx_drawing_color_g, &bgc_gfx_drawing_color_b, &bgc_gfx_drawing_color_a ); 
+ 
+    int64_t result = bgdn_gfx_draw_polygon( p0, p1 ); 
+ 
+    bgc_gfx_drawing_color_r = old_drawing_color_r; 
+    bgc_gfx_drawing_color_g = old_drawing_color_g; 
+    bgc_gfx_drawing_color_b = old_drawing_color_b; 
+    bgc_gfx_drawing_color_a = old_drawing_color_a; 
+ 
+    return result ; 
+}
+@end
+
+@helper bgdn_gfx_draw_polygon_filled_color
+static inline int64_t bgdn_gfx_draw_polygon_filled_color( int64_t p0, int64_t p1, int64_t p2 ) { 
+     
+    uint8_t old_drawing_color_r = bgc_gfx_drawing_color_r; 
+    uint8_t old_drawing_color_g = bgc_gfx_drawing_color_g; 
+    uint8_t old_drawing_color_b = bgc_gfx_drawing_color_b; 
+    uint8_t old_drawing_color_a = bgc_gfx_drawing_color_a; 
+ 
+    bgdn_gfx___get_rgba( p2, &bgc_gfx_drawing_color_r, &bgc_gfx_drawing_color_g, &bgc_gfx_drawing_color_b, &bgc_gfx_drawing_color_a ); 
+ 
+    int64_t result = bgdn_gfx_draw_polygon_filled( p0, p1 ); 
+ 
+    bgc_gfx_drawing_color_r = old_drawing_color_r; 
+    bgc_gfx_drawing_color_g = old_drawing_color_g; 
+    bgc_gfx_drawing_color_b = old_drawing_color_b; 
+    bgc_gfx_drawing_color_a = old_drawing_color_a; 
+ 
+    return result ; 
+}
+@end
+
+@helper bgdn_gfx_draw_polyline_color
+static inline int64_t bgdn_gfx_draw_polyline_color( int64_t p0, int64_t p1, int64_t p2, int64_t p3 ) { 
+     
+    uint8_t old_drawing_color_r = bgc_gfx_drawing_color_r; 
+    uint8_t old_drawing_color_g = bgc_gfx_drawing_color_g; 
+    uint8_t old_drawing_color_b = bgc_gfx_drawing_color_b; 
+    uint8_t old_drawing_color_a = bgc_gfx_drawing_color_a; 
+ 
+    bgdn_gfx___get_rgba( p3, &bgc_gfx_drawing_color_r, &bgc_gfx_drawing_color_g, &bgc_gfx_drawing_color_b, &bgc_gfx_drawing_color_a ); 
+ 
+    int64_t result = bgdn_gfx_draw_polyline( p0, p1, p2 ); 
+ 
+    bgc_gfx_drawing_color_r = old_drawing_color_r; 
+    bgc_gfx_drawing_color_g = old_drawing_color_g; 
+    bgc_gfx_drawing_color_b = old_drawing_color_b; 
+    bgc_gfx_drawing_color_a = old_drawing_color_a; 
+ 
+    return result ; 
+}
+@end
+
+@helper bgdn_draw_set_thickness
+static inline float bgdn_draw_set_thickness( float v ) { float old = bgc_gfx_drawing_thickness; bgc_gfx_drawing_thickness = v; return old; }
+@end
+
+@helper bgdn_draw_set_thickness_obj
+static inline float bgdn_draw_set_thickness_obj( int64_t obj, float v ) { return obj ? bgc_gfx_drawing_set_thickness( ( bgc_drawing * )( intptr_t ) obj, v ) : 1.0f; }
+@end
+
+@helper bgdn_shader_setparam_float
+static inline int64_t bgdn_shader_setparam_float( int64_t param, int64_t type, int64_t location, float value ) {
+    if ( !param || type != BGC_UNIFORM_FLOAT || location == -1 ) return -1;
+    return bgc_gfx_shader_set_param( ( bgc_shader_parameters * )( intptr_t ) param, ( int ) type, ( int ) location, 0, ( void * )( intptr_t ) *( ( int32_t * ) &value ), 0, 0, 0, 0, 0 );
+}
+@end
+
+ADVANCE                    D                        : bgdn_gfx_advance( me, $0 )
+XADVANCE                   ID                       : bgdn_gfx_xadvance( me, $0, $1 )
+GET_ANGLE                  I                        : bgdn_gfx_get_angle( me, $0 )
+GET_ANGLE                  II                       : bgdn_gfx_get_angle2( $0, $1 )
+GET_DIST                   I                        : bgdn_gfx_get_dist( me, $0 )
+GET_DIST                   II                       : bgdn_gfx_get_dist2( $0, $1 )
+GET_REAL_POINT             IDDPP                    : bgdn_gfx_get_real_point3( me, $0, $1, $2, $3, $4 )
+GET_REAL_POINT             IIPP                     : bgdn_gfx_get_real_point2( me, $0, $1, $2, $3 )
+GET_REAL_POINT             IPP                      : bgdn_gfx_get_real_point( me, $0, $1, $2 )
+COLLISION                  II                       : bgdn_gfx_collision2( me, $0, $1 )
+COLLISION                  I                        : bgdn_gfx_collision( me, $0 )
+SCROLL_START               IIIIIIIII                : ( bgc_gfx_scroll_start( $0, $1, $2, $3, $4, $5, $6, $7, $8 ), 1 )
+SCROLL_START               IIIIIII                  : ( bgc_gfx_scroll_start( $0, $1, $2, $3, $4, $5, $6, 0, 0 ), 1 )
+SCROLL_START               IIIIII                   : ( bgc_gfx_scroll_start( $0, $1, $2, $1, $3, $4, $5, 0, 0 ), 1 )
+SCROLL_STOP                I                        : ( bgc_gfx_scroll_stop( $0 ), 1 )
+SCROLL_MOVE                I                        : ( bgc_gfx_scroll_update( $0 ), 1 )
+REGION_DEFINE              IIIII                    : bgdn_gfx_define_region( $0, $1, $2, $3, $4 )
+REGION_OUT                 II                       : bgdn_gfx_out_region( $0, $1 )
+SCREEN_GET                 -                        : bgdn_gfx_get_screen(  )
+RGB                        BBB                      : BGC_BGDCOLOR($0, $1, $2, 255)
+RGB                        IIBBB                    : BGC_BGDCOLOR($2, $3, $4, 255)
+RGBA                       BBBB                     : BGC_BGDCOLOR($0, $1, $2, $3)
+RGBA                       IIBBBB                   : BGC_BGDCOLOR($2, $3, $4, $5)
+RGB_GET                    IPPP                     : bgdn_gfx_get_rgb( $0, $1, $2, $3 )
+RGB_GET                    IIIPPP                   : bgdn_gfx_get_rgb_map( $0, $1, $2, $3, $4, $5 )
+RGBA_GET                   IPPPP                    : bgdn_rgba_get($0, (uint8_t *)(intptr_t)$1, (uint8_t *)(intptr_t)$2, (uint8_t *)(intptr_t)$3, (uint8_t *)(intptr_t)$4)
+RGBA_GET                   IIIPPPP                  : bgdn_rgba_get($2, (uint8_t *)(intptr_t)$3, (uint8_t *)(intptr_t)$4, (uint8_t *)(intptr_t)$5, (uint8_t *)(intptr_t)$6)
+FADE                       IIIII                    : ( bgc_gfx_fade_init( $0, $1, $2, $3, $4, 0 ), 1 )
+FADE                       IIIIII                   : ( bgc_gfx_fade_init( $0, $1, $2, $3, $4, $5 ), 1 )
+FADE_ON                    I                        : ( bgc_gfx_fade_init( 0, 0, 0, 0, $0, 0 ), 1 )
+FADE_ON                    II                       : ( bgc_gfx_fade_init( 0, 0, 0, 0, $0, $1 ), 1 )
+FADE_OFF                   I                        : ( bgc_gfx_fade_init( 0, 0, 0, 255, $0, 0 ), 1 )
+FADE_OFF                   II                       : ( bgc_gfx_fade_init( 0, 0, 0, 255, $0, $1 ), 1 )
+SET_MODE                   II                       : bgc_gfx_set_mode($0, $1, 0)
+SET_MODE                   III                      : bgc_gfx_set_mode($0, $1, $2)
+GET_RENDERER               -                        : bgdn_str_dup( bgc_gfx_get_renderer() )
+SET_FPS                    II                       : bgdn_gfx_set_fps( $0, $1 )
+WINDOW_SET_TITLE           S                        : ( bgc_gfx_set_caption( ( char * )$s0 ), 1 )
+WINDOW_SET_ICON            II                       : ( bgc_gfx_set_icon( bgc_gfx_bitmap_get( $0, $1 ) ), 1 )
+WINDOW_MOVE                II                       : bgc_gfx_window_move($0, $1)
+WINDOW_SET_POS             II                       : bgc_gfx_window_move($0, $1)
+WINDOW_GET_POS             PP                       : bgdn_gfx_get_window_pos( $0, $1 )
+WINDOW_GET_SIZE            PPPPPP                   : bgdn_gfx_get_window_size( $0, $1, $2, $3, $4, $5 )
+DESKTOP_GET_SIZE           PP                       : bgdn_gfx_get_desktop_size( $0, $1 )
+WINDOW_HIDE                -                        : bgdn_gfx_hide_window(  )
+WINDOW_SHOW                -                        : bgdn_gfx_show_window(  )
+WINDOW_MINIMIZE            -                        : bgdn_gfx_minimize(  )
+WINDOW_MAXIMIZE            -                        : bgdn_gfx_maximize(  )
+WINDOW_RAISE               -                        : bgdn_gfx_raise_window(  )
+WINDOW_RESTORE             -                        : ( bgc_gfx_window_restore(), 1 )
+DISPLAY_GET_ORIENTATION    -                        : bgc_gfx_display_get_orientation()
+WINDOW_SET_DPI_AWARE       -                        : ( bgc_gfx_window_set_dpi_aware(), 1 )
+WRITE                      IIIIS                    : $s4 ? bgc_gfx_text_new( $0, $1, $2, $3, $s4 ) : 0
+WRITE                      IIIIIS                   : $s5 ? bgc_gfx_text_new2( $0, $1, $2, $3, $4, $s5 ) : 0
+WRITE_MOVE                 III                      : ( bgc_gfx_text_move( $0, $1, $2 ), 1 )
+WRITE_MOVE                 IIII                     : ( bgc_gfx_text_move2( $0, $1, $2, $3 ), 1 )
+WRITE_DELETE               I                        : ( bgc_gfx_text_destroy( $0 ), 1 )
+WRITE_IN_MAP               ISI                      : bgdn_write_in_map( $0, $s1, $2 )
+WRITE_IN_MAP               IIIIISI                  : bgdn_write_in_map2( $0, $1, $2, $3, $4, $s5, $6 )
+TEXT_WIDTH                 IS                       : bgc_gfx_text_width( $0, ( const unsigned char * ) $s1 )
+TEXT_HEIGHT                IS                       : bgc_gfx_text_height( $0, ( const unsigned char * ) $s1 )
+WRITE_VAR                  IIIIV++                  : bgdn_gfx_text_write_var( me, $0, $1, $2, $3, $4, $5, $6 )
+WRITE_VAR                  IIIIIV++                 : bgdn_gfx_text_write_var2( me, $0, $1, $2, $3, $4, $5, $6, $7 )
+WRITE_VALUE                IIIIIP                   : bgc_gfx_text_new_var( $0, $1, $2, $3, ( void * )( intptr_t ) $5, $4 )
+WRITE_VALUE                IIIIIIP                  : bgc_gfx_text_new_var2( $0, $1, $2, $3, $4, ( void * )( intptr_t ) $6, $5 )
+WRITE_GET_RGBA             IPPPP                    : bgdn_gfx_text_get_rgba( $0, $1, $2, $3, $4 )
+WRITE_SET_RGBA             IBBBB                    : ( bgc_gfx_text_setrgba( $0, $1, $2, $3, $4 ), 1 )
+MAP_BLOCK_COPY             IIIIIIIIIII              : bgdn_gfx_map_block_copy( $0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10 )
+MAP_BLOCK_COPY             IIIIIIIIIIIBBBB          : bgdn_gfx_map_block_copy2( $0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14 )
+MAP_BLOCK_COPY             IIIIIIIIIIIBBBBI         : bgdn_gfx_map_block_copy3( $0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15 )
+MAP_BLOCK_COPY             IIIIIIIIIIIBBBBIIIIIII   : bgdn_gfx_map_block_copy4( $0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21 )
+MAP_BLOCK_COPY             IIIIIIIIII               : bgdn_gfx_map_block_copy5( $0, $1, $2, $3, $4, $5, $6, $7, $8, $9 )
+MAP_PUT                    IIIIII                   : bgdn_gfx_map_put( $0, $1, $2, $3, $4, $5 )
+MAP_PUT                    IIIIIIIIIIBBBB           : bgdn_gfx_map_put2( $0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13 )
+MAP_PUT                    IIIIIIIIIIBBBBI          : bgdn_gfx_map_put3( $0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14 )
+MAP_PUT                    IIIIIIIIIIBBBBIIIIIII    : bgdn_gfx_map_put4( $0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20 )
+MAP_NEW                    II                       : bgdn_map_new_ext($0, $1, 0)
+MAP_NEW                    III                      : bgdn_map_new_ext($0, $1, $2)
+MAP_CLEAR                  II                       : bgdn_gfx_map_clear( $0, $1 )
+MAP_CLEAR                  III                      : bgdn_gfx_map_clear2( $0, $1, $2 )
+MAP_CLEAR                  IIIIII                   : bgdn_gfx_map_clear3( $0, $1, $2, $3, $4, $5 )
+MAP_CLEAR                  IIIIIII                  : bgdn_gfx_map_clear4( $0, $1, $2, $3, $4, $5, $6 )
+MAP_CLONE                  II                       : bgdn_map_clone($0, $1)
+MAP_NAME                   II                       : bgdn_map_name( $0, $1 )
+MAP_SET_NAME               IIS                      : bgdn_map_set_name( $0, $1, $s2 )
+MAP_EXISTS                 II                       : bgdn_gfx_map_exists( $0, $1 )
+MAP_DEL                    II                       : bgc_gfx_grlib_unload_map($0, $1)
+MAP_UNLOAD                 II                       : bgc_gfx_grlib_unload_map($0, $1)
+MAP_LOAD                   S                        : bgc_gfx_load_image( $s0 )
+MAP_LOAD                   SP                       : (bgc_load_async( bgc_gfx_load_image, $s0, ( bgdn_i64 * )( intptr_t )$1 ), 0)
+MAP_SAVE                   IIS                      : bgdn_map_save( $0, $1, $s2 )
+MAP_GET_PIXEL              IIII                     : bgdn_gfx_map_get_pixel( $0, $1, $2, $3 )
+MAP_PUT_PIXEL              IIIII                    : bgdn_gfx_map_put_pixel( $0, $1, $2, $3, $4 )
+FPG_ADD                    IIII                     : bgdn_gfx_fpg_add( $0, $1, $2, $3 )
+FPG_NEW                    -                        : bgc_gfx_grlib_new()
+FPG_EXISTS                 I                        : bgdn_gfx_fpg_exists( $0 )
+FPG_LOAD                   S                        : bgdn_gfx_gr_load_fpg( $s0 )
+FPG_LOAD                   SP                       : (bgc_load_async( bgc_gfx_load_fpg, $s0, ( bgdn_i64 * )( intptr_t )$1 ), 0)
+FPG_DEL                    I                        : ( bgc_gfx_grlib_destroy( $0 ), 1 )
+FPG_UNLOAD                 I                        : ( bgc_gfx_grlib_destroy( $0 ), 1 )
+MAP_INFO_SET               IIII                     : bgdn_gfx_graphic_set( $0, $1, $2, $3 )
+MAP_INFO                   IIII                     : bgdn_gfx_graphic_set( $0, $1, $2, $3 )
+MAP_INFO                   III                      : bgdn_gfx_graphic_info( $0, $1, $2 )
+GRAPHIC_SET                IIII                     : bgdn_gfx_graphic_set( $0, $1, $2, $3 )
+GRAPHIC_INFO               III                      : bgdn_gfx_graphic_info( $0, $1, $2 )
+POINT_GET                  IIIPP                    : bgdn_gfx_get_point( $0, $1, $2, $3, $4 )
+POINT_SET                  IIIII                    : bgdn_gfx_set_point( $0, $1, $2, $3, $4 )
+CENTER_SET                 IIII                     : bgdn_gfx_set_center( $0, $1, $2, $3 )
+POINT_GET_TOTAL            II                       : bgdn_gfx_get_point_total( $0, $1 )
+BOX_SET                    IIIIIIII                 : bgdn_gfx_set_box( $0, $1, $2, $3, $4, $5, $6, $7 )
+BOX_SET                    IIIIII                   : bgdn_gfx_set_box2( me, $0, $1, $2, $3, $4, $5 )
+BOX_GET                    IIIPPPPP                 : bgdn_gfx_get_box( $0, $1, $2, $3, $4, $5, $6, $7 )
+BOX_GET                    IPPPPP                   : bgdn_gfx_get_box2( me, $0, $1, $2, $3, $4, $5 )
+BOX_GET_BY_POS             IIIPPPPPP                : bgdn_gfx_get_box_by_pos( $0, $1, $2, $3, $4, $5, $6, $7, $8 )
+BOX_GET_BY_POS             IPPPPPP                  : bgdn_gfx_get_box_by_pos2( me, $0, $1, $2, $3, $4, $5, $6 )
+BOX_REMOVE                 III                      : bgdn_gfx_remove_box( $0, $1, $2 )
+BOX_REMOVE                 I                        : bgdn_gfx_remove_box2( me, $0 )
+BOX_GET_REAL_VERTEX        IIIIPP                   : bgdn_gfx_get_real_box_vertex2( me, $0, $1, $2, $3, $4, $5 )
+BOX_GET_REAL_VERTEX        IIIPP                    : bgdn_gfx_get_real_box_vertex( me, $0, $1, $2, $3, $4 )
+BOX_GET_REAL_VERTEX        IPP                      : bgdn_gfx_get_real_box_vertex3( me, $0, $1, $2 )
+FNT_NEW                    -                        : bgc_gfx_font_new( BGC_CHARSET_ISO8859 )
+FNT_NEW                    I                        : bgc_gfx_font_new($0)
+FNT_NEW                    IIIIIIII                 : bgdn_fnt_bitmap( $0, $1, 0, 0, 0, 0, 0, $2, $3, $4, $5, $6, $7, NULL, 0, 0, 0, 0, 0 )
+FNT_NEW                    IIIIIIIIS                : bgdn_fnt_bitmap( $0, $1, 0, 0, 0, 0, 0, $2, $3, $4, $5, $6, $7, $s8, 0, 0, 0, 0, 0 )
+FNT_NEW                    IIIIIIIIIIII             : bgdn_fnt_bitmap( $0, $1, 1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NULL, 0, 0, 0, 0, 0 )
+FNT_NEW                    IIIIIIIIIIIIS            : bgdn_fnt_bitmap( $0, $1, 1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $s12, 0, 0, 0, 0, 0 )
+FNT_NEW                    IIIIIIIIIIIII            : bgdn_fnt_bitmap( $0, $1, 0, 0, 0, 0, 0, $2, $3, $4, $5, $6, $7, NULL, $8, $9, $10, $11, $12 )
+FNT_NEW                    IIIIIIIISIIIII           : bgdn_fnt_bitmap( $0, $1, 0, 0, 0, 0, 0, $2, $3, $4, $5, $6, $7, $s8, $9, $10, $11, $12, $13 )
+FNT_NEW                    IIIIIIIIIIIIIIIII        : bgdn_fnt_bitmap( $0, $1, 1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NULL, $12, $13, $14, $15, $16 )
+FNT_NEW                    IIIIIIIIIIIISIIIII       : bgdn_fnt_bitmap( $0, $1, 1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $s12, $13, $14, $15, $16, $17 )
+FNT_LOAD                   S                        : bgdn_gfx_gr_font_load( ( char * )$s0 )
+FNT_LOAD                   SP                       : (bgc_load_async( bgc_gfx_font_load_file, $s0, ( bgdn_i64 * )( intptr_t )$1 ), 0)
+FNT_UNLOAD                 I                        : bgdn_gfx_unload_fnt( $0 )
+GLYPH_GET                  II                       : bgc_gfx_font_glyph_get($0, $1)
+GLYPH_SET                  IIII                     : bgdn_gfx_set_glyph( $0, $1, $2, $3 )
+DRAWING_COLOR              I                        : bgdn_gfx_draw_drawing_color( $0 )
+DRAWING_COLOR              II                       : bgdn_gfx_draw_drawing_color2( $0, $1 )
+DRAWING_RGBA               BBBB                     : bgdn_gfx_draw_drawing_rgba( $0, $1, $2, $3 )
+DRAWING_RGBA               IBBBB                    : bgdn_gfx_draw_drawing_rgba2( $0, $1, $2, $3, $4 )
+DRAWING_BLENDMODE          I                        : bgdn_gfx_draw_drawing_blend_mode( $0 )
+DRAWING_BLENDMODE          II                       : bgdn_gfx_draw_drawing_blend_mode2( $0, $1 )
+DRAWING_BLENDMODE          IIIIII                   : bgdn_gfx_draw_drawing_blend_mode3( $0, $1, $2, $3, $4, $5 )
+DRAWING_BLENDMODE          IIIIIII                  : bgdn_gfx_draw_drawing_blend_mode4( $0, $1, $2, $3, $4, $5, $6 )
+DRAWING_Z                  -                        : bgc_gfx_drawing_z
+DRAWING_Z                  I                        : bgdn_gfx_draw_drawing_z( $0 )
+DRAWING_Z                  II                       : bgdn_gfx_draw_drawing_z2( $0, $1 )
+DRAWING_MAP                II                       : bgdn_gfx_draw_drawing_map( $0, $1 )
+DRAW_DELETE                I                        : bgdn_gfx_draw_delete_drawing( $0 )
+DRAW_MOVE                  III                      : bgdn_gfx_draw_move_drawing( $0, $1, $2 )
+DRAW_COORDS                IPPP                     : bgdn_gfx_draw_getcoords( $0, $1, $2, $3 )
+DRAW_POINT                 II                       : bgdn_gfx_draw_point( $0, $1 )
+DRAW_LINE                  IIII                     : bgdn_gfx_draw_line( $0, $1, $2, $3 )
+DRAW_RECTANGLE             IIII                     : bgdn_gfx_draw_rectangle( $0, $1, $2, $3 )
+DRAW_RECTANGLE_FILLED      IIII                     : bgdn_gfx_draw_rectangle_filled( $0, $1, $2, $3 )
+DRAW_POINTS                IP                       : bgdn_gfx_draw_points( $0, $1 )
+DRAW_LINES                 IP                       : bgdn_gfx_draw_lines( $0, $1 )
+DRAW_RECTANGLES            IP                       : bgdn_gfx_draw_rectangles( $0, $1 )
+DRAW_RECTANGLES_FILLED     IP                       : bgdn_gfx_draw_rectangles_filled( $0, $1 )
+DRAW_CIRCLE                III                      : bgdn_gfx_draw_circle( $0, $1, $2 )
+DRAW_CIRCLE_FILLED         III                      : bgdn_gfx_draw_circle_filled( $0, $1, $2 )
+DRAW_CURVE                 IIIIIIIII                : bgdn_gfx_draw_bezier( $0, $1, $2, $3, $4, $5, $6, $7, $8 )
+DRAW_ARC                   IIIII                    : bgdn_gfx_draw_arc( $0, $1, $2, $3, $4 )
+DRAW_ARC_FILLED            IIIII                    : bgdn_gfx_draw_arc_filled( $0, $1, $2, $3, $4 )
+DRAW_ELLIPSE               IIIII                    : bgdn_gfx_draw_ellipse( $0, $1, $2, $3, $4 )
+DRAW_ELLIPSE_FILLED        IIIII                    : bgdn_gfx_draw_ellipse_filled( $0, $1, $2, $3, $4 )
+DRAW_SECTOR                IIIIII                   : bgdn_gfx_draw_sector( $0, $1, $2, $3, $4, $5 )
+DRAW_SECTOR_FILLED         IIIIII                   : bgdn_gfx_draw_sector_filled( $0, $1, $2, $3, $4, $5 )
+DRAW_TRIANGLE              IIIIII                   : bgdn_gfx_draw_triangle( $0, $1, $2, $3, $4, $5 )
+DRAW_TRIANGLE_FILLED       IIIIII                   : bgdn_gfx_draw_triangle_filled( $0, $1, $2, $3, $4, $5 )
+DRAW_RECTANGLE_ROUND       IIIII                    : bgdn_gfx_draw_rectangle_round( $0, $1, $2, $3, $4 )
+DRAW_RECTANGLE_ROUND_FILLED IIIII                    : bgdn_gfx_draw_rectangle_round_filled( $0, $1, $2, $3, $4 )
+DRAW_POLYGON               IP                       : bgdn_gfx_draw_polygon( $0, $1 )
+DRAW_POLYGON_FILLED        IP                       : bgdn_gfx_draw_polygon_filled( $0, $1 )
+DRAW_POLYLINE              IPI                      : bgdn_gfx_draw_polyline( $0, $1, $2 )
+DRAW_SET_THICKNESS         F                        : bgdn_draw_set_thickness( $0 )
+DRAW_SET_THICKNESS         IF                       : bgdn_draw_set_thickness_obj( $0, $1 )
+DRAW_GET_THICKNESS         -                        : bgdn_gfx_draw_get_thickness(  )
+DRAW_GET_THICKNESS         I                        : bgdn_gfx_draw_get_thickness2( $0 )
+PATH_NEW                   II                       : ( int64_t ) ( intptr_t ) bgc_gfx_path_new( bgc_gfx_bitmap_get( ( int ) $0, ( int ) $1 ) )
+PATH_DESTROY               P                        : ( bgc_gfx_path_destroy( ( bgc_grid * ) ( intptr_t ) $0 ), 1 )
+PATH_FIND                  PIIIII                   : ( int64_t ) ( intptr_t ) bgc_gfx_path_find( ( bgc_grid * ) ( intptr_t ) $0, ( int ) $1, ( int ) $2, ( int ) $3, ( int ) $4, ( int ) $5, 1, BGC_PF_MANHATTAN )
+PATH_FIND                  PIIIIIII                 : ( int64_t ) ( intptr_t ) bgc_gfx_path_find( ( bgc_grid * ) ( intptr_t ) $0, ( int ) $1, ( int ) $2, ( int ) $3, ( int ) $4, ( int ) $5, ( int ) $6, ( int ) $7 )
+PATH_FREE_RESULTS          P                        : bgdn_gfx_path_free_results( $0 )
+TEXTURE_SET_QUALITY        I                        : bgc_gfx_set_texture_quality($0)
+MAP_SET_PALETTE            IIIIP                    : bgc_gfx_map_set_palette( bgc_gfx_bitmap_get( $0, $1 ), $2, $3, ( const bgc_color * ) ( intptr_t ) $4 )
+MAP_GET_PALETTE            IIIIP                    : bgc_gfx_map_get_palette( bgc_gfx_bitmap_get( $0, $1 ), $2, $3, ( bgc_color * ) ( intptr_t ) $4 )
+SHADER_GET_LANGUAGE        -                        : ( int64_t ) bgc_gfx_shader_get_language()
+SHADER_GET_MIN_VERSION     -                        : ( int64_t ) bgc_gfx_shader_get_min_version()
+SHADER_GET_MAX_VERSION     -                        : ( int64_t ) bgc_gfx_shader_get_max_version()
+SHADER_CREATE              SS                       : bgc_gfx_shader_create( ( char * )$s0, ( char * )$s1 )
+SHADER_FREE                P                        : bgdn_gfx_shader_free( $0 )
+MAP_SHADER                 P                        : ( bgc_gfx_map_shader = ( bgc_shader * )( intptr_t ) $0, 1 )
+SHADER_GET_MESSAGE         -                        : bgdn_str_dup( bgc_gfx_shader_get_message() )
+SHADER_GET_PARAM_LOCATION  PS                       : bgc_gfx_shader_getuniformlocation( ( bgc_shader * )( intptr_t )$0, ( char * )$s1 )
+SHADER_CREATE_PARAMS       I                        : ( int64_t )( intptr_t ) bgc_gfx_shader_create_parameters( $0 )
+SHADER_FREE_PARAMS         P                        : ( bgc_gfx_shader_free_parameters( ( bgc_shader_parameters * )( intptr_t ) $0 ), 1 )
+SHADER_SET_PARAM           PIII                     : bgdn_gfx_shader_setparam( $0, $1, $2, $3 )
+SHADER_SET_PARAM           PIIF                     : bgdn_shader_setparam_float( $0, $1, $2, $3 )
+SHADER_SET_PARAM           PIIIII                   : bgdn_gfx_shader_setparam_image( $0, $1, $2, $3, $4, $5 )
+SHADER_SET_PARAM           PIIIP                    : bgdn_gfx_shader_setparam_vector( $0, $1, $2, $3, $4 )
+SHADER_SET_PARAM           PIIPIIII                 : bgdn_gfx_shader_setparam_matrix( $0, $1, $2, $3, $4, $5, $6, $7 )
+SHADER_GET_PARAM           PIPP                     : bgdn_gfx_shader_getparam( $0, $1, $2, $3 )
+SHADER_GET_PARAM           PIPPP                    : bgdn_gfx_shader_getparam_vector( $0, $1, $2, $3, $4 )
+SHADER_GET_PARAM           PIPPPPPP                 : bgdn_gfx_shader_getparam_matrix( $0, $1, $2, $3, $4, $5, $6, $7 )
+MEDIA_LOAD                 SP                       : bgc_gfx_media_load( $s0, ( bgdn_i64 * )( intptr_t )$1, 0 )
+MEDIA_LOAD                 SPI                      : bgc_gfx_media_load( $s0, ( bgdn_i64 * )( intptr_t )$1, $2 )
+MEDIA_UNLOAD               P                        : ( bgc_gfx_media_unload( ( bgc_media * ) ( $0 ) ), 1 )
+MEDIA_PLAY                 P                        : bgc_gfx_media_play( ( bgc_media * ) ( $0 ) )
+MEDIA_PAUSE                P                        : ( bgc_gfx_media_pause( ( bgc_media * ) ( $0 ) ), 1 )
+MEDIA_PAUSE                PI                       : ( bgc_gfx_media_pause_action( ( bgc_media * ) ( $0 ), $1 ), 1 )
+MEDIA_RESUME               P                        : ( bgc_gfx_media_resume( ( bgc_media * ) ( $0 ) ), 1 )
+MEDIA_STOP                 P                        : ( bgc_gfx_media_stop( ( bgc_media * ) ( $0 ) ), 1 )
+MEDIA_GET_TIME             P                        : bgc_gfx_media_get_time( ( bgc_media * ) ( $0 ) )
+MEDIA_GET_DURATION         P                        : bgc_gfx_media_get_duration( ( bgc_media * ) ( $0 ) )
+MEDIA_GET_STATUS           P                        : bgc_gfx_media_get_status( ( bgc_media * ) ( $0 ) )
+MEDIA_GET_MUTE             P                        : ( int64_t ) bgc_gfx_media_get_mute(( bgc_media * ) ( $0 ) )
+MEDIA_SET_MUTE             PI                       : ( bgc_gfx_media_set_mute( ( bgc_media * ) ( $0 ), $1 ), 1 )
+MEDIA_GET_VOLUME           P                        : ( int64_t ) bgc_gfx_media_get_volume( ( bgc_media * ) ( $0 ) )
+MEDIA_SET_VOLUME           PI                       : ( int64_t ) bgc_gfx_media_set_volume( ( bgc_media * ) ( $0 ), $1 )
+
+@helper bgdn_gfx_string_resolver
+static const char * bgdn_gfx_string_resolver( int64_t id ) { return id ? ( const char * )( intptr_t ) id : ""; }   /* en nativo el "id" de cadena es el puntero */
+@end
+@init
+    bgc_gfx_set_string_resolver( bgdn_gfx_string_resolver );
+    bgc_set_auto_hooks( 0 );
+    bgc_ctype_init();
+    bgc_gfx_set_app_title( bgdn_appname );
+    bgc_gfx_set_verbose( 1 );
+    bgc_gfx_state_bind( (int64_t *)( bgdn_glo + $glo(screen.fullscreen) ) );
+    if ( bgc_platform_init() != 0 ) fprintf( stderr, "libmod_gfx: %s\n", bgc_last_error() );
+    if ( bgc_gfx_init() != 0 ) fprintf( stderr, "libmod_gfx: %s\n", bgc_last_error() );
+@end
+@fini
+    bgc_gfx_shutdown();
+    bgc_gfx_state_bind( NULL );
+    bgc_platform_shutdown();
+@end
+@hook 9500 bgc_gfx_wait_frame()
+@hook 9000 bgc_gfx_draw_frame()
+@hook 5000 bgc_platform_pump()
+@hook 4700 bgc_gfx_wm_events()
+@oncreate
+    bgc_instance_attach_collider( me, (bgc_collider *)( loc + $loc(__collision_reserved.mode) ) );
+    bgc_instance_attach_render( me, (bgc_render *)( loc + $loc(ctype) ) );
+@end
+@ondestroy
+    bgc_instance_attach_collider( me, NULL );
+    bgc_instance_detach_render( me );
+@end
+@onexec
+    bgc_gfx_collision_reset( me );
+    *(int64_t *)( loc + $loc(__collision_reserved.mode) ) = -1;
+    *(int64_t *)( loc + $loc(__collision_reserved.id_scan) ) = 0;
+    *(int64_t *)( loc + $loc(__collision_reserved.type_scan) ) = 0;
+    *(int64_t *)( loc + $loc(__collision_reserved.id_scroll) ) = 0;
+    *(int64_t *)( loc + $loc(__collision_reserved.idx_cboxA) ) = 0;
+    *(int64_t *)( loc + $loc(__collision_reserved.idx_cboxB) ) = 0;
+    *(int64_t *)( loc + $loc(__collision_reserved.context) ) = 0;
+@end
+
+DRAW_POINT                 III                      : bgdn_gfx_draw_point_color( $0, $1, $2 )
+DRAW_LINE                  IIIII                    : bgdn_gfx_draw_line_color( $0, $1, $2, $3, $4 )
+DRAW_RECTANGLE             IIIII                    : bgdn_gfx_draw_rectangle_color( $0, $1, $2, $3, $4 )
+DRAW_RECTANGLE_FILLED      IIIII                    : bgdn_gfx_draw_rectangle_filled_color( $0, $1, $2, $3, $4 )
+DRAW_POINTS                IPI                      : bgdn_gfx_draw_points_color( $0, $1, $2 )
+DRAW_LINES                 IPI                      : bgdn_gfx_draw_lines_color( $0, $1, $2 )
+DRAW_RECTANGLES            IPI                      : bgdn_gfx_draw_rectangles_color( $0, $1, $2 )
+DRAW_RECTANGLES_FILLED     IPI                      : bgdn_gfx_draw_rectangles_filled_color( $0, $1, $2 )
+DRAW_CIRCLE                IIII                     : bgdn_gfx_draw_circle_color( $0, $1, $2, $3 )
+DRAW_CIRCLE_FILLED         IIII                     : bgdn_gfx_draw_circle_filled_color( $0, $1, $2, $3 )
+DRAW_CURVE                 IIIIIIIIII               : bgdn_gfx_draw_bezier_color( $0, $1, $2, $3, $4, $5, $6, $7, $8, $9 )
+DRAW_ARC                   IIIIII                   : bgdn_gfx_draw_arc_color( $0, $1, $2, $3, $4, $5 )
+DRAW_ARC_FILLED            IIIIII                   : bgdn_gfx_draw_arc_filled_color( $0, $1, $2, $3, $4, $5 )
+DRAW_ELLIPSE               IIIIII                   : bgdn_gfx_draw_ellipse_color( $0, $1, $2, $3, $4, $5 )
+DRAW_ELLIPSE_FILLED        IIIIII                   : bgdn_gfx_draw_ellipse_filled_color( $0, $1, $2, $3, $4, $5 )
+DRAW_SECTOR                IIIIIII                  : bgdn_gfx_draw_sector_color( $0, $1, $2, $3, $4, $5, $6 )
+DRAW_SECTOR_FILLED         IIIIIII                  : bgdn_gfx_draw_sector_filled_color( $0, $1, $2, $3, $4, $5, $6 )
+DRAW_TRIANGLE              IIIIIII                  : bgdn_gfx_draw_triangle_color( $0, $1, $2, $3, $4, $5, $6 )
+DRAW_TRIANGLE_FILLED       IIIIIII                  : bgdn_gfx_draw_triangle_filled_color( $0, $1, $2, $3, $4, $5, $6 )
+DRAW_RECTANGLE_ROUND       IIIIII                   : bgdn_gfx_draw_rectangle_round_color( $0, $1, $2, $3, $4, $5 )
+DRAW_RECTANGLE_ROUND_FILLED IIIIII                   : bgdn_gfx_draw_rectangle_round_filled_color( $0, $1, $2, $3, $4, $5 )
+DRAW_POLYGON               IPI                      : bgdn_gfx_draw_polygon_color( $0, $1, $2 )
+DRAW_POLYGON_FILLED        IPI                      : bgdn_gfx_draw_polygon_filled_color( $0, $1, $2 )
+DRAW_POLYLINE              IPII                     : bgdn_gfx_draw_polyline_color( $0, $1, $2, $3 )

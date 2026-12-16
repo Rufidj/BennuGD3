@@ -83,6 +83,6 @@ extern int64_t libmod_gfx_get_palette( INSTANCE * my, int64_t * params );
 
 extern int64_t libmod_gfx_map_save( INSTANCE * my, int64_t * params );
 
-extern int64_t gr_load_img( const char * mapname );
+#define gr_load_img bgc_gfx_load_image
 
 #endif

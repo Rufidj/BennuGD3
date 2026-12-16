@@ -45,8 +45,8 @@ DLSYSFUNCS  __bgdexport( libmod_debug, functions_exports )[] = {
 /* ----------------------------------------------------------------- */
 
 char * __bgdexport( mod_debug, modules_dependency )[] = {
-    "libbggfx",
-    "libbginput",
+    "libmod_gfx",
+    "libmod_input",
     NULL
 };
 

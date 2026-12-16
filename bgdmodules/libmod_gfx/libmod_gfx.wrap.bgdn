@@ -1,0 +1,242 @@
+# libmod_gfx.wrap.bgdn - envoltorios de libmod_gfx copiados tal cual (generado por scripts/bgd3/native/gen_wrappers.py; no editar)
+@include <bgdcore/native_compat.h>
+@include <bgdcore/gfx/drawobj.h>
+@include <bgdcore/gfx/glyph.h>
+
+@helper bgdn_gfx___get_angle
+static inline int64_t bgdn_gfx___get_angle( INSTANCE * a, INSTANCE * b ) {
+    if ( !a || !b ) return -1;
+    return bgc_gfx_get_angle( BGD_INSTANCE( a ), BGD_INSTANCE( b ) );
+}
+@end
+
+@helper bgdn_gfx___get_distance
+static inline double bgdn_gfx___get_distance( INSTANCE * a, INSTANCE * b ) {
+    double d = ( !a || !b ) ? -1.0 : bgc_gfx_get_distance( BGD_INSTANCE( a ), BGD_INSTANCE( b ) );    /* la funcion devuelve un double */
+    return d;
+}
+@end
+
+@helper bgdn_gfx_instance_get_bbox
+#define bgdn_gfx_instance_get_bbox( i, g, d )        bgc_gfx_instance_get_bbox( BGD_INSTANCE( i ), g, d )
+@end
+
+@helper bgdn_gfx___libmod_gfx_text_write_var
+static int bgdn_gfx___libmod_gfx_text_write_var( int withz, INSTANCE * my, int64_t * params ) {
+    DCB_TYPEDEF * var;
+    int64_t t = 0;
+
+    if ( withz ) var = ( DCB_TYPEDEF * ) ( intptr_t ) params[6];
+    else var = ( DCB_TYPEDEF * ) ( intptr_t ) params[5];
+
+    switch( var->BaseType[0] ) {
+        case TYPE_DOUBLE:
+            t = BGC_TEXT_DOUBLE;
+            break;
+
+        case TYPE_FLOAT:
+            t = BGC_TEXT_FLOAT;
+            break;
+
+        case TYPE_QWORD:
+            t = BGC_TEXT_QWORD;
+            break;
+
+        case TYPE_DWORD:
+            t = BGC_TEXT_DWORD;
+            break;
+
+        case TYPE_WORD:
+            t = BGC_TEXT_WORD;
+            break;
+
+        case TYPE_BYTE:
+            t = BGC_TEXT_BYTE;
+            break;
+
+        case TYPE_STRING:
+            t = BGC_TEXT_STRING;
+            break;
+
+        case TYPE_ARRAY:
+            if ( var->BaseType[1] == TYPE_CHAR ) {
+                t = BGC_TEXT_CHARARRAY;
+                break;
+            }
+            break;
+
+        case TYPE_SBYTE:
+            t = BGC_TEXT_SBYTE;
+            break;
+
+        case TYPE_CHAR:
+            t = BGC_TEXT_CHAR;
+            break;
+
+        case TYPE_SHORT:
+            t = BGC_TEXT_SHORT;
+            break;
+
+        case TYPE_INT32:
+            t = BGC_TEXT_INT32;
+            break;
+
+        case TYPE_INT:
+            t = BGC_TEXT_INT;
+            break;
+
+        case TYPE_POINTER:
+            t = BGC_TEXT_POINTER;
+            break;
+
+        default:
+            return -1;
+            break;
+    }
+
+    if ( withz ) return bgc_gfx_text_new_var2( params[0], params[1], params[2], params[3], params[4], ( void * )( intptr_t ) params[5], t );
+    return bgc_gfx_text_new_var( params[0], params[1], params[2], params[3], ( void * )( intptr_t ) params[4], t );
+}
+@end
+
+@helper bgdn_gfx___libmod_gfx_map_block_copy
+static int64_t bgdn_gfx___libmod_gfx_map_block_copy(
+    int64_t dest_file,
+    int64_t dest_graph,
+    int64_t dest_x,
+    int64_t dest_y,
+    int64_t file,
+    int64_t graph,
+    int64_t x,
+    int64_t y,
+    int64_t w,
+    int64_t h,
+    int64_t flags,
+    uint8_t r,
+    uint8_t g,
+    uint8_t b,
+    uint8_t alpha,
+    int64_t blend_mode,
+    bgc_custom_blendmode * custom_blendmode
+ ) {
+    bgc_graph * dest, * orig;
+    bgc_region clip;
+    int64_t centerx, centery;
+
+    if ( !( dest = bgc_gfx_bitmap_get( dest_file, dest_graph ) ) ) return 0;
+    if ( !( orig = bgc_gfx_bitmap_get( file, graph ) ) ) return 0;
+
+    if ( orig->ncpoints > 0 && orig->cpoints[0].x != BGC_CPOINT_UNDEFINED ) {
+        centerx = orig->cpoints[0].x;
+        centery = orig->cpoints[0].y;
+    } else {
+        centery = orig->height / 2;
+        centerx = orig->width / 2;
+    }
+
+    if ( flags & BGC_B_HMIRROR ) centerx = orig->width - 1 - centerx;
+    if ( flags & BGC_B_VMIRROR ) centery = orig->height - 1 - centery;
+
+#if 0
+    if ( x      < 0 ) { dest_x += x; w += x;      x = 0; }
+    if ( y      < 0 ) { dest_y += y; h += y;      y = 0; }
+    if ( dest_x < 0 ) { x += dest_x; w += dest_x; dest_x = 0; }
+    if ( dest_y < 0 ) { y += dest_y; h += dest_y; dest_y = 0; }
+
+    if ( x + w  > orig->width  ) w = orig->width  - x;
+    if ( y + h  > orig->height ) h = orig->height - y;
+    if ( dest_x + w > dest->width  ) w = dest->width  - dest_x;
+    if ( dest_y + h > dest->height ) h = dest->height - dest_y;
+#endif
+
+    if ( w <= 0 || h <= 0 ) return 0;
+
+    clip.x  = dest_x;
+    clip.y  = dest_y;
+    clip.x2 = dest_x + w - 1;
+    clip.y2 = dest_y + h - 1;
+
+    bgc_gfx_shader_deactivate();
+
+    bgc_gfx_blit(    dest,
+                &clip,
+                dest_x - x + centerx,
+                dest_y - y + centery,
+                flags,
+                0,
+                100.0,
+                100.0,
+                BGC_POINT_UNDEFINED,
+                BGC_POINT_UNDEFINED,
+                orig,
+                NULL,
+                alpha,
+                r,
+                g,
+                b,
+                blend_mode,
+                custom_blendmode
+            );
+    return 1;
+}
+@end
+
+@helper bgdn_gfx_gr_load_fpg
+#define bgdn_gfx_gr_load_fpg  bgc_gfx_load_fpg
+@end
+
+@helper bgdn_gfx_G_CENTER_X
+#define bgdn_gfx_G_CENTER_X      2
+@end
+
+@helper bgdn_gfx_G_CENTER_Y
+#define bgdn_gfx_G_CENTER_Y      3
+@end
+
+@helper bgdn_gfx_G_WIDTH
+#define bgdn_gfx_G_WIDTH         0
+@end
+
+@helper bgdn_gfx_G_HEIGHT
+#define bgdn_gfx_G_HEIGHT        1
+@end
+
+@helper bgdn_gfx_G_DEPTH
+#define bgdn_gfx_G_DEPTH         5
+@end
+
+@helper bgdn_gfx___get_real_box_vertex
+static inline int64_t bgdn_gfx___get_real_box_vertex( bgc_graph * graph, INSTANCE * my, int64_t * params ) {
+    return bgc_gfx_get_real_box_vertex( BGD_INSTANCE( my ), graph, params[ 0 ], ( double * ) ( intptr_t ) params[ 1 ], ( bgdn_i64 * )( intptr_t ) params[ 2 ] );
+}
+@end
+
+@helper bgdn_gfx_gr_font_load
+#define bgdn_gfx_gr_font_load bgc_gfx_font_load_file
+@end
+
+@helper bgdn_gfx___get_rgba
+static void bgdn_gfx___get_rgba( int64_t color, uint8_t * r, uint8_t * g, uint8_t * b, uint8_t * a ) {
+    *r = BGC_BGDCOLOR_R( color );
+    *g = BGC_BGDCOLOR_G( color );
+    *b = BGC_BGDCOLOR_B( color );
+    *a = BGC_BGDCOLOR_A( color );
+}
+@end
+
+@helper bgdn_gfx_drawing_graph
+static bgc_graph * bgdn_gfx_drawing_graph = NULL;
+@end
+
+@helper bgdn_gfx_NEW_OBJ
+static inline int64_t bgdn_gfx_NEW_OBJ( bgc_drawing * d ) { return d ? ( int64_t ) ( intptr_t ) d : -1; }
+@end
+
+@helper bgdn_gfx_float_slot
+static int64_t bgdn_gfx_float_slot( float f ) {
+    int64_t r = 0;
+    memcpy( &r, &f, sizeof( f ) );
+    return r;
+}
+@end
+

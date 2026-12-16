@@ -40,10 +40,23 @@
 #include "libmod_misc.h"
 
 #include "dlvaracc.h"
-#include "regex.h"
+#include <bgdcore/strregex.h>
 
+/* BGD3: la logica (REGEX, REGEX_REPLACE, SPLIT, JOIN) esta en libbgdcore (bgdcore/strregex.h). Aqui solo se pasan las cadenas
+   del interprete y se guardan los grupos en las variables globales regex_reg[]. */
 
 /* ----------------------------------------------------------------- */
+
+static void fill_regex_reg( const char * str, const bgc_regex_groups * g ) {
+    int64_t * regex_reg = ( int64_t * ) &GLOQWORD( libmod_misc, REGEX_REG );
+    int n;
+
+    for ( n = 0; n < g->count; n++ ) {
+        string_discard( regex_reg[n] );
+        regex_reg[n] = string_newa( str + g->start[n], g->end[n] - g->start[n] );
+        string_use( regex_reg[n] );
+    }
+}
 
 /** REGEX (STRING pattern, STRING string)
  *  Match a regular expresion to the given string. Fills the
@@ -51,53 +64,15 @@
  *  of the match or -1 if none found.
  */
 
-int64_t libmod_misc_regex_regex (INSTANCE * my, int64_t * params) {
-    const char * reg = string_get(params[0]),
-               * str = string_get(params[1]);
-    int64_t result = -1;
+int64_t libmod_misc_regex_regex( INSTANCE * my, int64_t * params ) {
+    const char * reg = string_get( params[0] ), * str = string_get( params[1] );
+    bgc_regex_groups g;
+    int64_t result = bgc_regex_search( reg, str, &g );
 
-    struct re_pattern_buffer pb;
-    struct re_registers re;
-    int start[16], end[16];
+    if ( result != -1 ) fill_regex_reg( str, &g );
 
-    /* Alloc the pattern resources */
-
-    memset (&pb, 0, sizeof(pb));
-    memset (&re, 0, sizeof(re));
-    pb.buffer = malloc(4096);
-    pb.allocated = 4096;
-    pb.fastmap = malloc(256);
-    pb.regs_allocated = REGS_FIXED;
-    re.num_regs = 16;
-    re.start = start;
-    re.end = end;
-
-    re_syntax_options = RE_SYNTAX_POSIX_MINIMAL_EXTENDED | REG_ICASE;
-
-    /* Match the regex */
-
-    if (re_compile_pattern (reg, strlen(reg), &pb) == 0) {
-        result = re_search (&pb, str, strlen(str), 0, strlen(str), &re);
-
-        if (result != -1) {
-            /* Fill the regex_reg global variables */
-            int64_t * regex_reg = (int64_t *) &GLOQWORD( libmod_misc, REGEX_REG);
-
-            unsigned n;
-
-            for (n = 0; n < 16 && n <= pb.re_nsub; n++) {
-                string_discard (regex_reg[n]);
-                regex_reg[n] = string_newa (str + re.start[n], re.end[n] - re.start[n]);
-                string_use (regex_reg[n]);
-            }
-        }
-    }
-
-    /* Free the resources */
-    free (pb.buffer);
-    free (pb.fastmap);
-    string_discard(params[0]);
-    string_discard(params[1]);
+    string_discard( params[0] );
+    string_discard( params[1] );
 
     return result;
 }
@@ -110,157 +85,21 @@ int64_t libmod_misc_regex_regex (INSTANCE * my, int64_t * params) {
  *  filled with information about the first match.
  */
 
-int64_t libmod_misc_regex_regex_replace (INSTANCE * my, int64_t * params) {
-    const char * reg = string_get(params[0]),
-               * rep = string_get(params[1]),
-               * str = string_get(params[2]);
+int64_t libmod_misc_regex_regex_replace( INSTANCE * my, int64_t * params ) {
+    const char * reg = string_get( params[0] ), * rep = string_get( params[1] ), * str = string_get( params[2] );
+    bgc_regex_groups g;
+    char * result = bgc_regex_replace( reg, str, rep, &g );
+    int64_t result_string;
 
-    unsigned reg_len = strlen(reg);
-    unsigned str_len = strlen(str);
-    unsigned rep_len = strlen(rep);
+    if ( g.count ) fill_regex_reg( str, &g );
 
-    int fixed_replacement = strchr(rep, '\\') ? 0:1;
+    string_discard( params[0] );
+    string_discard( params[1] );
+    string_discard( params[2] );
 
-    struct re_pattern_buffer pb;
-    struct re_registers re;
-    int start[16], end[16];
-
-    unsigned startpos = 0;
-    unsigned nextpos;
-
-    char * result = 0;
-    unsigned result_allocated = 0;
-    int64_t result_string = 0;
-
-    /* Alloc a buffer for the resulting string */
-
-    result = malloc(128);
-    result_allocated = 128;
-    *result = 0;
-
-    /* Alloc the pattern resources */
-
-    memset (&pb, 0, sizeof(pb));
-    memset (&re, 0, sizeof(re));
-    pb.buffer = malloc(4096);
-    pb.allocated = 4096;
-    pb.used = 0;
-    pb.fastmap = malloc(256);
-    pb.translate = NULL;
-    pb.fastmap_accurate = 0;
-    pb.regs_allocated = REGS_FIXED;
-    re.start = start;
-    re.end = end;
-
-    re_syntax_options = RE_SYNTAX_POSIX_MINIMAL_EXTENDED;
-
-    /* Run the regex */
-
-    if (re_compile_pattern (reg, reg_len, &pb) == 0) {
-        int regex_filled = 0;
-
-        startpos = 0;
-
-        while (startpos < str_len) {
-            char * replacement;
-            unsigned replacement_len;
-
-            nextpos = re_search (&pb, str, str_len, startpos, str_len - startpos, &re);
-            if ((int)nextpos < 0) break;
-
-            /* Fill the REGEX_REG global variables */
-
-            if (regex_filled == 0) {
-                unsigned n;
-                regex_filled = 1;
-                int64_t * regex_reg = (int64_t *)&GLOQWORD( libmod_misc, REGEX_REG);
-                for (n = 0; n < 16 && n <= pb.re_nsub; n++) {
-                    string_discard (regex_reg[n]);
-                    regex_reg[n] = string_newa (str + re.start[n], re.end[n] - re.start[n]);
-                    string_use (regex_reg[n]);
-                }
-            }
-
-            /* Prepare the replacement string */
-
-            if (fixed_replacement == 0) {
-                int total_length = rep_len;
-                const char * bptr;
-                char *  ptr;
-
-                /* Count the size */
-
-                ptr = (char *) strchr(rep, '\\');
-                while (ptr) {
-                    if (ptr[1] >= '0' && ptr[1] <= '9')
-                        total_length += re.end[ptr[1]-'0'] - re.start[ptr[1]-'0'] - 2;
-                    ptr = strchr(ptr+1, '\\');
-                }
-
-                /* Fill the replacement string */
-
-                replacement = calloc (total_length+1, 1);
-
-                bptr = rep;
-                ptr = (char *) strchr(rep, '\\');
-                while (ptr) {
-                    if (ptr[1] >= '0' && ptr[1] <= '9') {
-                        strncpy (replacement+strlen(replacement), bptr, ptr-bptr);
-                        strncpy (replacement+strlen(replacement), str + re.start[ptr[1]-'0'], re.end[ptr[1]-'0'] - re.start[ptr[1]-'0']);
-                        bptr = ptr+2;
-                    }
-                    ptr = strchr (ptr+1, '\\');
-                }
-                strcat (replacement, bptr);
-                replacement_len = strlen(replacement);
-            } else {
-                replacement = (char *)rep;
-                replacement_len = rep_len;
-            }
-
-            /* Fill the resulting string */
-
-            if (result_allocated < strlen(result)+(nextpos-startpos)+1+replacement_len) {
-                result_allocated += ((nextpos-startpos+1+replacement_len) & ~127) + 128;
-                result = realloc(result, result_allocated);
-            }
-            result[strlen(result)+(nextpos-startpos)] = 0;
-            memcpy (result + strlen(result), str+startpos, nextpos-startpos);
-            strcat (result, replacement);
-
-            if (fixed_replacement == 0) free (replacement);
-
-            /* Continue the search */
-
-            startpos = nextpos+re_match(&pb, str, str_len, nextpos, 0);
-            if (startpos <  nextpos) break;
-            if (startpos == nextpos) startpos++;
-        }
-    }
-
-    /* Copy remaining characters */
-
-    nextpos = str_len;
-    if (result_allocated < strlen(result)+(nextpos-startpos)+1) {
-        result_allocated += ((nextpos-startpos+1) & ~127) + 128;
-        result = realloc(result, result_allocated);
-    }
-    result[strlen(result)+(nextpos-startpos)] = 0;
-    memcpy (result + strlen(result), str+startpos, nextpos-startpos);
-
-    /* Free resources */
-
-    free (pb.buffer);
-    free (pb.fastmap);
-    string_discard(params[0]);
-    string_discard(params[1]);
-    string_discard(params[2]);
-
-    /* Return the new string */
-
-    result_string = string_new(result);
-    string_use(result_string);
-    free(result);
+    result_string = string_new( result ? result : "" );
+    string_use( result_string );
+    free( result );
 
     return result_string;
 }
@@ -272,61 +111,25 @@ int64_t libmod_misc_regex_regex_replace (INSTANCE * my, int64_t * params) {
  *
  */
 
-int64_t libmod_misc_regex_split (INSTANCE * my, int64_t * params) {
-    const char * reg = string_get(params[0]);
-    const char * str = string_get(params[1]);
-    int64_t * result_array = (int64_t *)(intptr_t)params[2];
-    int result_array_size = params[3];
-    int64_t count = 0;
+int64_t libmod_misc_regex_split( INSTANCE * my, int64_t * params ) {
+    const char * reg = string_get( params[0] ), * str = string_get( params[1] );
+    int64_t * result_array = ( int64_t * )( intptr_t ) params[2];
+    int64_t size = params[3];
+    bgc_regex_piece * pieces = NULL;
+    int64_t count = 0, n;
 
-    struct re_pattern_buffer pb;
-    struct re_registers re;
-    int start[16], end[16];
-
-    /* Alloc the pattern resources */
-
-    memset (&pb, 0, sizeof(pb));
-    memset (&re, 0, sizeof(re));
-    pb.buffer = malloc(4096);
-    pb.allocated = 4096;
-    pb.fastmap = malloc(256);
-    pb.regs_allocated = REGS_FIXED;
-    re.num_regs = 16;
-    re.start = start;
-    re.end = end;
-
-    re_syntax_options = RE_SYNTAX_POSIX_MINIMAL_EXTENDED;
-
-    /* Match the regex */
-
-    if (re_compile_pattern (reg, strlen(reg), &pb) == 0) {
-        int lastpos = 0;
-
-        for (;;) {
-            int pos = re_search (&pb, str, strlen(str), lastpos, strlen(str), &re);
-            if (pos == -1) break;
-            *result_array = string_newa (str + lastpos, pos-lastpos);
-            string_use(*result_array);
-            result_array++;
-            count++;
-            result_array_size--;
-            if (result_array_size == 0) break;
-            lastpos = pos + re_match (&pb, str, strlen(str), pos, 0);
-            if (lastpos < pos) break;
-            if (lastpos == pos) lastpos++;
+    if ( size > 0 ) pieces = malloc( size * sizeof( * pieces ) );
+    if ( pieces ) {
+        count = bgc_regex_split( reg, str, pieces, ( int ) size );
+        for ( n = 0; n < count; n++ ) {
+            result_array[n] = string_newa( str + pieces[n].start, pieces[n].len );
+            string_use( result_array[n] );
         }
-        if (result_array_size > 0) {
-            *result_array = string_new (str + lastpos);
-            string_use (*result_array);
-            count++;
-        }
+        free( pieces );
     }
 
-    /* Free the resources */
-    free (pb.buffer);
-    free (pb.fastmap);
-    string_discard(params[0]);
-    string_discard(params[1]);
+    string_discard( params[0] );
+    string_discard( params[1] );
 
     return count;
 }
@@ -336,36 +139,20 @@ int64_t libmod_misc_regex_split (INSTANCE * my, int64_t * params) {
  *  resulting string.
  */
 
-int64_t libmod_misc_regex_join (INSTANCE * my, int64_t * params) {
-    const char * sep = string_get(params[0]);
-    int64_t * string_array = (int64_t *)(intptr_t)params[1];
-    int64_t count = params[2],
-            total_length = 0,
-            sep_len = strlen(sep);
-    int n;
-    char * buffer, * ptr;
-    int64_t result;
+int64_t libmod_misc_regex_join( INSTANCE * my, int64_t * params ) {
+    const char * sep = string_get( params[0] );
+    int64_t * string_array = ( int64_t * )( intptr_t ) params[1];
+    int64_t count = params[2], n, result;
+    const char ** items = malloc( ( count > 0 ? count : 1 ) * sizeof( * items ) );
+    char * buffer;
 
-    for (n = 0; n < count; n++) {
-        total_length += strlen(string_get(string_array[n]));
-        if (n < count-1) total_length += sep_len;
-    }
+    for ( n = 0; n < count; n++ ) items[n] = string_get( string_array[n] );
+    buffer = bgc_regex_join( sep, items, count );
+    free( items );
 
-    buffer = malloc(total_length+1);
-    ptr = buffer;
-
-    for (n = 0; n < count; n++) {
-        memcpy (ptr, string_get(string_array[n]), strlen(string_get(string_array[n])));
-        ptr += strlen(string_get(string_array[n]));
-        if (n < count-1) {
-            memcpy (ptr, sep, sep_len);
-            ptr += sep_len;
-        }
-    }
-    *ptr = 0;
-    result = string_new(buffer);
-    free(buffer);
-    string_use(result);
+    result = string_new( buffer ? buffer : "" );
+    free( buffer );
+    string_use( result );
     return result;
 }
 

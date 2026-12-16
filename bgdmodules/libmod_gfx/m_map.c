@@ -28,9 +28,6 @@
 
 /* --------------------------------------------------------------------------- */
 
-#include <SDL.h>
-#include <SDL_image.h>
-
 #include <stdlib.h>
 #include <string.h>
 
@@ -39,7 +36,7 @@
 
 #include "xstrings.h"
 
-#include "libbggfx.h"
+#include "bgd_gfx_link.h"
 #include "libmod_gfx.h"
 
 #include "file_div.h"
@@ -49,17 +46,17 @@
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_map_get_pixel( INSTANCE * my, int64_t * params ) {
-    GRAPH * graph = bitmap_get( params[ 0 ], params[ 1 ] );
+    bgc_graph * graph = bgc_gfx_bitmap_get( params[ 0 ], params[ 1 ] );
     if ( !graph ) return -1;
-    return gr_get_pixel( graph, params[ 2 ], params[ 3 ] );
+    return bgc_gfx_get_pixel( graph, params[ 2 ], params[ 3 ] );
  }
 
  /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_map_put_pixel( INSTANCE * my, int64_t * params ) {
-    GRAPH * graph = bitmap_get( params[ 0 ], params[ 1 ] );
+    bgc_graph * graph = bgc_gfx_bitmap_get( params[ 0 ], params[ 1 ] );
     if ( !graph ) return 0;
-    gr_put_pixel( graph, params[ 2 ], params[ 3 ], params[ 4 ] );
+    bgc_gfx_put_pixel( graph, params[ 2 ], params[ 3 ], params[ 4 ] );
     return 1;
 }
 
@@ -68,18 +65,18 @@ int64_t libmod_gfx_map_put_pixel( INSTANCE * my, int64_t * params ) {
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_graphic_set( INSTANCE * my, int64_t * params ) {
-    GRAPH * graph;
+    bgc_graph * graph;
 
-    graph = bitmap_get( params[0], params[1] );
+    graph = bgc_gfx_bitmap_get( params[0], params[1] );
     if ( !graph ) return 0;
 
     switch ( params[2] ) {
         case G_CENTER_X:     /* g_center_x */
-            bitmap_set_cpoint( graph, 0, params[3], ( graph->ncpoints ) ? ( graph->cpoints[0].y ) : ( graph->height / 2 ) );
+            bgc_gfx_bitmap_set_cpoint( graph, 0, params[3], ( graph->ncpoints ) ? ( graph->cpoints[0].y ) : ( graph->height / 2 ) );
             return 1;
 
         case G_CENTER_Y:     /* g_center_y */
-            bitmap_set_cpoint( graph, 0, ( graph->ncpoints ) ? ( graph->cpoints[0].x ) : ( graph->width / 2 ), params[3] );
+            bgc_gfx_bitmap_set_cpoint( graph, 0, ( graph->ncpoints ) ? ( graph->cpoints[0].x ) : ( graph->width / 2 ), params[3] );
             return 1;
     }
     return 1;
@@ -88,21 +85,21 @@ int64_t libmod_gfx_graphic_set( INSTANCE * my, int64_t * params ) {
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_graphic_info( INSTANCE * my, int64_t * params ) {
-    GRAPH * graph;
+    bgc_graph * graph;
 
     if ( !params[0] && !params[1] ) {
         switch ( params[2] ) {
             case G_WIDTH:           /* g_wide */
-                return scr_width;
+                return bgc_gfx_scr_width;
 
             case G_HEIGHT:          /* g_height */
-                return scr_height;
+                return bgc_gfx_scr_height;
 
             case G_CENTER_X:        /* g_center_x */
-                return scr_width / 2;
+                return bgc_gfx_scr_width / 2;
 
             case G_CENTER_Y:        /* g_center_y */
-                return scr_height / 2;
+                return bgc_gfx_scr_height / 2;
 
             case G_DEPTH:           /* g_depth */
                 return 32;
@@ -111,7 +108,7 @@ int64_t libmod_gfx_graphic_info( INSTANCE * my, int64_t * params ) {
         return 0;
     }
 
-    graph = bitmap_get( params[0], params[1] );
+    graph = bgc_gfx_bitmap_get( params[0], params[1] );
     if ( !graph ) return 0;
 
     switch ( params[2] ) {
@@ -130,15 +127,16 @@ int64_t libmod_gfx_graphic_info( INSTANCE * my, int64_t * params ) {
             return graph->surface->format->BitsPerPixel;
 #endif
 #ifdef USE_SDL2_GPU
+            bgc_gfx_texture_sync( graph );
             if ( !graph->tex ) return -1;
             return 32; // Only 32 bpp is supported
 #endif
         case G_CENTER_X:        /* g_center_x */
-            if ( graph->ncpoints > 0 && graph->cpoints[0].x != CPOINT_UNDEFINED ) return graph->cpoints[0].x;
+            if ( graph->ncpoints > 0 && graph->cpoints[0].x != BGC_CPOINT_UNDEFINED ) return graph->cpoints[0].x;
             return graph->width / 2;
 
         case G_CENTER_Y:        /* g_center_y */
-            if ( graph->ncpoints > 0 && graph->cpoints[0].y != CPOINT_UNDEFINED ) return graph->cpoints[0].y;
+            if ( graph->ncpoints > 0 && graph->cpoints[0].y != BGC_CPOINT_UNDEFINED ) return graph->cpoints[0].y;
             return graph->height / 2;
     }
 
@@ -150,31 +148,31 @@ int64_t libmod_gfx_graphic_info( INSTANCE * my, int64_t * params ) {
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_set_point( INSTANCE * my, int64_t * params ) {
-    GRAPH * graph = bitmap_get( params[0], params[1] );
+    bgc_graph * graph = bgc_gfx_bitmap_get( params[0], params[1] );
     if ( !graph || params[2] < 0 || params[2] > 999 ) return -1;
-    bitmap_set_cpoint( graph, ( uint32_t )params[2], params[3], params[4] );
+    bgc_gfx_bitmap_set_cpoint( graph, ( uint32_t )params[2], params[3], params[4] );
     return 1;
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_set_center( INSTANCE * my, int64_t * params ) {
-    GRAPH * graph = bitmap_get( params[0], params[1] );
+    bgc_graph * graph = bgc_gfx_bitmap_get( params[0], params[1] );
     if ( !graph ) return -1;
-    bitmap_set_cpoint( graph, 0, params[2], params[3] );
+    bgc_gfx_bitmap_set_cpoint( graph, 0, params[2], params[3] );
     return 1;
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_get_point( INSTANCE * my, int64_t * params ) {
-    GRAPH * graph;
+    bgc_graph * graph;
 
-    graph = bitmap_get( params[0], params[1] );
+    graph = bgc_gfx_bitmap_get( params[0], params[1] );
     if ( !graph ) return 0;
 
     /* Use the center as control point if it is not there */
-    if ( params[2] == 0 && ( graph->ncpoints == 0 || graph->cpoints[0].x == CPOINT_UNDEFINED ) ) {
+    if ( params[2] == 0 && ( graph->ncpoints == 0 || graph->cpoints[0].x == BGC_CPOINT_UNDEFINED ) ) {
         *( int64_t * )( intptr_t )params[3] = graph->width / 2;
         *( int64_t * )( intptr_t )params[4] = graph->height / 2;
         return 1;
@@ -182,7 +180,7 @@ int64_t libmod_gfx_get_point( INSTANCE * my, int64_t * params ) {
 
     if (( uint64_t )params[2] >= graph->ncpoints || params[2] < 0 ) return 0;
 
-    if ( graph->cpoints[params[2]].x == CPOINT_UNDEFINED && graph->cpoints[params[2]].y == CPOINT_UNDEFINED ) return 0;
+    if ( graph->cpoints[params[2]].x == BGC_CPOINT_UNDEFINED && graph->cpoints[params[2]].y == BGC_CPOINT_UNDEFINED ) return 0;
 
     *( int64_t * )( intptr_t )params[3] = graph->cpoints[params[2]].x;
     *( int64_t * )( intptr_t )params[4] = graph->cpoints[params[2]].y;
@@ -192,9 +190,9 @@ int64_t libmod_gfx_get_point( INSTANCE * my, int64_t * params ) {
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_get_point_total( INSTANCE * my, int64_t * params ) {
-    GRAPH * graph;
+    bgc_graph * graph;
 
-    graph = bitmap_get( params[0], params[1] );
+    graph = bgc_gfx_bitmap_get( params[0], params[1] );
     if ( !graph ) return 0;
 
     return graph->ncpoints;
@@ -205,12 +203,12 @@ int64_t libmod_gfx_get_point_total( INSTANCE * my, int64_t * params ) {
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_set_box( INSTANCE * my, int64_t * params ) {
-    GRAPH * graph;
+    bgc_graph * graph;
 
-    graph = bitmap_get( params[0], params[1] );
+    graph = bgc_gfx_bitmap_get( params[0], params[1] );
     if ( !graph ) return 0;
 
-    bitmap_set_cbox( graph, params[2], params[3], params[4], params[5], params[6], params[7] );
+    bgc_gfx_bitmap_set_cbox( graph, params[2], params[3], params[4], params[5], params[6], params[7] );
 
     return 1;
 }
@@ -218,12 +216,12 @@ int64_t libmod_gfx_set_box( INSTANCE * my, int64_t * params ) {
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_get_box( INSTANCE * my, int64_t * params ) {
-    GRAPH * graph;
+    bgc_graph * graph;
 
-    graph = bitmap_get( params[0], params[1] );
+    graph = bgc_gfx_bitmap_get( params[0], params[1] );
     if ( !graph ) return 0;
 
-    CBOX * cbox = bitmap_get_cbox( graph, params[2] );
+    bgc_cbox * cbox = bgc_gfx_bitmap_get_cbox( graph, params[2] );
     if ( !cbox ) return 0;
 
     if ( params[3] ) *( int64_t * )( intptr_t )params[3] = cbox->shape;
@@ -238,12 +236,12 @@ int64_t libmod_gfx_get_box( INSTANCE * my, int64_t * params ) {
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_get_box_by_pos( INSTANCE * my, int64_t * params ) {
-    GRAPH * graph;
+    bgc_graph * graph;
 
-    graph = bitmap_get( params[0], params[1] );
+    graph = bgc_gfx_bitmap_get( params[0], params[1] );
     if ( !graph ) return 0;
 
-    CBOX * cbox = bitmap_get_cbox_by_pos( graph, params[2] );
+    bgc_cbox * cbox = bgc_gfx_bitmap_get_cbox_by_pos( graph, params[2] );
     if ( !cbox ) return 0;
 
     if ( params[3] ) *( int64_t * )( intptr_t )params[3] = cbox->code;
@@ -259,12 +257,12 @@ int64_t libmod_gfx_get_box_by_pos( INSTANCE * my, int64_t * params ) {
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_set_box2( INSTANCE * my, int64_t * params ) {
-    GRAPH * graph;
+    bgc_graph * graph;
 
     graph = instance_graph( my );
     if ( !graph ) return 0;
 
-    bitmap_set_cbox( graph, params[0], params[1], params[2], params[3], params[4], params[5] );
+    bgc_gfx_bitmap_set_cbox( graph, params[0], params[1], params[2], params[3], params[4], params[5] );
 
     return 1;
 }
@@ -272,12 +270,12 @@ int64_t libmod_gfx_set_box2( INSTANCE * my, int64_t * params ) {
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_get_box2( INSTANCE * my, int64_t * params ) {
-    GRAPH * graph;
+    bgc_graph * graph;
 
     graph = instance_graph( my );
     if ( !graph ) return 0;
 
-    CBOX * cbox = bitmap_get_cbox( graph, params[0] );
+    bgc_cbox * cbox = bgc_gfx_bitmap_get_cbox( graph, params[0] );
     if ( !cbox ) return 0;
 
     if ( params[1] ) *( int64_t * )( intptr_t )params[1] = cbox->shape;
@@ -292,12 +290,12 @@ int64_t libmod_gfx_get_box2( INSTANCE * my, int64_t * params ) {
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_get_box_by_pos2( INSTANCE * my, int64_t * params ) {
-    GRAPH * graph;
+    bgc_graph * graph;
 
     graph = instance_graph( my );
     if ( !graph ) return 0;
 
-    CBOX * cbox = bitmap_get_cbox_by_pos( graph, params[0] );
+    bgc_cbox * cbox = bgc_gfx_bitmap_get_cbox_by_pos( graph, params[0] );
     if ( !cbox ) return 0;
 
     if ( params[1] ) *( int64_t * )( intptr_t )params[1] = cbox->code;
@@ -313,12 +311,12 @@ int64_t libmod_gfx_get_box_by_pos2( INSTANCE * my, int64_t * params ) {
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_remove_box( INSTANCE * my, int64_t * params ) {
-    GRAPH * graph;
+    bgc_graph * graph;
 
-    graph = bitmap_get( params[0], params[1] );
+    graph = bgc_gfx_bitmap_get( params[0], params[1] );
     if ( !graph ) return 0;
 
-    bitmap_remove_cbox( graph, params[2] );
+    bgc_gfx_bitmap_remove_cbox( graph, params[2] );
 
     return 1;
 }
@@ -326,12 +324,12 @@ int64_t libmod_gfx_remove_box( INSTANCE * my, int64_t * params ) {
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_remove_box2( INSTANCE * my, int64_t * params ) {
-    GRAPH * graph;
+    bgc_graph * graph;
 
     graph = instance_graph( my );
     if ( !graph ) return 0;
 
-    bitmap_remove_cbox( graph, params[1] );
+    bgc_gfx_bitmap_remove_cbox( graph, params[0] );
 
     return 1;
 }
@@ -341,30 +339,30 @@ int64_t libmod_gfx_remove_box2( INSTANCE * my, int64_t * params ) {
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_map_clear( INSTANCE * my, int64_t * params ) {
-    GRAPH *graph = bitmap_get( params[0], params[1] );
-    if ( graph ) gr_clear( graph );
+    bgc_graph *graph = bgc_gfx_bitmap_get( params[0], params[1] );
+    if ( graph ) bgc_gfx_clear( graph );
     return 1;
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_map_clear2( INSTANCE * my, int64_t * params ) {
-    GRAPH *graph = bitmap_get( params[0], params[1] );
-    if ( graph ) gr_clear_as( graph, params[2] );
+    bgc_graph *graph = bgc_gfx_bitmap_get( params[0], params[1] );
+    if ( graph ) bgc_gfx_clear_as( graph, params[2] );
     return 1;
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_map_clear3( INSTANCE * my, int64_t * params ) {
-    GRAPH *graph = bitmap_get( params[0], params[1] );
+    bgc_graph *graph = bgc_gfx_bitmap_get( params[0], params[1] );
     if ( graph ) {
-        REGION region;
+        bgc_region region;
         region.x = MIN( params[2], params[4] );
         region.y = MIN( params[3], params[5] );
         region.x2 = MAX( params[2], params[4] );
         region.y2 = MAX( params[3], params[5] );
-        gr_clear_region( graph, &region );
+        bgc_gfx_clear_region( graph, &region );
     }
     return 1;
 }
@@ -372,14 +370,14 @@ int64_t libmod_gfx_map_clear3( INSTANCE * my, int64_t * params ) {
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_map_clear4( INSTANCE * my, int64_t * params ) {
-    GRAPH *graph = bitmap_get( params[0], params[1] );
+    bgc_graph *graph = bgc_gfx_bitmap_get( params[0], params[1] );
     if ( graph ) {
-        REGION region;
+        bgc_region region;
         region.x = MIN( params[2], params[4] );
         region.y = MIN( params[3], params[5] );
         region.x2 = MAX( params[2], params[4] );
         region.y2 = MAX( params[3], params[5] );
-        gr_clear_region_as( graph, &region, params[6] );
+        bgc_gfx_clear_region_as( graph, &region, params[6] );
     }
     return 1;
 }
@@ -387,29 +385,29 @@ int64_t libmod_gfx_map_clear4( INSTANCE * my, int64_t * params ) {
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_new_map( INSTANCE * my, int64_t * params ) {
-     GRAPH * graph;
-     graph = bitmap_new_syslib( params[0], params[1] );
+     bgc_graph * graph;
+     graph = bgc_gfx_bitmap_new_syslib( params[0], params[1] );
      return graph ? graph->code : 0;
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_new_map_extend( INSTANCE * my, int64_t * params ) {
-    GRAPH * graph;
-    graph = bitmap_new_syslib( params[0], params[1] );
-    if ( graph && ( params[2] & B_CLEAR )) gr_clear( graph );
+    bgc_graph * graph;
+    graph = bgc_gfx_bitmap_new_syslib( params[0], params[1] );
+    if ( graph && ( params[2] & B_CLEAR )) bgc_gfx_clear( graph );
     return graph ? graph->code : 0;
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_map_clone( INSTANCE * my, int64_t * params ) {
-    GRAPH * origin, * graph = NULL;
-    origin = bitmap_get( params[0], params[1] );
-    if ( origin ) graph = bitmap_clone( origin );
+    bgc_graph * origin, * graph = NULL;
+    origin = bgc_gfx_bitmap_get( params[0], params[1] );
+    if ( origin ) graph = bgc_gfx_bitmap_clone( origin );
     if ( !graph ) return 0;
-    graph->code = bitmap_next_code();
-    grlib_add_map( 0, graph );
+    graph->code = bgc_gfx_bitmap_next_code();
+    bgc_gfx_grlib_add_map( 0, graph );
     return graph->code;
 }
 
@@ -419,14 +417,14 @@ int64_t libmod_gfx_map_clone( INSTANCE * my, int64_t * params ) {
  */
 
 int64_t libmod_gfx_map_put( INSTANCE * my, int64_t * params ) {
-    GRAPH * dest = bitmap_get( params[0], params[1] );
-    GRAPH * orig = bitmap_get( params[2], params[3] );
+    bgc_graph * dest = bgc_gfx_bitmap_get( params[0], params[1] );
+    bgc_graph * orig = bgc_gfx_bitmap_get( params[2], params[3] );
 
     if ( !dest || !orig ) return 0;
 
-    shader_deactivate();
+    bgc_gfx_shader_activate( bgc_gfx_map_shader );
 
-    gr_blit(    dest,
+    bgc_gfx_blit(    dest,
                 NULL,
                 params[4],
                 params[5],
@@ -434,17 +432,19 @@ int64_t libmod_gfx_map_put( INSTANCE * my, int64_t * params ) {
                 0,
                 100.0,
                 100.0,
-                POINT_UNDEFINED,
-                POINT_UNDEFINED,
+                BGC_POINT_UNDEFINED,
+                BGC_POINT_UNDEFINED,
                 orig,
                 NULL,
                 255,
                 255,
                 255,
                 255,
-                BLEND_DISABLED,
+                BGC_BLEND_DISABLED,
                 NULL
             );
+    bgc_gfx_shader_deactivate();
+
     return 1;
 }
 
@@ -454,13 +454,13 @@ int64_t libmod_gfx_map_put( INSTANCE * my, int64_t * params ) {
  */
 
 int64_t libmod_gfx_map_put2( INSTANCE * my, int64_t * params ) {
-    GRAPH * dest = bitmap_get( params[0], params[1] );
-    GRAPH * orig = bitmap_get( params[2], params[3] );
+    bgc_graph * dest = bgc_gfx_bitmap_get( params[0], params[1] );
+    bgc_graph * orig = bgc_gfx_bitmap_get( params[2], params[3] );
     if ( !dest || !orig ) return 0;
 
-    shader_deactivate();
+    bgc_gfx_shader_deactivate();
 
-    gr_blit( dest,       // dest
+    bgc_gfx_blit( dest,       // dest
              NULL,       // clip
              params[4],  // x
              params[5],  // y
@@ -468,15 +468,15 @@ int64_t libmod_gfx_map_put2( INSTANCE * my, int64_t * params ) {
              params[6],  // angle
              params[7],  // scalex
              params[8],  // scaley
-             POINT_UNDEFINED, // centerx
-             POINT_UNDEFINED, // centery
+             BGC_POINT_UNDEFINED, // centerx
+             BGC_POINT_UNDEFINED, // centery
              orig,       // orig
              NULL,       // orig_clip
              params[13], // alpha
              params[10], // r
              params[11], // g
              params[12], // b
-             BLEND_DISABLED,
+             BGC_BLEND_DISABLED,
              NULL
          );
 
@@ -489,13 +489,13 @@ int64_t libmod_gfx_map_put2( INSTANCE * my, int64_t * params ) {
  */
 
 int64_t libmod_gfx_map_put3( INSTANCE * my, int64_t * params ) {
-    GRAPH * dest = bitmap_get( params[0], params[1] );
-    GRAPH * orig = bitmap_get( params[2], params[3] );
+    bgc_graph * dest = bgc_gfx_bitmap_get( params[0], params[1] );
+    bgc_graph * orig = bgc_gfx_bitmap_get( params[2], params[3] );
     if ( !dest || !orig ) return 0;
 
-    shader_deactivate();
+    bgc_gfx_shader_deactivate();
 
-    gr_blit( dest,       // dest
+    bgc_gfx_blit( dest,       // dest
              NULL,       // clip
              params[4],  // x
              params[5],  // y
@@ -503,8 +503,8 @@ int64_t libmod_gfx_map_put3( INSTANCE * my, int64_t * params ) {
              params[6],  // angle
              params[7],  // scalex
              params[8],  // scaley
-             POINT_UNDEFINED, // centerx
-             POINT_UNDEFINED, // centery
+             BGC_POINT_UNDEFINED, // centerx
+             BGC_POINT_UNDEFINED, // centery
              orig,       // orig
              NULL,       // orig_clip
              params[13], // alpha
@@ -524,11 +524,11 @@ int64_t libmod_gfx_map_put3( INSTANCE * my, int64_t * params ) {
  */
 
 int64_t libmod_gfx_map_put4( INSTANCE * my, int64_t * params ) {
-    GRAPH * dest = bitmap_get( params[0], params[1] );
-    GRAPH * orig = bitmap_get( params[2], params[3] );
+    bgc_graph * dest = bgc_gfx_bitmap_get( params[0], params[1] );
+    bgc_graph * orig = bgc_gfx_bitmap_get( params[2], params[3] );
     if ( !dest || !orig ) return 0;
 
-    CUSTOM_BLENDMODE custom_blendmode;
+    bgc_custom_blendmode custom_blendmode;
 
     custom_blendmode.src_rgb    = params[15];
     custom_blendmode.dst_rgb    = params[16];
@@ -537,9 +537,9 @@ int64_t libmod_gfx_map_put4( INSTANCE * my, int64_t * params ) {
     custom_blendmode.eq_rgb     = params[19];
     custom_blendmode.eq_alpha   = params[20];
 
-    shader_deactivate();
+    bgc_gfx_shader_deactivate();
 
-    gr_blit( dest,       // dest
+    bgc_gfx_blit( dest,       // dest
              NULL,       // clip
              params[4],  // x
              params[5],  // y
@@ -547,8 +547,8 @@ int64_t libmod_gfx_map_put4( INSTANCE * my, int64_t * params ) {
              params[6],  // angle
              params[7],  // scalex
              params[8],  // scaley
-             POINT_UNDEFINED, // centerx
-             POINT_UNDEFINED, // centery
+             BGC_POINT_UNDEFINED, // centerx
+             BGC_POINT_UNDEFINED, // centery
              orig,       // orig
              NULL,       // orig_clip
              params[13], // alpha
@@ -565,7 +565,7 @@ int64_t libmod_gfx_map_put4( INSTANCE * my, int64_t * params ) {
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_map_name( INSTANCE * my, int64_t * params ) {
-    GRAPH * graph = bitmap_get( params[0], params[1] );
+    bgc_graph * graph = bgc_gfx_bitmap_get( params[0], params[1] );
     int64_t result;
 
     if ( !graph ) return 0;
@@ -577,7 +577,7 @@ int64_t libmod_gfx_map_name( INSTANCE * my, int64_t * params ) {
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_map_set_name( INSTANCE * my, int64_t * params ) {
-    GRAPH * graph = bitmap_get( params[0], params[1] );
+    bgc_graph * graph = bgc_gfx_bitmap_get( params[0], params[1] );
     const char * ptr = string_get( params[2] );
     if ( graph ) {
         strncpy( graph->name, ptr, sizeof( graph->name ) );
@@ -590,7 +590,7 @@ int64_t libmod_gfx_map_set_name( INSTANCE * my, int64_t * params ) {
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_map_exists( INSTANCE * my, int64_t * params ) {
-    GRAPH * graph = bitmap_get( params[0], params[1] );
+    bgc_graph * graph = bgc_gfx_bitmap_get( params[0], params[1] );
     return graph == NULL ? 0 : 1;
 }
 
@@ -613,16 +613,16 @@ static int64_t __libmod_gfx_map_block_copy(
     uint8_t b,
     uint8_t alpha,
     int64_t blend_mode,
-    CUSTOM_BLENDMODE * custom_blendmode
+    bgc_custom_blendmode * custom_blendmode
  ) {
-    GRAPH * dest, * orig;
-    REGION clip;
+    bgc_graph * dest, * orig;
+    bgc_region clip;
     int64_t centerx, centery;
 
-    if ( !( dest = bitmap_get( dest_file, dest_graph ) ) ) return 0;
-    if ( !( orig = bitmap_get( file, graph ) ) ) return 0;
+    if ( !( dest = bgc_gfx_bitmap_get( dest_file, dest_graph ) ) ) return 0;
+    if ( !( orig = bgc_gfx_bitmap_get( file, graph ) ) ) return 0;
 
-    if ( orig->ncpoints > 0 && orig->cpoints[0].x != CPOINT_UNDEFINED ) {
+    if ( orig->ncpoints > 0 && orig->cpoints[0].x != BGC_CPOINT_UNDEFINED ) {
         centerx = orig->cpoints[0].x;
         centery = orig->cpoints[0].y;
     } else {
@@ -630,8 +630,8 @@ static int64_t __libmod_gfx_map_block_copy(
         centerx = orig->width / 2;
     }
 
-    if ( flags & B_HMIRROR ) centerx = orig->width - 1 - centerx;
-    if ( flags & B_VMIRROR ) centery = orig->height - 1 - centery;
+    if ( flags & BGC_B_HMIRROR ) centerx = orig->width - 1 - centerx;
+    if ( flags & BGC_B_VMIRROR ) centery = orig->height - 1 - centery;
 
 #if 0
     if ( x      < 0 ) { dest_x += x; w += x;      x = 0; }
@@ -652,9 +652,9 @@ static int64_t __libmod_gfx_map_block_copy(
     clip.x2 = dest_x + w - 1;
     clip.y2 = dest_y + h - 1;
 
-    shader_deactivate();
+    bgc_gfx_shader_deactivate();
 
-    gr_blit(    dest,
+    bgc_gfx_blit(    dest,
                 &clip,
                 dest_x - x + centerx,
                 dest_y - y + centery,
@@ -662,8 +662,8 @@ static int64_t __libmod_gfx_map_block_copy(
                 0,
                 100.0,
                 100.0,
-                POINT_UNDEFINED,
-                POINT_UNDEFINED,
+                BGC_POINT_UNDEFINED,
+                BGC_POINT_UNDEFINED,
                 orig,
                 NULL,
                 alpha,
@@ -697,7 +697,7 @@ int64_t libmod_gfx_map_block_copy( INSTANCE * my, int64_t * params ) {
         255,
         255,
         255,
-        BLEND_DISABLED,
+        BGC_BLEND_DISABLED,
         NULL
     );
 }
@@ -723,7 +723,7 @@ int64_t libmod_gfx_map_block_copy2( INSTANCE * my, int64_t * params ) {
         params[12],
         params[13],
         params[14],
-        BLEND_DISABLED,
+        BGC_BLEND_DISABLED,
         NULL
     );
 }
@@ -759,7 +759,7 @@ int64_t libmod_gfx_map_block_copy3( INSTANCE * my, int64_t * params ) {
 */
 
 int64_t libmod_gfx_map_block_copy4( INSTANCE * my, int64_t * params ) {
-    CUSTOM_BLENDMODE custom_blendmode;
+    bgc_custom_blendmode custom_blendmode;
 
     custom_blendmode.src_rgb    = params[16];
     custom_blendmode.dst_rgb    = params[17];
@@ -810,91 +810,16 @@ int64_t libmod_gfx_map_block_copy5( INSTANCE * my, int64_t * params ) {
         255,
         255,
         255,
-        BLEND_DISABLED,
+        BGC_BLEND_DISABLED,
         NULL
     );
 }
 
 /* --------------------------------------------------------------------------- */
-/* Funciones de carga de nivel superior */
-
-/* ------------------------------------- */
-/* Interface SDL_RWops Bennu             */
-/* ------------------------------------- */
-
-static Sint64 SDLCALL __RWops_seek_cb( SDL_RWops *context, Sint64 offset, int whence ) {
-    if ( file_seek( context->hidden.unknown.data1, offset, whence ) < 0 ) return ( -1 );
-    return( file_pos( context->hidden.unknown.data1 ) );
-}
-
-static size_t SDLCALL __RWops_read_cb( SDL_RWops *context, void *ptr, size_t size, size_t maxnum ) {
-    size_t ret = file_read( context->hidden.unknown.data1, ptr, size * maxnum );
-    if ( ret > 0 ) ret /= size;
-    return( ret );
-}
-
-static size_t SDLCALL __RWops_write_cb( SDL_RWops *context, const void *ptr, size_t size, size_t num ) {
-    size_t ret = file_write( context->hidden.unknown.data1, ( void * )ptr, size * num );
-    if ( ret > 0 ) ret /= size;
-    return( ret );
-}
-
-static int SDLCALL __RWops_close_cb( SDL_RWops *context ) {
-    if ( context ) {
-        file_close( context->hidden.unknown.data1 );
-        SDL_FreeRW( context );
-    }
-    return( 0 );
-}
-
-static SDL_RWops *SDL_RWFromBGDFP( file *fp ) {
-    SDL_RWops *rwops = SDL_AllocRW();
-    if ( rwops != NULL ) {
-        rwops->seek = __RWops_seek_cb;
-        rwops->read = __RWops_read_cb;
-        rwops->write = __RWops_write_cb;
-        rwops->close = __RWops_close_cb;
-        rwops->hidden.unknown.data1 = fp;
-    }
-    return( rwops );
-}
-
-/* --------------------------------------------------------------------------- */
-
-int64_t gr_load_img( const char * mapname ) {
-    int64_t graph = gr_load_map( mapname );
-    if ( !graph ) {
-        file *fp;
-
-        if ( !( fp = file_open( mapname, "rb0" ) ) ) return ( 0 );
-
-        SDL_Surface* surface = IMG_Load_RW( SDL_RWFromBGDFP( fp ), 1 );
-        if ( !surface ) {
-            printf( "Unable to load image %s! SDL_image Error: %s\n", mapname, IMG_GetError() );
-            return 0;
-        }
-
-        // Set transparent color
-//        SDL_SetColorKey( surface, SDL_TRUE, 0 );
-
-        GRAPH *gr = bitmap_new( 0, 0, 0, surface );
-        SDL_FreeSurface( surface );
-        if ( !gr ) return 0;
-
-        // Don't matter the file code, we must force a new code...
-        gr->code = bitmap_next_code();
-
-        grlib_add_map( 0, gr );
-        return gr->code;
-    }
-
-    return graph;
-}
-
-/* --------------------------------------------------------------------------- */
+/* Carga y guardado: en libbgdcore (gfx/map.h) */
 
 int64_t libmod_gfx_load_map( INSTANCE * my, int64_t * params ) {
-    int64_t r = gr_load_img( string_get( params[0] ) );
+    int64_t r = bgc_gfx_load_image( string_get( params[0] ) );
     string_discard( params[0] );
     return r;
 }
@@ -902,70 +827,15 @@ int64_t libmod_gfx_load_map( INSTANCE * my, int64_t * params ) {
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_unload_map( INSTANCE * my, int64_t * params ) {
-    return grlib_unload_map( params[0], params[1] );
+    return bgc_gfx_grlib_unload_map( params[0], params[1] );
 }
 
-/* ---------------------------------------------------------------------- */
-/*
-extern DECLSPEC int SDLCALL IMG_SavePNG(SDL_Surface *surface, const char *file);
-extern DECLSPEC int SDLCALL IMG_SavePNG_RW(SDL_Surface *surface, SDL_RWops *dst, int freedst);
-*/
+/* --------------------------------------------------------------------------- */
 
-int64_t libmod_gfx_map_save( INSTANCE * my, int64_t * params )
-{
-    GRAPH * gr = bitmap_get( params[0], params[1] );
-    int64_t r;
-
-    if ( !gr ) {
-        string_discard( params[2] );
-        return -1;
-    }
-
-    if ( !gr->tex ) {
-#ifdef USE_SDL2
-        if ( !gr->surface ) {
-#endif
-            string_discard( params[2] );
-            return -1;
-#ifdef USE_SDL2
-        } else {
-            if ( gr_create_image_for_graph( gr ) ) {
-                string_discard( params[2] );
-                return -1;
-            }
-        }
-#endif
-    }
-
-#ifdef USE_SDL2
-    gr_texture_sync( gr );              /* se guarda lo que hay en la textura */
-
-    SDL_Surface * surface = SDL_CreateRGBSurface( 0,
-                                                  gr->width,
-                                                  gr->height,
-                                                  gPixelFormat->BitsPerPixel,
-                                                  gPixelFormat->Rmask,
-                                                  gPixelFormat->Gmask,
-                                                  gPixelFormat->Bmask,
-                                                  gPixelFormat->Amask );
-
-    if ( !surface ) {
-        string_discard( params[2] );
-        return -1;
-    }
-
-    SDL_SetRenderTarget( gRenderer, gr->tex );
-    SDL_FillRect( surface, NULL, 0 );
-    SDL_RenderReadPixels( gRenderer, NULL, gPixelFormat->format, surface->pixels, surface->pitch );
-    SDL_SetRenderTarget( gRenderer, NULL );
-
-    r = ( int64_t ) IMG_SavePNG( surface, ( char * )string_get( params[2] ) );
-
-    SDL_FreeSurface( surface );
-#endif
-#ifdef USE_SDL2_GPU
-    r = ( int64_t ) GPU_SaveImage( gr->tex, ( char * )string_get( params[2] ), GPU_FILE_AUTO );
-#endif
+int64_t libmod_gfx_map_save( INSTANCE * my, int64_t * params ) {
+    bgc_graph * gr = bgc_gfx_bitmap_get( params[0], params[1] );
+    int64_t r = -1;
+    if ( gr ) r = bgc_gfx_map_save( gr, string_get( params[2] ) );
     string_discard( params[2] );
     return r;
 }
@@ -973,94 +843,19 @@ int64_t libmod_gfx_map_save( INSTANCE * my, int64_t * params )
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_set_texture_quality( INSTANCE * my, int64_t * params ) {
-    switch( params[0] ) {
-        case Q_NEAREST:
-        default:
-#ifdef USE_SDL2
-            return SDL_SetHint( SDL_HINT_RENDER_SCALE_QUALITY, "nearest" );
-#endif
-#ifdef USE_SDL2_GPU
-            gr_filter_mode  = GPU_FILTER_NEAREST;
-            break;
-#endif
-
-        case Q_LINEAR:
-#ifdef USE_SDL2
-            return SDL_SetHint( SDL_HINT_RENDER_SCALE_QUALITY, "linear" );
-#endif
-
-        case Q_BEST:
-#ifdef USE_SDL2
-            return SDL_SetHint( SDL_HINT_RENDER_SCALE_QUALITY, "best" );
-#endif
-#ifdef USE_SDL2_GPU
-            gr_filter_mode  = GPU_FILTER_LINEAR;
-            break;
-#endif
-
-#ifdef USE_SDL2_GPU
-        case Q_MIPMAP:
-            gr_filter_mode  = GPU_FILTER_LINEAR_MIPMAP;
-            break;
-#endif
-
-    }
-    return -1;
+    return bgc_gfx_set_texture_quality( params[0] );
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_set_palette( INSTANCE * my, int64_t * params ) {
-#ifdef USE_SDL2
-    GRAPH * graph = bitmap_get( params[0], params[1] );
-    int firstcolor = params[2], ncolors = params[3];
-    SDL_Color * colors = ( SDL_Color * ) ( intptr_t ) params[4];
-
-    if ( !graph->surface ) return -1;
-
-    if ( graph->surface->format->BitsPerPixel != 8 ) return -2; // Not an 8-bit surface
-
-    SDL_Palette * palette = SDL_AllocPalette( 256 );
-    if ( !palette ) return -1;
-
-    if ( SDL_MUSTLOCK( graph->surface ) ) {
-        SDL_LockSurface( graph->surface );
-        SDL_SetPaletteColors( palette, graph->surface->format->palette->colors, 0, 255 );
-        SDL_UnlockSurface( graph->surface );
-    } else {
-        SDL_SetPaletteColors( palette, graph->surface->format->palette->colors, 0, 255 );
-    }
-
-    SDL_SetPaletteColors( palette, colors, firstcolor, ncolors );
-    SDL_SetSurfacePalette( graph->surface, palette );
-    SDL_FreePalette( palette );
-
-    graph->texture_must_update = 1;
-#endif
-    return 0;
+    return bgc_gfx_map_set_palette( bgc_gfx_bitmap_get( params[0], params[1] ), params[2], params[3], ( const bgc_color * ) ( intptr_t ) params[4] );
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_get_palette( INSTANCE * my, int64_t * params ) {
-#ifdef USE_SDL2
-    GRAPH * graph = bitmap_get( params[0], params[1] );
-    int firstcolor = params[2], ncolors = params[3], i;
-    SDL_Color * colors = ( SDL_Color * ) ( intptr_t ) params[4];
-
-    if ( !graph->surface ) return -1;
-
-    if ( graph->surface->format->BitsPerPixel != 8 ) return -2; // Not an 8-bit surface
-
-    if ( SDL_MUSTLOCK( graph->surface ) ) {
-        SDL_LockSurface( graph->surface );
-        for ( i = 0; ncolors--; i++ ) colors[ i ] = graph->surface->format->palette->colors[ firstcolor + i ];
-        SDL_UnlockSurface( graph->surface );
-    } else {
-        for ( i = 0; ncolors--; i++ ) colors[ i ] = graph->surface->format->palette->colors[ firstcolor + i ];
-    }
-#endif
-    return 0;
+    return bgc_gfx_map_get_palette( bgc_gfx_bitmap_get( params[0], params[1] ), params[2], params[3], ( bgc_color * ) ( intptr_t ) params[4] );
 }
 
 /* --------------------------------------------------------------------------- */

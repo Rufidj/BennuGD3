@@ -34,7 +34,7 @@
 #include "bgdrtm.h"
 #include "bgddl.h"
 
-#include "libbggfx.h"
+#include "bgd_gfx_link.h"
 #include "libmod_gfx.h"
 
 /* --------------------------------------------------------------------------- */
@@ -44,9 +44,9 @@ int64_t libmod_gfx_get_rgb( INSTANCE * my, int64_t * params ) {
 
 //    SDL_GetRGB( params[0], gPixelFormat, &r, &g, &b ) ;
 
-    Uint8 r = BGDCOLOR_R( color );
-    Uint8 g = BGDCOLOR_G( color );
-    Uint8 b = BGDCOLOR_B( color );
+    Uint8 r = BGC_BGDCOLOR_R( color );
+    Uint8 g = BGC_BGDCOLOR_G( color );
+    Uint8 b = BGC_BGDCOLOR_B( color );
 
     *( uint8_t * )( intptr_t )(params[1]) = ( uint8_t ) r;
     *( uint8_t * )( intptr_t )(params[2]) = ( uint8_t ) g;
@@ -62,10 +62,10 @@ int64_t libmod_gfx_get_rgba( INSTANCE * my, int64_t * params ) {
 
 //    SDL_GetRGBA( params[0], gPixelFormat, &r, &g, &b, &a ) ;
 
-    Uint8 r = BGDCOLOR_R( color );
-    Uint8 g = BGDCOLOR_G( color );
-    Uint8 b = BGDCOLOR_B( color );
-    Uint8 a = BGDCOLOR_A( color );
+    Uint8 r = BGC_BGDCOLOR_R( color );
+    Uint8 g = BGC_BGDCOLOR_G( color );
+    Uint8 b = BGC_BGDCOLOR_B( color );
+    Uint8 a = BGC_BGDCOLOR_A( color );
 
     *( uint8_t * )( intptr_t )(params[1]) = ( uint8_t ) r;
     *( uint8_t * )( intptr_t )(params[2]) = ( uint8_t ) g;
@@ -125,14 +125,14 @@ int64_t libmod_gfx_get_rgba_map( INSTANCE * my, int64_t * params ) {
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_rgb( INSTANCE * my, int64_t * params ) {
-    return BGDCOLOR(params[0], params[1], params[2], 255);
+    return BGC_BGDCOLOR(params[0], params[1], params[2], 255);
     //return SDL_MapRGB( gPixelFormat, params[0], params[1], params[2] );
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_rgba( INSTANCE * my, int64_t * params ) {
-    return BGDCOLOR(params[0], params[1], params[2], params[3]);
+    return BGC_BGDCOLOR(params[0], params[1], params[2], params[3]);
     //return SDL_MapRGBA( gPixelFormat, params[0], params[1], params[2], params[3] );
 }
 

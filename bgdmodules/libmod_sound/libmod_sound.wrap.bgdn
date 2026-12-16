@@ -1,0 +1,4 @@
+# libmod_sound.wrap.bgdn - envoltorios de libmod_sound copiados tal cual (generado por scripts/bgd3/native/gen_wrappers.py; no editar)
+@include <bgdcore/native_compat.h>
+@include <bgdcore/audio.h>
+

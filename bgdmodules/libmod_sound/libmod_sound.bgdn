@@ -1,0 +1,230 @@
+# libmod_sound.bgdn - manifiesto de traduccion nativa (formato: docs/bgd3/NATIVE.md)
+# Generado por scripts/bgd3/native/gen_bgdn.py; las lineas con plantilla escritas a mano se conservan al regenerar.
+@include <bgdcore/bgdcore.h>
+@include <bgdcore/bgload.h>
+
+@helper bgdn_snd_ready
+static inline int bgdn_snd_ready(void) { return bgc_audio_is_initialized() || bgdn_sound_init() != -1; }
+@end
+
+# --- funciones con firma C (convertidas de los @wrap por typed_wraps.py) ---
+@helper bgdn_sound_init
+static inline int64_t bgdn_sound_init( void ) {
+    int freq = (*(uint64_t *)( bgdn_glo + $glo(sound.freq) ));
+    int mode = (*(uint64_t *)( bgdn_glo + $glo(sound.mode) ));
+    int channels = (*(uint64_t *)( bgdn_glo + $glo(sound.channels) ));
+    return ( int64_t ) bgc_audio_init( freq, mode, channels );
+}
+@end
+
+@helper bgdn_sound_unload_music_and_free
+static inline int64_t bgdn_sound_unload_music_and_free( int64_t p0 ) {
+    int64_t *s = ( bgdn_i64 * )( intptr_t )( p0 ), r;
+    if ( !s || *s == -1LL ) return -1;
+    r = ( int64_t ) bgc_audio_unload_music( *s );
+    *s = 0LL;
+    return( r );
+}
+@end
+
+@helper bgdn_sound_fade_music_in
+static inline int64_t bgdn_sound_fade_music_in( int64_t p0, int64_t p1, int64_t p2 ) {
+    if ( !bgc_audio_is_initialized() && bgdn_sound_init() == -1 ) return -1;
+    return ( int64_t ) bgc_audio_fade_music_in( p0, ( int )p1, ( int )p2 );
+}
+@end
+
+@helper bgdn_sound_fade_music_in_pos
+static inline int64_t bgdn_sound_fade_music_in_pos( int64_t p0, int64_t p1, int64_t p2, double p3 ) {
+    return ( int64_t ) bgc_audio_fade_music_in_pos( p0, ( int )p1, ( int )p2, p3 );
+}
+@end
+
+@helper bgdn_sound_set_music_volume
+static inline int64_t bgdn_sound_set_music_volume( int64_t p0 ) {
+    if ( !bgc_audio_is_initialized() && bgdn_sound_init() == -1 ) return -1;
+    return ( int64_t ) bgc_audio_set_music_volume( ( int )p0 );
+}
+@end
+
+@helper bgdn_sound_set_music_playback_position
+static inline int64_t bgdn_sound_set_music_playback_position( double p0 ) {
+    return ( int64_t ) bgc_audio_set_music_playback_position( p0 );
+}
+@end
+
+@helper bgdn_sound_get_music_playback_position
+static inline double bgdn_sound_get_music_playback_position( int64_t p0 ) {
+    double res = bgc_audio_get_music_playback_position( p0 );
+    return res;
+}
+@end
+
+@helper bgdn_sound_get_music_duration
+static inline double bgdn_sound_get_music_duration( int64_t p0 ) {
+    double res = bgc_audio_get_music_duration( p0 );
+    return res;
+}
+@end
+
+@helper bgdn_sound_get_music_duration_current
+static inline double bgdn_sound_get_music_duration_current( void ) {
+    double res = bgc_audio_get_music_duration( 0 );
+    return res;
+}
+@end
+
+@helper bgdn_sound_get_music_loop_start_time
+static inline double bgdn_sound_get_music_loop_start_time( int64_t p0 ) {
+    double res = bgc_audio_get_music_loop_start_time( p0 );
+    return res;
+}
+@end
+
+@helper bgdn_sound_get_music_loop_start_time_current
+static inline double bgdn_sound_get_music_loop_start_time_current( void ) {
+    double res = bgc_audio_get_music_loop_start_time( 0 );
+    return res;
+}
+@end
+
+@helper bgdn_sound_get_music_loop_end_time
+static inline double bgdn_sound_get_music_loop_end_time( int64_t p0 ) {
+    double res = bgc_audio_get_music_loop_end_time( p0 );
+    return res;
+}
+@end
+
+@helper bgdn_sound_get_music_loop_end_time_current
+static inline double bgdn_sound_get_music_loop_end_time_current( void ) {
+    double res = bgc_audio_get_music_loop_end_time( 0 );
+    return res;
+}
+@end
+
+@helper bgdn_sound_get_music_loop_length_time
+static inline double bgdn_sound_get_music_loop_length_time( int64_t p0 ) {
+    double res = bgc_audio_get_music_loop_length_time( p0 );
+    return res;
+}
+@end
+
+@helper bgdn_sound_get_music_loop_length_time_current
+static inline double bgdn_sound_get_music_loop_length_time_current( void ) {
+    double res = bgc_audio_get_music_loop_length_time( 0 );
+    return res;
+}
+@end
+
+@helper bgdn_sound_unload_sound_and_free
+static inline int64_t bgdn_sound_unload_sound_and_free( int64_t p0 ) {
+    int64_t *s = ( bgdn_i64 * )( intptr_t )( p0 ), r;
+    if ( !s || *s == -1LL ) return -1;
+    r = ( int64_t ) bgc_audio_unload_sound( *s );
+    *s = 0LL;
+    return( r );
+}
+@end
+
+@helper bgdn_sound_get_num_music_decoders
+static inline int64_t bgdn_sound_get_num_music_decoders( void ) {
+    if ( !bgc_audio_is_initialized() && bgdn_sound_init() == -1 ) return -1;
+    return ( int64_t ) bgc_audio_get_num_music_decoders();
+}
+@end
+
+SOUNDSYS_INIT              -                        : bgdn_sound_init(  )
+SOUNDSYS_QUIT              -                        : ( bgc_audio_quit(), 0 )
+MUSIC_LOAD                 S                        : bgdn_snd_ready() ? bgc_audio_load_music( $s0 ) : 0
+MUSIC_LOAD                 SP                       : (bgc_load_async( bgc_audio_load_music, $s0, ( bgdn_i64 * )( intptr_t )$1 ), 0)
+MUSIC_UNLOAD               I                        : ( int64_t ) bgc_audio_unload_music( $0 )
+MUSIC_UNLOAD               P                        : bgdn_sound_unload_music_and_free( $0 )
+MUSIC_PLAY                 II                       : ( int64_t ) bgc_audio_play_music( $0, ( int )$1 )
+MUSIC_PLAY                 I                        : ( int64_t ) bgc_audio_play_music( $0, -1 )
+MUSIC_STOP                 -                        : ( int64_t ) bgc_audio_stop_music()
+MUSIC_PAUSE                -                        : ( int64_t ) bgc_audio_pause_music()
+MUSIC_RESUME               -                        : ( int64_t ) bgc_audio_resume_music()
+MUSIC_REWIND               -                        : ( int64_t ) bgc_audio_music_rewind()
+MUSIC_FADE_IN              III                      : bgdn_sound_fade_music_in( $0, $1, $2 )
+MUSIC_FADE_IN              IIID                     : bgdn_sound_fade_music_in_pos( $0, $1, $2, $3 )
+MUSIC_FADE_OFF             I                        : ( int64_t ) bgc_audio_fade_music_off( ( int )$0 )
+MUSIC_IS_PLAYING           -                        : ( int64_t ) bgc_audio_is_playing_music()
+MUSIC_IS_PAUSED            -                        : ( int64_t ) bgc_audio_is_paused_music()
+MUSIC_IS_FADING            -                        : ( int64_t ) bgc_audio_is_fading_music()
+MUSIC_SET_VOLUME           I                        : bgdn_sound_set_music_volume( $0 )
+MUSIC_GET_VOLUME           I                        : ( int64_t ) bgc_audio_get_music_volume( $0 )
+MUSIC_SET_PLAYBACK_POSITION D                        : bgdn_sound_set_music_playback_position( $0 )
+MUSIC_SET_TIME_POSITION    D                        : bgdn_sound_set_music_playback_position( $0 )
+MUSIC_GET_PLAYBACK_POSITION I                        : bgdn_sound_get_music_playback_position( $0 )
+MUSIC_GET_TIME_POSITION    I                        : bgdn_sound_get_music_playback_position( $0 )
+MUSIC_GET_DURATION         I                        : bgdn_sound_get_music_duration( $0 )
+MUSIC_GET_DURATION         -                        : bgdn_sound_get_music_duration_current(  )
+MUSIC_GET_LOOP_START       I                        : bgdn_sound_get_music_loop_start_time( $0 )
+MUSIC_GET_LOOP_START       -                        : bgdn_sound_get_music_loop_start_time_current(  )
+MUSIC_GET_LOOP_END         I                        : bgdn_sound_get_music_loop_end_time( $0 )
+MUSIC_GET_LOOP_END         -                        : bgdn_sound_get_music_loop_end_time_current(  )
+MUSIC_GET_LOOP_LEN         I                        : bgdn_sound_get_music_loop_length_time( $0 )
+MUSIC_GET_LOOP_LEN         -                        : bgdn_sound_get_music_loop_length_time_current(  )
+SOUND_LOAD                 S                        : bgdn_snd_ready() ? bgc_audio_load_sound( $s0 ) : 0
+SOUND_LOAD                 SP                       : (bgc_load_async( bgc_audio_load_sound, $s0, ( bgdn_i64 * )( intptr_t )$1 ), 0)
+SOUND_UNLOAD               I                        : ( int64_t ) bgc_audio_unload_sound( $0 )
+SOUND_UNLOAD               P                        : bgdn_sound_unload_sound_and_free( $0 )
+SOUND_PLAY                 II                       : ( int64_t ) bgc_audio_play_sound( $0, ( int )$1, -1 )
+SOUND_PLAY                 I                        : ( int64_t ) bgc_audio_play_sound( $0, 0, -1 )
+SOUND_PLAY                 III                      : ( int64_t ) bgc_audio_play_sound( $0, ( int )$1, ( int )$2 )
+SOUND_PLAY                 IIII                     : ( int64_t ) bgc_audio_play_sound_timed( $0, ( int )$1, ( int )$2, ( int )$3 )
+SOUND_STOP                 I                        : ( int64_t ) bgc_audio_stop_sound( ( int )$0 )
+SOUND_PAUSE                I                        : ( int64_t ) bgc_audio_pause_sound( ( int )$0 )
+SOUND_RESUME               I                        : ( int64_t ) bgc_audio_resume_sound( ( int )$0 )
+SOUND_FADE_IN              IIII                     : ( int64_t ) bgc_audio_fade_sound_in( $0, ( int )$1, ( int )$2, ( int )$3 )
+SOUND_FADE_IN              IIIII                    : ( int64_t ) bgc_audio_fade_sound_in_timed( $0, ( int )$1, ( int )$2, ( int )$3, ( int )$4 )
+SOUND_FADE_OFF             II                       : ( int64_t ) bgc_audio_fade_channel_off( ( int )$0, ( int )$1 )
+SOUND_IS_PLAYING           I                        : ( int64_t ) bgc_audio_is_playing_sound( ( int )$0 )
+SOUND_IS_PAUSED            I                        : ( int64_t ) bgc_audio_is_paused_sound( ( int )$0 )
+SOUND_IS_FADING            I                        : ( int64_t ) bgc_audio_is_fading_channel( ( int )$0 )
+SOUND_SET_VOLUME           II                       : ( int64_t ) bgc_audio_set_sound_volume( $0, ( int )$1 )
+SOUND_SET_VOLUME           I                        : ( int64_t ) bgc_audio_set_channel_volume( -1, ( int )$0 )
+SOUND_SET_LOCATION         III                      : ( int64_t ) bgc_audio_set_position( ( int )$0, ( int )$1, ( int )$2 )
+SOUND_SET_SPATIAL_POSITION III                      : ( int64_t ) bgc_audio_set_position( ( int )$0, ( int )$1, ( int )$2 )
+SET_POSITION               III                      : ( int64_t ) bgc_audio_set_position( ( int )$0, ( int )$1, ( int )$2 )
+CHANNEL_SET_EXPIRE         II                       : bgc_audio_expire_channel($0, $1)
+CHANNEL_SET_EXPIRE         I                        : bgc_audio_expire_channel(-1, $0)
+CHANNEL_SET_VOLUME         II                       : ( int64_t ) bgc_audio_set_channel_volume( ( int )$0, ( int )$1 )
+CHANNEL_SET_VOLUME         I                        : ( int64_t ) bgc_audio_set_channel_volume( -1, ( int )$0 )
+SET_MASTER_VOLUME          I                        : ( int64_t ) bgc_audio_set_master_volume( ( int )$0 )
+CHANNEL_SET_PANNING        III                      : ( int64_t ) bgc_audio_set_panning( ( int )$0, ( int )$1, ( int )$2 )
+SET_PANNING                III                      : ( int64_t ) bgc_audio_set_panning( ( int )$0, ( int )$1, ( int )$2 )
+CHANNEL_SET_DISTANCE       II                       : ( int64_t ) bgc_audio_set_distance( ( int)$0, ( int )$1 )
+SET_DISTANCE               II                       : ( int64_t ) bgc_audio_set_distance( ( int)$0, ( int )$1 )
+RESERVE_CHANNELS           I                        : ( int64_t ) bgc_audio_reserve_channels( ( int )$0 )
+REVERSE_STEREO             II                       : ( int64_t ) bgc_audio_reverse_stereo( ( int )$0, ( int )$1 )
+GET_NUM_MUSIC_DECODERS     -                        : bgdn_sound_get_num_music_decoders(  )
+GET_MUSIC_DECODER          I                        : bgdn_snd_ready() ? bgdn_str_dup( bgc_audio_get_music_decoder( $0 ) ) : NULL
+HAS_MUSIC_DECODER          S                        : bgdn_snd_ready() ? bgc_audio_has_music_decoder( $s0 ) : 0
+MUSIC_GET_TYPE             I                        : ( int64_t ) bgc_audio_get_music_type( $0 )
+MUSIC_GET_TITLE            I                        : bgdn_str_dup( bgc_audio_get_music_title( $0 ) )
+MUSIC_GET_TITLE_TAG        I                        : bgdn_str_dup( bgc_audio_get_music_title_tag( $0 ) )
+MUSIC_GET_ARTIST_TAG       I                        : bgdn_str_dup( bgc_audio_get_music_artist_tag( $0 ) )
+MUSIC_GET_ALBUM_TAG        I                        : bgdn_str_dup( bgc_audio_get_music_album_tag( $0 ) )
+MUSIC_GET_COPYRIGHT_TAG    I                        : bgdn_str_dup( bgc_audio_get_music_copyright_tag( $0 ) )
+MUSIC_GET_TYPE             -                        : ( int64_t ) bgc_audio_get_music_type( 0 )
+MUSIC_GET_TITLE            -                        : bgdn_str_dup( bgc_audio_get_music_title( 0 ) )
+MUSIC_GET_TITLE_TAG        -                        : bgdn_str_dup( bgc_audio_get_music_title_tag( 0 ) )
+MUSIC_GET_ARTIST_TAG       -                        : bgdn_str_dup( bgc_audio_get_music_artist_tag( 0 ) )
+MUSIC_GET_ALBUM_TAG        -                        : bgdn_str_dup( bgc_audio_get_music_album_tag( 0 ) )
+MUSIC_GET_COPYRIGHT_TAG    -                        : bgdn_str_dup( bgc_audio_get_music_copyright_tag( 0 ) )
+SOUND_GROUP_CHANNEL        II                       : bgc_audio_group_channel( $0, ( int )$1 )
+SOUND_GROUP_CHANNELS       III                      : bgc_audio_group_channels( $0, $1, ( int )$2 )
+SOUND_GROUP_AVAILABLE      I                        : bgc_audio_group_available( ( int )$0 )
+SOUND_GROUP_COUNT          I                        : bgc_audio_group_count( ( int )$0 )
+SOUND_GROUP_OLDEST         I                        : bgc_audio_group_oldest( ( int )$0 )
+SOUND_GROUP_NEWER          I                        : bgc_audio_group_newer( ( int )$0 )
+SOUND_GROUP_HALT           I                        : bgc_audio_group_stop( ( int )$0 )
+SOUND_GROUP_FADE_OUT       II                       : bgc_audio_group_fade_out( ( int )$0, ( int )$1 )
+
+@init
+    bgc_audio_system_init();
+@end
+@fini
+    bgc_audio_system_finalize();
+@end

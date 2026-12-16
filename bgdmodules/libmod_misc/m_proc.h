@@ -70,6 +70,8 @@
 /* ----------------------------------------------------------------- */
 
 extern int64_t libmod_misc_proc_exit_0( INSTANCE * my, int64_t * params );
+extern int64_t libmod_misc_error_code( INSTANCE * my, int64_t * params );
+extern int64_t libmod_misc_error_message( INSTANCE * my, int64_t * params );
 extern int64_t libmod_misc_proc_exit_1( INSTANCE * my, int64_t * params );
 extern int64_t libmod_misc_proc_exit( INSTANCE * my, int64_t * params );
 extern int64_t libmod_misc_proc_running( INSTANCE * my, int64_t * params );

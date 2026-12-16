@@ -46,9 +46,9 @@ DLCONSTANT  __bgdexport( libmod_net, constants_def )[] = {
     { "NET_PROTO_UDP"               , TYPE_INT  , NET_PROTO_UDP                 },
     { "NET_PROTO_TCP"               , TYPE_INT  , NET_PROTO_TCP                 },
 
-    { "NET_ERROR"                   , TYPE_INT  , NET_ERROR                     },
-    { "NET_TIMEOUT"                 , TYPE_INT  , NET_TIMEOUT                   },
-    { "NET_DISCONNECTED"            , TYPE_INT  , NET_DISCONNECTED              },
+    { "NET_ERROR"                   , TYPE_INT  , BGC_NET_ERROR                     },
+    { "NET_TIMEOUT"                 , TYPE_INT  , BGC_NET_TIMEOUT                   },
+    { "NET_DISCONNECTED"            , TYPE_INT  , BGC_NET_DISCONNECTED              },
 
     { NULL                          , 0         , 0                             }
 } ;

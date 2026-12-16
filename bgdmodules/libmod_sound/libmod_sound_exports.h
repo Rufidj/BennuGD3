@@ -56,23 +56,23 @@ DLCONSTANT  __bgdexport( libmod_sound, constants_def )[] = {
     { "SOUND_MODE_SURROUND_5_1"     , TYPE_INT, SOUND_MODE_SURROUND_5_1     },
     { "SOUND_MODE_SURROUND_7_1"     , TYPE_INT, SOUND_MODE_SURROUND_7_1     },
 
-    { "MUSIC_TYPE_NONE"             , TYPE_INT, MUS_NONE                    },
-    { "MUSIC_TYPE_CMD"              , TYPE_INT, MUS_CMD                     },
-    { "MUSIC_TYPE_WAV"              , TYPE_INT, MUS_WAV                     },
-    { "MUSIC_TYPE_MOD"              , TYPE_INT, MUS_MOD                     },
-    { "MUSIC_TYPE_MID"              , TYPE_INT, MUS_MID                     },
-    { "MUSIC_TYPE_OGG"              , TYPE_INT, MUS_OGG                     },
-    { "MUSIC_TYPE_MP3"              , TYPE_INT, MUS_MP3                     },
-    { "MUSIC_TYPE_MP3_MAD_UNUSED"   , TYPE_INT, MUS_MP3_MAD_UNUSED          },
-    { "MUSIC_TYPE_FLAC"             , TYPE_INT, MUS_FLAC                    },
-    { "MUSIC_TYPE_MODPLUG_UNUSED"   , TYPE_INT, MUS_MODPLUG_UNUSED          },
-    { "MUSIC_TYPE_OPU"              , TYPE_INT, MUS_OPUS                    },
+    { "MUSIC_TYPE_NONE"             , TYPE_INT, BGC_MUSIC_TYPE_NONE                    },
+    { "MUSIC_TYPE_CMD"              , TYPE_INT, BGC_MUSIC_TYPE_CMD                     },
+    { "MUSIC_TYPE_WAV"              , TYPE_INT, BGC_MUSIC_TYPE_WAV                     },
+    { "MUSIC_TYPE_MOD"              , TYPE_INT, BGC_MUSIC_TYPE_MOD                     },
+    { "MUSIC_TYPE_MID"              , TYPE_INT, BGC_MUSIC_TYPE_MID                     },
+    { "MUSIC_TYPE_OGG"              , TYPE_INT, BGC_MUSIC_TYPE_OGG                     },
+    { "MUSIC_TYPE_MP3"              , TYPE_INT, BGC_MUSIC_TYPE_MP3                     },
+    { "MUSIC_TYPE_MP3_MAD_UNUSED"   , TYPE_INT, BGC_MUSIC_TYPE_MP3_MAD_UNUSED          },
+    { "MUSIC_TYPE_FLAC"             , TYPE_INT, BGC_MUSIC_TYPE_FLAC                    },
+    { "MUSIC_TYPE_MODPLUG_UNUSED"   , TYPE_INT, BGC_MUSIC_TYPE_MODPLUG_UNUSED          },
+    { "MUSIC_TYPE_OPU"              , TYPE_INT, BGC_MUSIC_TYPE_OPUS                    },
 
-    { "ALL_SOUND"                   , TYPE_INT, -1                          },
+    { "ALL_SOUND"                   , TYPE_INT, BGC_ALL_SOUND                          },
 
-    { "MIX_NO_FADING"               , TYPE_INT, MIX_NO_FADING               },
-    { "MIX_FADING_OUT"              , TYPE_INT, MIX_FADING_OUT              },
-    { "MIX_FADING_IN"               , TYPE_INT, MIX_FADING_IN               },
+    { "MIX_NO_FADING"               , TYPE_INT, BGC_MIX_NO_FADING               },
+    { "MIX_FADING_OUT"              , TYPE_INT, BGC_MIX_FADING_OUT              },
+    { "MIX_FADING_IN"               , TYPE_INT, BGC_MIX_FADING_IN               },
 
     { NULL                          , 0       , 0                           }
 } ;

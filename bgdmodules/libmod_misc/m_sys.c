@@ -41,7 +41,7 @@
 #include <process.h>
 #endif
 
-#include "SDL.h"
+#include <bgdcore/paths.h>
 
 /* ---------------------------------------------------------------------- */
 
@@ -118,21 +118,11 @@ int64_t libmod_misc_sys_getenv( INSTANCE * my, int64_t * params ) {
 /* ----------------------------------------------------------------- */
 
 int64_t libmod_misc_sys_get_pref_language( INSTANCE * my, int64_t * params ) {
-    int64_t str;
-    SDL_Locale *locales = SDL_GetPreferredLocales();
+    char * language = bgc_system_preferred_language();
+    int64_t str = string_new( language ? language : "" );
 
-    if (locales == NULL) {
-        str = string_new( "" );
-    } else {
-        if (locales[0].language != NULL) {
-            str = string_new( locales[0].language );
-        } else {
-            str = string_new( "" );
-        }
-    }
-
-    SDL_free(locales);
-    string_use(str);
+    free( language );
+    string_use( str );
     return str;
 }
 

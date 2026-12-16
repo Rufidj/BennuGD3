@@ -30,12 +30,14 @@
 
 /* ---------------------------------------------------------------------- */
 
+#include <bgdcore/platform.h>
+
 #ifndef _P_WAIT
-#define _P_WAIT     0
+#define _P_WAIT     BGC_P_WAIT
 #endif
 
 #ifndef _P_NOWAIT
-#define _P_NOWAIT   1
+#define _P_NOWAIT   BGC_P_NOWAIT
 #endif
 
 /*

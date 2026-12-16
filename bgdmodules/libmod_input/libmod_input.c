@@ -37,24 +37,39 @@
 #include "xstrings.h"
 #include "xctype.h"
 
-#include "libbginput.h"
+#include <bgdcore/input.h>
+#include "libmod_input.h"
+#include "dlvaracc.h"
+
+/* --------------------------------------------------------------------------- */
+
+static int64_t libmod_input_mouse_set_relative( INSTANCE * my, int64_t * params ) {
+    return ( bgc_input_mouse_set_relative( params[0] ) );
+}
+
+/* --------------------------------------------------------------------------- */
+
+static int64_t libmod_input_mouse_get_motion( INSTANCE * my, int64_t * params ) {
+    bgc_input_mouse_get_motion( ( int64_t * ) ( intptr_t ) params[0], ( int64_t * ) ( intptr_t ) params[1] );
+    return ( 1 );
+}
 
 /* --------------------------------------------------------------------------- */
 
 static int64_t libmod_input_key( INSTANCE * my, int64_t * params ) {
-    return ( get_key( params[0] ) );
+    return ( bgc_key_pressed( params[0] ) );
 }
 
 /* --------------------------------------------------------------------------- */
 
 static int64_t libmod_input_key_up( INSTANCE * my, int64_t * params ) {
-    return ( get_key_up( params[0] ) );
+    return ( bgc_key_up( params[0] ) );
 }
 
 /* --------------------------------------------------------------------------- */
 
 static int64_t libmod_input_key_down( INSTANCE * my, int64_t * params ) {
-    return ( get_key_down( params[0] ) );
+    return ( bgc_key_down( params[0] ) );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -74,7 +89,7 @@ static int64_t libmod_input_key_down( INSTANCE * my, int64_t * params ) {
  **/
 
 static int64_t libmod_input_joy_num( INSTANCE * my, int64_t * params ) {
-    return ( joy_num() );
+    return ( bgc_joy_num() );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -86,7 +101,7 @@ static int64_t libmod_input_joy_num( INSTANCE * my, int64_t * params ) {
  **/
 
 static int64_t libmod_input_joy_name( INSTANCE * my, int64_t * params ) {
-    char * name = joy_name();
+    char * name = bgc_joy_name();
     int64_t result;
     if ( !name ) result = string_new("");
     else         result = string_new(name);
@@ -103,7 +118,7 @@ static int64_t libmod_input_joy_name( INSTANCE * my, int64_t * params ) {
  **/
 
 static int64_t libmod_input_joy_name_specific( INSTANCE * my, int64_t * params ) {
-    char * name = joy_name_specific( params[0] );
+    char * name = bgc_joy_name_specific( params[0] );
     int64_t result;
     if ( !name ) result = string_new("");
     else         result = string_new(name);
@@ -121,7 +136,7 @@ static int64_t libmod_input_joy_name_specific( INSTANCE * my, int64_t * params )
  **/
 
 static int64_t libmod_input_joy_select( INSTANCE * my, int64_t * params ) {
-    return ( joy_select( params[0] ) );
+    return ( bgc_joy_select( params[0] ) );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -134,7 +149,7 @@ static int64_t libmod_input_joy_select( INSTANCE * my, int64_t * params ) {
  **/
 
 static int64_t libmod_input_joy_buttons( INSTANCE * my, int64_t * params ) {
-    return ( joy_buttons() );
+    return ( bgc_joy_buttons() );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -147,7 +162,7 @@ static int64_t libmod_input_joy_buttons( INSTANCE * my, int64_t * params ) {
  **/
 
 static int64_t libmod_input_joy_axes( INSTANCE * my, int64_t * params ) {
-    return ( joy_axes() );
+    return ( bgc_joy_axes() );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -160,7 +175,7 @@ static int64_t libmod_input_joy_axes( INSTANCE * my, int64_t * params ) {
  **/
 
 static int64_t libmod_input_joy_get_button( INSTANCE * my, int64_t * params ) {
-    return ( joy_get_button( params[0] ) );
+    return ( bgc_joy_get_button( params[0] ) );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -174,7 +189,7 @@ static int64_t libmod_input_joy_get_button( INSTANCE * my, int64_t * params ) {
  **/
 
 static int64_t libmod_input_joy_get_position( INSTANCE * my, int64_t * params ) {
-    return ( joy_get_position( params[0] ) );
+    return ( bgc_joy_get_position( params[0] ) );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -186,7 +201,7 @@ static int64_t libmod_input_joy_get_position( INSTANCE * my, int64_t * params ) 
  **/
 
 static int64_t libmod_input_joy_hats( INSTANCE * my, int64_t * params ) {
-    return ( joy_hats() );
+    return ( bgc_joy_hats() );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -198,7 +213,7 @@ static int64_t libmod_input_joy_hats( INSTANCE * my, int64_t * params ) {
  **/
 
 static int64_t libmod_input_joy_balls( INSTANCE * my, int64_t * params ) {
-    return ( joy_balls() );
+    return ( bgc_joy_balls() );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -210,7 +225,7 @@ static int64_t libmod_input_joy_balls( INSTANCE * my, int64_t * params ) {
  **/
 
 static int64_t libmod_input_joy_get_hat( INSTANCE * my, int64_t * params ) {
-    return ( joy_get_hat( params[0] ) );
+    return ( bgc_joy_get_hat( params[0] ) );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -222,13 +237,19 @@ static int64_t libmod_input_joy_get_hat( INSTANCE * my, int64_t * params ) {
  **/
 
 static int64_t libmod_input_joy_get_ball( INSTANCE * my, int64_t * params ) {
-    return ( joy_get_ball( params[0], ( int64_t * )( intptr_t )params[1], ( int64_t * )( intptr_t )params[2] ) );
+    return ( bgc_joy_get_ball( params[0], ( int64_t * )( intptr_t )params[1], ( int64_t * )( intptr_t )params[2] ) );
 }
 
 /* --------------------------------------------------------------------------- */
 
 static int64_t libmod_input_joy_get_accel( INSTANCE * my, int64_t * params ) {
-    return ( joy_get_accel( ( int64_t * ) ( intptr_t ) params[0], ( int64_t * ) ( intptr_t ) params[1], ( int64_t * ) ( intptr_t ) params[2] ) );
+    return ( bgc_joy_get_accel( ( float * ) ( intptr_t ) params[0], ( float * ) ( intptr_t ) params[1], ( float * ) ( intptr_t ) params[2] ) );
+}
+
+/* --------------------------------------------------------------------------- */
+
+static int64_t libmod_input_joy_get_gyro( INSTANCE * my, int64_t * params ) {
+    return ( bgc_joy_get_gyro( ( float * ) ( intptr_t ) params[0], ( float * ) ( intptr_t ) params[1], ( float * ) ( intptr_t ) params[2] ) );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -240,7 +261,7 @@ static int64_t libmod_input_joy_get_accel( INSTANCE * my, int64_t * params ) {
  **/
 
 static int64_t libmod_input_joy_is_attached( INSTANCE * my, int64_t * params ) {
-    return joy_is_attached();
+    return bgc_joy_is_attached();
 }
 
 /* --------------------------------------------------------------------------- */
@@ -257,7 +278,7 @@ static int64_t libmod_input_joy_is_attached( INSTANCE * my, int64_t * params ) {
  **/
 
 static int64_t libmod_input_joy_buttons_specific( INSTANCE * my, int64_t * params ) {
-    return ( joy_buttons_specific( params[0] ) );
+    return ( bgc_joy_buttons_specific( params[0] ) );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -270,7 +291,7 @@ static int64_t libmod_input_joy_buttons_specific( INSTANCE * my, int64_t * param
  **/
 
 static int64_t libmod_input_joy_axes_specific( INSTANCE * my, int64_t * params ) {
-    return ( joy_axes_specific( params[0] ) );
+    return ( bgc_joy_axes_specific( params[0] ) );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -283,7 +304,7 @@ static int64_t libmod_input_joy_axes_specific( INSTANCE * my, int64_t * params )
  **/
 
 static int64_t libmod_input_joy_get_button_specific( INSTANCE * my, int64_t * params ) {
-    return ( joy_get_button_specific( params[0], params[1] ) );
+    return ( bgc_joy_get_button_specific( params[0], params[1] ) );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -297,7 +318,7 @@ static int64_t libmod_input_joy_get_button_specific( INSTANCE * my, int64_t * pa
  **/
 
 static int64_t libmod_input_joy_get_position_specific( INSTANCE * my, int64_t * params ) {
-    return ( joy_get_position_specific( params[0], params[1] ) );
+    return ( bgc_joy_get_position_specific( params[0], params[1] ) );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -311,7 +332,7 @@ static int64_t libmod_input_joy_get_position_specific( INSTANCE * my, int64_t * 
  **/
 
 static int64_t libmod_input_joy_hats_specific( INSTANCE * my, int64_t * params ) {
-    return ( joy_hats_specific( params[0] ) );
+    return ( bgc_joy_hats_specific( params[0] ) );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -323,7 +344,7 @@ static int64_t libmod_input_joy_hats_specific( INSTANCE * my, int64_t * params )
  **/
 
 static int64_t libmod_input_joy_balls_specific( INSTANCE * my, int64_t * params ) {
-    return ( joy_balls_specific( params[0] ) );
+    return ( bgc_joy_balls_specific( params[0] ) );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -335,7 +356,7 @@ static int64_t libmod_input_joy_balls_specific( INSTANCE * my, int64_t * params 
  **/
 
 static int64_t libmod_input_joy_get_hat_specific( INSTANCE * my, int64_t * params ) {
-    return ( joy_get_hat_specific( params[0], params[1] ) );
+    return ( bgc_joy_get_hat_specific( params[0], params[1] ) );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -347,13 +368,19 @@ static int64_t libmod_input_joy_get_hat_specific( INSTANCE * my, int64_t * param
  **/
 
 static int64_t libmod_input_joy_get_ball_specific( INSTANCE * my, int64_t * params ) {
-    return ( joy_get_ball_specific( params[0], params[1], ( int64_t * ) ( intptr_t ) params[2], ( int64_t * ) ( intptr_t ) params[3] ) );
+    return ( bgc_joy_get_ball_specific( params[0], params[1], ( int64_t * ) ( intptr_t ) params[2], ( int64_t * ) ( intptr_t ) params[3] ) );
 }
 
 /* --------------------------------------------------------------------------- */
 
 static int64_t libmod_input_joy_get_accel_specific( INSTANCE * my, int64_t * params ) {
-    return ( joy_get_accel_specific( params[0], ( int64_t * ) ( intptr_t ) params[1], ( int64_t * ) ( intptr_t ) params[2], ( int64_t * ) ( intptr_t ) params[3] ) );
+    return ( bgc_joy_get_accel_specific( params[0], ( float * ) ( intptr_t ) params[1], ( float * ) ( intptr_t ) params[2], ( float * ) ( intptr_t ) params[3] ) );
+}
+
+/* --------------------------------------------------------------------------- */
+
+static int64_t libmod_input_joy_get_gyro_specific( INSTANCE * my, int64_t * params ) {
+    return ( bgc_joy_get_gyro_specific( params[0], ( float * ) ( intptr_t ) params[1], ( float * ) ( intptr_t ) params[2], ( float * ) ( intptr_t ) params[3] ) );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -365,7 +392,7 @@ static int64_t libmod_input_joy_get_accel_specific( INSTANCE * my, int64_t * par
  **/
 
 static int64_t libmod_input_joy_is_attached_specific( INSTANCE * my, int64_t * params ) {
-    return joy_is_attached_specific( params[0] );
+    return bgc_joy_is_attached_specific( params[0] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -377,7 +404,7 @@ static int64_t libmod_input_joy_is_attached_specific( INSTANCE * my, int64_t * p
  **/
 
 static int64_t libmod_input_joy_query( INSTANCE * my, int64_t * params ) {
-    return joy_query_specific( -1, params[0], 0 );
+    return bgc_joy_query_specific( -1, params[0], 0 );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -389,7 +416,7 @@ static int64_t libmod_input_joy_query( INSTANCE * my, int64_t * params ) {
  **/
 
 static int64_t libmod_input_joy_query_specific( INSTANCE * my, int64_t * params ) {
-    return joy_query_specific( params[0], params[1], 0 );
+    return bgc_joy_query_specific( params[0], params[1], 0 );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -401,7 +428,7 @@ static int64_t libmod_input_joy_query_specific( INSTANCE * my, int64_t * params 
  **/
 
 static int64_t libmod_input_joy_query_specificA( INSTANCE * my, int64_t * params ) {
-    return joy_query_specific( params[0], params[1], params[2] );
+    return bgc_joy_query_specific( params[0], params[1], params[2] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -424,7 +451,7 @@ static int64_t libmod_input_joy_set_specific2( INSTANCE * my, int64_t * params )
     }
 #endif
 
-    return joy_set_specific( params[0], params[1], arg2, params[3], 0 );
+    return bgc_joy_set_specific( params[0], params[1], arg2, params[3], 0 );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -447,7 +474,101 @@ static int64_t libmod_input_joy_set_specific3( INSTANCE * my, int64_t * params )
     }
 #endif
 
-    return joy_set_specific( params[0], params[1], arg2, params[3], params[4] );
+    return bgc_joy_set_specific( params[0], params[1], arg2, params[3], params[4] );
+}
+
+/* --------------------------------------------------------------------------- */
+/* exports                                                                     */
+/* --------------------------------------------------------------------------- */
+
+DLVARFIXUP  __bgdexport( libmod_input, globals_fixup )[] = {
+    /* Nombre de variable global, puntero al dato, tama�o del elemento, cantidad de elementos */
+    { "keyboard.shift_status"                   , NULL, -1, -1 },
+    { "keyboard.ascii"                          , NULL, -1, -1 },
+    { "keyboard.scan_code"                      , NULL, -1, -1 },
+
+    { "mouse.x"                                 , NULL, -1, -1 },
+    { "mouse.y"                                 , NULL, -1, -1 },
+    { "mouse.z"                                 , NULL, -1, -1 },
+    { "mouse.file"                              , NULL, -1, -1 },
+    { "mouse.graph"                             , NULL, -1, -1 },
+    { "mouse.angle"                             , NULL, -1, -1 },
+    { "mouse.size"                              , NULL, -1, -1 },
+    { "mouse.size_x"                            , NULL, -1, -1 },
+    { "mouse.size_y"                            , NULL, -1, -1 },
+    { "mouse.flags"                             , NULL, -1, -1 },
+    { "mouse.region"                            , NULL, -1, -1 },
+    { "mouse.left"                              , NULL, -1, -1 },
+    { "mouse.middle"                            , NULL, -1, -1 },
+    { "mouse.right"                             , NULL, -1, -1 },
+    { "mouse.x1"                                , NULL, -1, -1 },
+    { "mouse.x2"                                , NULL, -1, -1 },
+    { "mouse.wheelup"                           , NULL, -1, -1 },
+    { "mouse.wheeldown"                         , NULL, -1, -1 },
+    { "mouse.wheelright"                        , NULL, -1, -1 },
+    { "mouse.wheelleft"                         , NULL, -1, -1 },
+    { "mouse.clip.x"                            , NULL, -1, -1 },
+    { "mouse.clip.y"                            , NULL, -1, -1 },
+    { "mouse.clip.w"                            , NULL, -1, -1 },
+    { "mouse.clip.h"                            , NULL, -1, -1 },
+    { "mouse.center.x"                          , NULL, -1, -1 },
+    { "mouse.center.y"                          , NULL, -1, -1 },
+    { "mouse.alpha"                             , NULL, -1, -1 },
+    { "mouse.color_r"                           , NULL, -1, -1 },
+    { "mouse.color_g"                           , NULL, -1, -1 },
+    { "mouse.color_b"                           , NULL, -1, -1 },
+    { "mouse.blendmode"                         , NULL, -1, -1 },
+    { "mouse.custom_blendmode"                  , NULL, -1, -1 },
+    { "mouse.custom_blendmode.src_rgb"          , NULL, -1, -1 },
+    { "mouse.custom_blendmode.dst_rgb"          , NULL, -1, -1 },
+    { "mouse.custom_blendmode.src_alpha"        , NULL, -1, -1 },
+    { "mouse.custom_blendmode.dst_alpha"        , NULL, -1, -1 },
+    { "mouse.custom_blendmode.equation_rgb"     , NULL, -1, -1 },
+    { "mouse.custom_blendmode.equation_alpha"   , NULL, -1, -1 },
+    { "mouse.shader"                            , NULL, -1, -1 },
+    { "mouse.shader_params"                     , NULL, -1, -1 },
+
+    { "touches"                                 , NULL, -1, -1 },
+
+    { "sensors"                                 , NULL, -1, -1 },
+
+    { NULL                                      , NULL, -1, -1 }
+};
+
+/* ---------------------------------------------------------------------- */
+
+/* Bigest priority first execute
+   Lowest priority last execute */
+
+HOOK __bgdexport( libmod_input, handler_hooks )[] =
+{
+    { 4900, process_key_events      },
+    { 4890, process_mouse_events    },
+    { 4880, process_touch_events    },
+    { 4870, process_joy_events      },
+    { 4860, process_sensors_events  },
+    {    0, NULL                    }
+} ;
+
+/* ---------------------------------------------------------------------- */
+/* Funciones de inicializacion del modulo/plugin                     */
+
+void __bgdexport( libmod_input, module_initialize )() {
+    key_init();
+    mouse_init();
+    touch_init();
+    joy_init();
+    sensors_init();
+}
+
+/* ---------------------------------------------------------------------- */
+
+void __bgdexport( libmod_input, module_finalize )() {
+    sensors_exit();
+    joy_exit();
+//    touch_exit();
+//    mouse_exit();
+    key_exit();
 }
 
 /* --------------------------------------------------------------------------- */

@@ -1,0 +1,1159 @@
+# libmod_misc.bgdn - manifiesto de traduccion nativa (formato: docs/bgd3/NATIVE.md)
+# Generado por scripts/bgd3/native/gen_bgdn.py; las lineas con plantilla escritas a mano se conservan al regenerar.
+@include <bgdcore/bgdcore.h>
+@include <bgdcore/rterror.h>
+@include <bgdcore/timer.h>
+
+@include <bgdcore/text.h>
+@include <bgdcore/paths.h>
+@include <bgdcore/timefmt.h>
+
+# Las funciones de cadena con firma C: reciben `const char *` prestados y devuelven una cadena nueva (contador 0) o NULL (= vacia);
+# el backend hace el use del resultado y el discard de los parametros S.
+@helper bgdn_tok
+static inline char * bgdn_tok(const char *s, const char *delim) {       /* STRTOK: con la cadena vacia sigue con la anterior */
+    const char *r = ( s && *s ) ? bgc_text_tok( s, delim ) : bgc_text_tok( NULL, delim );
+    return r ? bgc_nstr_dup( r ) : NULL;
+}
+@end
+
+@helper bgdn_strrev
+static inline char * bgdn_strrev(const char *s) {
+    char *r = bgc_nstr_dup( s ); size_t n = strlen( r );
+    for ( size_t i = 0; i < n / 2; i++ ) { char c = r[i]; r[i] = r[n - 1 - i]; r[n - 1 - i] = c; }
+    return r;
+}
+@end
+
+@helper bgdn_base_path
+static inline char * bgdn_base_path(void) { char *p = bgc_path_base(); return p ? bgc_nstr_adopt( p ) : bgc_nstr_dup( appexepath ); }
+@end
+
+@helper bgdn_ftime
+static inline char * bgdn_ftime(const char *fmt, int64_t t) { char b[128]; bgc_format_time( b, sizeof b, fmt, t ); return bgc_nstr_dup( b ); }
+@end
+
+@helper bgdn_exit
+static inline int64_t bgdn_exit(const char *msg, int64_t code) {     /* EXIT(msg, code): mata todos los procesos, escribe el mensaje y sale */
+    for ( bgc_instance * o = bgc_instance_first(); o; o = bgc_instance_next( o ) ) o->h->status = BGC_STATUS_KILLED;
+    printf( "%s\n", msg ); fflush( stdout ); bgc_quit( code ); return 1;
+}
+@end
+
+@helper bgdn_fopen
+static inline void * bgdn_fopen(const char *path, int64_t mode) {
+    static const char * const ops[] = { "rb0", "r+b0", "wb0", "rb", "wb6" };
+    return ( mode < 0 || mode > 4 ) ? NULL : ( void * ) file_open( path, ops[mode] );
+}
+@end
+
+@helper bgdn_fputs
+static inline int64_t bgdn_fputs(void *f, const char *str) {         /* escribe la linea y le anade \r\n si no terminaba en \n */
+    int64_t r = file_puts( ( file * ) f, str ); size_t n = strlen( str );
+    if ( !n || str[n - 1] != '\n' ) file_puts( ( file * ) f, "\r\n" );
+    return r;
+}
+@end
+
+@helper bgdn_fgets
+static inline char * bgdn_fgets(void *f) {                           /* una linea sin el fin de linea (acumula trozos de 1024) */
+    char buffer[1025], * out = NULL; size_t n = 0; int done = 0;
+    while ( !done ) {
+        int len = file_gets( ( file * ) f, buffer, sizeof buffer - 1 ), l;
+        if ( len < 1 ) break;
+        if ( buffer[len - 1] == '\r' || buffer[len - 1] == '\n' ) {
+            len--; if ( len && ( buffer[len - 1] == '\r' || buffer[len - 1] == '\n' ) ) len--;
+            buffer[len] = '\0'; done = 1;
+        }
+        l = ( int ) strlen( buffer ); out = ( char * ) realloc( out, n + l + 1 ); memcpy( out + n, buffer, l + 1 ); n += l;
+    }
+    return out ? bgc_nstr_adopt( out ) : NULL;
+}
+@end
+
+@helper bgdn_file_read
+static inline char * bgdn_file_read(const char *path) {              /* FILE(): todo el contenido (en trozos de 1024; cada trozo se corta en el primer 0) */
+    char buffer[1025], * out = NULL; size_t n = 0; file * f = file_open( path, "rb" );
+    if ( !f ) return NULL;
+    while ( !file_eof( f ) ) {
+        int l = file_read( f, buffer, sizeof buffer - 1 );
+        if ( l <= 0 ) break;
+        buffer[l] = '\0'; l = ( int ) strlen( buffer );
+        out = ( char * ) realloc( out, n + l + 1 ); memcpy( out + n, buffer, l + 1 ); n += l;
+    }
+    file_close( f );
+    return out ? bgc_nstr_adopt( out ) : NULL;
+}
+@end
+
+@helper bgdn_fileinfo_set
+static inline void bgdn_fileinfo_set( bgdn_i64 * slot, const char * text ) {     /* variable global de cadena: se queda una copia nueva y se suelta la anterior */
+    int64_t nv = ( int64_t )( intptr_t ) bgc_nstr_dup( text );
+    bgdn_use( nv ); bgdn_discard( *slot ); *slot = nv;
+}
+@end
+
+@helper bgdn_dir_read
+static inline char * bgdn_dir_read( bgc_dir * dh ) {      /* DIRREAD / GLOB: siguiente entrada, rellena `fileinfo` y devuelve su nombre ("" al terminar) */
+    bgc_dir_info * dif = bgc_dir_read( dh );
+    char buffer[ 20 ];
+    if ( !dif ) return NULL;
+    bgdn_fileinfo_set( ( bgdn_i64 * )( bgdn_glo + $glo(fileinfo.name) ), dif->filename );
+    bgdn_fileinfo_set( ( bgdn_i64 * )( bgdn_glo + $glo(fileinfo.path) ), dif->path );
+    *( bgdn_i64 * )( bgdn_glo + $glo(fileinfo.directory) ) = dif->attributes & DIR_FI_ATTR_DIRECTORY ? 1 : 0;
+    *( bgdn_i64 * )( bgdn_glo + $glo(fileinfo.hidden) )    = dif->attributes & DIR_FI_ATTR_HIDDEN    ? 1 : 0;
+    *( bgdn_i64 * )( bgdn_glo + $glo(fileinfo.readonly) )  = dif->attributes & DIR_FI_ATTR_READONLY  ? 1 : 0;
+    *( bgdn_i64 * )( bgdn_glo + $glo(fileinfo.size) )      = dif->size;
+    /* fechas: como en el modulo (created solo en Windows) */
+    bgdn_fileinfo_set( ( bgdn_i64 * )( bgdn_glo + $glo(fileinfo.created) ), "" );
+    strftime( buffer, 20, "%d/%m/%Y %H:%M:%S", &dif->crtime ); bgdn_fileinfo_set( ( bgdn_i64 * )( bgdn_glo + $glo(fileinfo.modified) ), buffer );
+    strftime( buffer, 20, "%d/%m/%Y %H:%M:%S", &dif->atime );  bgdn_fileinfo_set( ( bgdn_i64 * )( bgdn_glo + $glo(fileinfo.accessed) ), buffer );
+    strftime( buffer, 20, "%d/%m/%Y %H:%M:%S", &dif->ctime );  bgdn_fileinfo_set( ( bgdn_i64 * )( bgdn_glo + $glo(fileinfo.statechg) ), buffer );
+    return ( char * )( intptr_t ) *( bgdn_i64 * )( bgdn_glo + $glo(fileinfo.name) );
+}
+@end
+
+@helper bgdn_glob
+static inline char * bgdn_glob( const char * path ) {     /* GLOB: primera coincidencia y, en cada llamada siguiente con el mismo patron, las demas */
+    static bgc_dir * dh = NULL;
+    if ( dh && strcmp( bgc_dir_path( dh ), path ) ) { bgc_dir_close( dh ); dh = NULL; }
+    if ( !dh ) dh = bgc_dir_open( path );
+    return dh ? bgdn_dir_read( dh ) : NULL;
+}
+@end
+
+@include <bgdcore/strregex.h>
+@include <bgdcore/crypt.h>
+
+@helper bgdn_slot_set
+static inline void bgdn_slot_set( bgdn_i64 * slot, char * nstr ) {      /* variable de cadena: guarda la nueva (que cuenta) y suelta la anterior */
+    int64_t nv = ( int64_t )( intptr_t ) nstr;
+    bgdn_use( nv ); bgdn_discard( *slot ); *slot = nv;
+}
+@end
+
+@helper bgdn_regex_fill
+static inline void bgdn_regex_fill( const char * str, const bgc_regex_groups * g ) {     /* regex_reg[0..count-1] = los grupos */
+    bgdn_i64 * reg = ( bgdn_i64 * )( bgdn_glo + $glo(regex_reg) );
+    for ( int n = 0; n < g->count; n++ ) bgdn_slot_set( &reg[n], bgc_nstr_dupn( str + g->start[n], g->end[n] - g->start[n] ) );
+}
+@end
+
+@helper bgdn_regex
+static inline int64_t bgdn_regex( const char * reg, const char * str ) {
+    bgc_regex_groups g; int64_t r = bgc_regex_search( reg, str, &g );
+    if ( r != -1 ) bgdn_regex_fill( str, &g );
+    return r;
+}
+@end
+
+@helper bgdn_regex_replace
+static inline char * bgdn_regex_replace( const char * reg, const char * rep, const char * str ) {
+    bgc_regex_groups g; char * r = bgc_regex_replace( reg, str, rep, &g );
+    if ( g.count ) bgdn_regex_fill( str, &g );
+    return r ? bgc_nstr_adopt( r ) : NULL;
+}
+@end
+
+@helper bgdn_split
+static inline int64_t bgdn_split( const char * reg, const char * str, bgdn_i64 * out, int64_t size ) {    /* SPLIT: trocea str por el patron y deja las piezas en out[] */
+    bgc_regex_piece * pieces = size > 0 ? ( bgc_regex_piece * ) malloc( size * sizeof( *pieces ) ) : NULL; int64_t count = 0;
+    if ( pieces ) {
+        count = bgc_regex_split( reg, str, pieces, ( int ) size );
+        for ( int64_t n = 0; n < count; n++ ) bgdn_slot_set( &out[n], bgc_nstr_dupn( str + pieces[n].start, pieces[n].len ) );
+        free( pieces );
+    }
+    return count;
+}
+@end
+
+@helper bgdn_join
+static inline char * bgdn_join( const char * sep, const bgdn_i64 * arr, int64_t count ) {                 /* JOIN: une count cadenas del array con el separador */
+    const char ** items = ( const char ** ) malloc( ( count > 0 ? count : 1 ) * sizeof( *items ) );
+    for ( int64_t n = 0; n < count; n++ ) items[n] = bgdn_sg( ( const void * )( intptr_t ) arr[n] );
+    char * r = bgc_regex_join( sep, items, count );
+    free( items );
+    return r ? bgc_nstr_adopt( r ) : NULL;
+}
+@end
+
+# fork/exec/waitpid (<unistd.h>, <sys/wait.h>) o spawnvp (<process.h>) los incluye native_compat.h segun la plataforma
+
+@helper bgdn_exec
+static inline int64_t bgdn_exec( int64_t mode, const char * filename, int64_t argc, const bgdn_i64 * args ) {     /* EXEC: 0 = esperar (devuelve el codigo de salida), 1 = no esperar (devuelve el pid) */
+    int64_t status = -1;
+    char ** argv = ( char ** ) calloc( argc + 2, sizeof( char * ) );
+    argv[0] = ( char * ) filename;
+    for ( int64_t n = 0; n < argc; n++ ) argv[n + 1] = ( char * ) bgdn_sg( ( const void * )( intptr_t ) args[n] );
+#ifdef _WIN32
+    status = spawnvp( ( int ) mode, filename, ( char * const * ) argv );
+#elif defined( __SWITCH__ ) || defined( PS3_PPU )
+    status = -1;
+#else
+    pid_t child = fork();
+    if ( child == -1 ) status = -1;
+    else if ( child == 0 ) { execvp( filename, ( char * const * ) argv ); _exit( 255 ); }
+    else if ( mode == 0 ) {
+        int st = 0;
+        status = waitpid( child, &st, WUNTRACED ) != child ? -1 : ( int )( char ) WEXITSTATUS( st );
+    } else if ( mode == 1 ) status = child;
+#endif
+    free( argv );
+    return status;
+}
+@end
+
+# SAY: igual que libmod_misc_say_say (printf + fflush).
+@helper bgdn_say_fast
+static inline int64_t bgdn_say_fast(const char *s) {
+#ifdef __ANDROID__
+    extern void bgc_log_line(const char *s);
+    bgc_log_line(s);
+#else
+    printf("%s\n", s);
+#endif
+    return 1;
+}
+@end
+
+@helper bgdn_say
+static inline int64_t bgdn_say(const char *s) {
+#ifdef __ANDROID__
+    /* stdout no llega a logcat: SDL_Log si */
+    extern void bgc_log_line(const char *s);
+    bgc_log_line(s);
+#else
+    printf("%s\n", s); fflush(stdout);
+#endif
+#ifdef __ORBIS__
+    /* la consola no recoge stdout: el texto va al registro del sistema (klog) */
+    extern int sceKernelDebugOutText(int channel, const char *text);
+    sceKernelDebugOutText(0, s); sceKernelDebugOutText(0, "\n");
+#endif
+    return 0;
+}
+@end
+
+
+# --- funciones con firma C (convertidas de los @wrap por typed_wraps.py) ---
+@helper bgdn_misc_file_save
+static inline int64_t bgdn_misc_file_save( const char * p0, int64_t p1, int64_t p2, int64_t p3 ) {
+    file * fp;
+    const char * filename;
+    int64_t result = 0;
+
+    filename = p0;
+    if ( !filename ) return 0;
+
+    fp = file_open( filename, "wb0" );
+    if ( fp ) {
+        result = bgdn_misc_savetypes( fp, ( void * )( intptr_t )p1, ( void * )( intptr_t )p2, p3, 0 );
+        file_close( fp );
+    }
+    
+    return result;
+}
+@end
+
+@helper bgdn_misc_file_load
+static inline int64_t bgdn_misc_file_load( const char * p0, int64_t p1, int64_t p2, int64_t p3 ) {
+    file * fp;
+    const char * filename;
+    int64_t result = 0;
+
+    filename = p0;
+    if ( !filename ) return 0;
+
+    fp = file_open( filename, "rb0" );
+    if ( fp ) {
+        result = bgdn_misc_loadtypes( fp, ( void * )( intptr_t )p1, ( void * )( intptr_t )p2, p3, 0 );
+        file_close( fp );
+    }
+    
+    return result;
+}
+@end
+
+@helper bgdn_misc_file_fread
+static inline int64_t bgdn_misc_file_fread( int64_t p0, int64_t p1, int64_t p2, int64_t p3 ) {
+    return bgdn_misc_loadtypes(( file * )( intptr_t )p0, ( void * )( intptr_t )p1, ( void * )( intptr_t )p2, p3, 0 );
+}
+@end
+
+@helper bgdn_misc_file_fwrite
+static inline int64_t bgdn_misc_file_fwrite( int64_t p0, int64_t p1, int64_t p2, int64_t p3 ) {
+    return bgdn_misc_savetypes(( file * )( intptr_t )p0, ( void * )( intptr_t )p1, ( void * )( intptr_t )p2, p3, 0 );
+}
+@end
+
+@helper bgdn_misc_math_max
+static inline double bgdn_misc_math_max( double p0, double p1 ) { return ( p0 > p1 ? p0 : p1 ); }
+@end
+
+@helper bgdn_misc_math_min
+static inline double bgdn_misc_math_min( double p0, double p1 ) { return ( p0 < p1 ? p0 : p1 ); }
+@end
+
+@helper bgdn_misc_math_sgn
+static inline double bgdn_misc_math_sgn( double p0 ) { return ( bgc_sign( p0 ) ); }
+@end
+
+@helper bgdn_misc_math_round
+static inline double bgdn_misc_math_round( double p0 ) { return ( round( p0 ) ); }
+@end
+
+@helper bgdn_misc_math_floor
+static inline double bgdn_misc_math_floor( double p0 ) { return ( floor( p0 ) ); }
+@end
+
+@helper bgdn_misc_math_ceil
+static inline double bgdn_misc_math_ceil( double p0 ) { return ( ceil( p0 ) ); }
+@end
+
+@helper bgdn_misc_math_trunc
+static inline double bgdn_misc_math_trunc( double p0 ) { return ( trunc( p0 ) ); }
+@end
+
+@helper bgdn_misc_math_frac
+static inline double bgdn_misc_math_frac( double p0 ) { return ( bgc_frac( p0 ) ); }
+@end
+
+@helper bgdn_misc_math_decimal
+static inline double bgdn_misc_math_decimal( double p0 ) { return ( bgc_decimal( p0 ) ); }
+@end
+
+@helper bgdn_misc_math_rad
+static inline double bgdn_misc_math_rad( int64_t p0 ) { return ( bgc_rad_from_deg( p0 ) ); }
+@end
+
+@helper bgdn_misc_math_deg
+static inline int64_t bgdn_misc_math_deg( double p0 ) { return bgc_deg_from_rad( p0 ); }
+@end
+
+@helper bgdn_misc_math_abs
+static inline double bgdn_misc_math_abs( double p0 ) { return ( p0 < 0 ? -p0 : p0 ); }
+@end
+
+@helper bgdn_misc_math_exp
+static inline double bgdn_misc_math_exp( double p0 ) { return ( exp( p0 ) ); }
+@end
+
+@helper bgdn_misc_math_log
+static inline double bgdn_misc_math_log( double p0 ) { return ( log( p0 ) ); }
+@end
+
+@helper bgdn_misc_math_log10
+static inline double bgdn_misc_math_log10( double p0 ) { return ( log10( p0 ) ); }
+@end
+
+@helper bgdn_misc_math_pow
+static inline double bgdn_misc_math_pow( double p0, double p1 ) { return ( pow( p0, p1 ) ); }
+@end
+
+@helper bgdn_misc_math_sqrt
+static inline double bgdn_misc_math_sqrt( double p0 ) { return ( sqrt( p0 ) ); }
+@end
+
+@helper bgdn_misc_math_fmod
+static inline double bgdn_misc_math_fmod( double p0, double p1 ) { return ( fmod( p0, p1 ) ); }
+@end
+
+@helper bgdn_misc_math_modulus
+static inline double bgdn_misc_math_modulus( double p0, double p1 ) { return ( bgc_modulus( p0, p1 ) ); }
+@end
+
+@helper bgdn_misc_math_cos
+static inline double bgdn_misc_math_cos( int64_t p0 ) { return ( bgc_cos_deg( p0 ) ); }
+@end
+
+@helper bgdn_misc_math_sin
+static inline double bgdn_misc_math_sin( int64_t p0 ) { return ( bgc_sin_deg( p0 ) ); }
+@end
+
+@helper bgdn_misc_math_tan
+static inline double bgdn_misc_math_tan( int64_t p0 ) { return ( bgc_tan_deg( p0 ) ); }
+@end
+
+@helper bgdn_misc_math_acos
+static inline double bgdn_misc_math_acos( double p0 ) { return ( bgc_acos_deg( p0 ) ); }
+@end
+
+@helper bgdn_misc_math_asin
+static inline double bgdn_misc_math_asin( double p0 ) { return ( bgc_asin_deg( p0 ) ); }
+@end
+
+@helper bgdn_misc_math_atan
+static inline double bgdn_misc_math_atan( double p0 ) { return ( bgc_atan_deg( p0 ) ); }
+@end
+
+@helper bgdn_misc_math_atan2
+static inline double bgdn_misc_math_atan2( double p0, double p1 ) { return ( bgc_atan2_deg( p0, p1 ) ); }
+@end
+
+@helper bgdn_misc_math_isinf
+static inline int64_t bgdn_misc_math_isinf( double p0 ) { return isinf( p0 ) ? ( p0 < 0 ? -1 : 1 ) : 0; }   /* como glibc: +-1 segun el signo */
+@end
+
+@helper bgdn_misc_math_isnan
+static inline int64_t bgdn_misc_math_isnan( double p0 ) { return isnan( p0 ) ? 1 : 0; }
+@end
+
+@helper bgdn_misc_math_finite
+static inline int64_t bgdn_misc_math_finite( double p0 ) { return isfinite( p0 ) ? 1 : 0; }
+@end
+
+@helper bgdn_misc_math_intersect
+#define STORE_D( i, v )  do { double _v = ( v ); PTR( i ) = *( int64_t * ) &_v; } while ( 0 )
+#define PTR( i )    ( *( bgdn_i64 * )( intptr_t ) p##i )
+static inline int64_t bgdn_misc_math_intersect( double p0, double p1, double p2, double p3, double p4, double p5, double p6, double p7, int64_t p8, int64_t p9 ) {
+    double x, y;
+
+    if ( !bgc_intersect_segment_segment( p0, p1, p2, p3, p4, p5, p6, p7, &x, &y ) ) return 0;
+    STORE_D( 8, x );
+    STORE_D( 9, y );
+    return 1;
+}
+@end
+
+@helper bgdn_misc_math_intersect_line_circle
+#define STORE_D( i, v )  do { double _v = ( v ); PTR( i ) = *( int64_t * ) &_v; } while ( 0 )
+#define PTR( i )    ( *( bgdn_i64 * )( intptr_t ) p##i )
+static inline int64_t bgdn_misc_math_intersect_line_circle( double p0, double p1, double p2, double p3, double p4, double p5, double p6, int64_t p7, int64_t p8, int64_t p9, int64_t p10 ) {
+    double x1, y1, x2, y2;
+    int n = bgc_intersect_segment_circle( p0, p1, p2, p3, p4, p5, p6, &x1, &y1, &x2, &y2 );
+
+    if ( n >= 1 ) { STORE_D( 7, x1 ); STORE_D( 8, y1 ); }
+    if ( n >= 2 ) { STORE_D( 9, x2 ); STORE_D( 10, y2 ); }
+    return n;
+}
+@end
+
+@helper bgdn_misc_math_intersect_circle
+#define STORE_D( i, v )  do { double _v = ( v ); PTR( i ) = *( int64_t * ) &_v; } while ( 0 )
+#define PTR( i )    ( *( bgdn_i64 * )( intptr_t ) p##i )
+static inline int64_t bgdn_misc_math_intersect_circle( double p0, double p1, double p2, double p3, double p4, double p5, int64_t p6, int64_t p7, int64_t p8, int64_t p9 ) {
+    double x1, y1, x2, y2;
+    int n = bgc_intersect_circle_circle( p0, p1, p4, p2, p3, p5, &x1, &y1, &x2, &y2 );
+
+    if ( n >= 1 ) { STORE_D( 6, x1 ); STORE_D( 7, y1 ); }
+    if ( n >= 2 ) { STORE_D( 8, x2 ); STORE_D( 9, y2 ); }
+    return n;
+}
+@end
+
+@helper bgdn_misc_math_orthogonal_projection
+#define STORE_D( i, v )  do { double _v = ( v ); PTR( i ) = *( int64_t * ) &_v; } while ( 0 )
+#define PTR( i )    ( *( bgdn_i64 * )( intptr_t ) p##i )
+static inline double bgdn_misc_math_orthogonal_projection( double p0, double p1, double p2, double p3, double p4, double p5, int64_t p6, int64_t p7 ) {
+    double x0, y0;
+    double dist = bgc_orthogonal_projection( p0, p1, p2, p3, p4, p5, &x0, &y0 );
+
+    STORE_D( 6, x0 ); STORE_D( 7, y0 );
+    return ( dist );
+}
+@end
+
+@helper bgdn_misc_math_parallel_through_point
+#define STORE_D( i, v )  do { double _v = ( v ); PTR( i ) = *( int64_t * ) &_v; } while ( 0 )
+#define PTR( i )    ( *( bgdn_i64 * )( intptr_t ) p##i )
+static inline double bgdn_misc_math_parallel_through_point( double p0, double p1, double p2, double p3, double p4, double p5, int64_t p6, int64_t p7, int64_t p8, int64_t p9 ) {
+    double x4, y4, x5, y5;
+    double dist = bgc_parallel_through_point( p0, p1, p2, p3, p4, p5, &x4, &y4, &x5, &y5 );
+
+    STORE_D( 6, x4 ); STORE_D( 7, y4 ); STORE_D( 8, x5 ); STORE_D( 9, y5 );
+    return ( dist );
+}
+@end
+
+@helper bgdn_misc_math_fget_angle
+static inline int64_t bgdn_misc_math_fget_angle( double p0, double p1, double p2, double p3 ) { return bgc_point_angle( p0, p1, p2, p3 ); }
+@end
+
+@helper bgdn_misc_math_fget_dist
+static inline double bgdn_misc_math_fget_dist( double p0, double p1, double p2, double p3 ) { return ( bgc_point_distance( p0, p1, p2, p3 ) ); }
+@end
+
+@helper bgdn_misc_math_get_distx
+static inline double bgdn_misc_math_get_distx( int64_t p0, double p1 ) { return ( bgc_distx( p0, p1 ) ); }
+@end
+
+@helper bgdn_misc_math_get_disty
+static inline double bgdn_misc_math_get_disty( int64_t p0, double p1 ) { return ( bgc_disty( p0, p1 ) ); }
+@end
+
+@helper bgdn_misc_math_mag
+static inline double bgdn_misc_math_mag( double p0, double p1 ) { return ( bgc_magnitude( p0, p1 ) ); }
+@end
+
+@helper bgdn_misc_math_clamp_double
+static inline double bgdn_misc_math_clamp_double( double p0, double p1, double p2 ) { return ( bgc_clamp( p0, p1, p2 ) ); }
+@end
+
+@helper bgdn_misc_math_between_double
+static inline int64_t bgdn_misc_math_between_double( double p0, double p1, double p2 ) { return bgc_between( p0, p1, p2 ); }
+@end
+
+@helper bgdn_misc_math_towards_double
+static inline double bgdn_misc_math_towards_double( double p0, double p1, double p2 ) { return ( bgc_towards( p0, p1, p2 ) ); }
+@end
+
+@helper bgdn_misc_math_lerp
+static inline double bgdn_misc_math_lerp( double p0, double p1, double p2 ) { return ( bgc_lerp( p0, p1, p2 ) ); }
+@end
+
+@helper bgdn_misc_math_invert_lerp
+static inline double bgdn_misc_math_invert_lerp( double p0, double p1, double p2 ) { return ( bgc_inverse_lerp( p0, p1, p2 ) ); }
+@end
+
+@helper bgdn_misc_math_check_range_double
+static inline int64_t bgdn_misc_math_check_range_double( double p0, double p1, double p2 ) { return bgc_range_check( p0, p1, p2 ); }
+@end
+
+@helper bgdn_misc_math_remap_double
+static inline double bgdn_misc_math_remap_double( double p0, double p1, double p2, double p3, double p4 ) { return ( bgc_remap( p0, p1, p2, p3, p4 ) ); }
+@end
+
+@helper bgdn_misc_math_normalize_double
+static inline double bgdn_misc_math_normalize_double( double p0, double p1, double p2 ) { return ( bgc_normalize( p0, p1, p2 ) ); }
+@end
+
+@helper bgdn_misc_math_normalize
+static inline double bgdn_misc_math_normalize( int64_t p0, int64_t p1, int64_t p2 ) { return ( bgc_normalize( ( double ) p0, ( double ) p1, ( double ) p2 ) ); }
+@end
+
+@helper bgdn_misc_mem_calloc
+static inline int64_t bgdn_misc_mem_calloc( int64_t p0, int64_t p1 ) {
+    return (( int64_t ) ( intptr_t ) calloc( p0, p1 ) );
+}
+@end
+
+@helper bgdn_misc_mem_alloc
+static inline int64_t bgdn_misc_mem_alloc( int64_t p0 ) {
+    return (( int64_t ) ( intptr_t ) malloc( p0 ) );
+}
+@end
+
+@helper bgdn_misc_mem_free
+static inline int64_t bgdn_misc_mem_free( int64_t p0 ) {
+    free(( void * )( intptr_t )p0 );
+    return 1;
+}
+@end
+
+@helper bgdn_misc_mem_realloc
+static inline int64_t bgdn_misc_mem_realloc( int64_t p0, int64_t p1 ) {
+    return (( int64_t ) ( intptr_t ) realloc(( void * )( intptr_t )p0, p1 ) );
+}
+@end
+
+@helper bgdn_misc_proc_get_id
+static inline int64_t bgdn_misc_proc_get_id( INSTANCE * my, int64_t p0 ) {
+    return bgc_get_id( BGD_INSTANCE( my ), p0 );
+}
+@end
+
+@helper bgdn_misc_proc_get_type
+static inline int64_t bgdn_misc_proc_get_type( int64_t p0 ) {
+    bgc_instance * o = p0 ? bgc_instance_get( BGC_FIRST_INSTANCE_ID + ( p0 & 0xffff ) ) : NULL;
+    return o ? o->h->type : 0;
+}
+@end
+
+@helper bgdn_misc_proc_get_status
+static inline int64_t bgdn_misc_proc_get_status( int64_t p0 ) {
+    bgc_instance * o = p0 ? bgc_instance_get( BGC_FIRST_INSTANCE_ID + ( p0 & 0xffff ) ) : NULL;
+    return o ? o->h->status : 0;
+}
+@end
+
+@helper bgdn_misc_proc_signal
+static inline int64_t bgdn_misc_proc_signal( INSTANCE * my, int64_t p0, int64_t p1 ) {
+    return bgc_signal( p0, p1, BGD_INSTANCE( my ) );
+}
+@end
+
+@helper bgdn_misc_proc_signal_action
+static inline int64_t bgdn_misc_proc_signal_action( INSTANCE * my, int64_t p0, int64_t p1 ) {
+    return my ? bgc_signal_action( BGD_INSTANCE( my ), p0, p1 ) : 1;
+}
+@end
+
+@helper bgdn_misc_proc_let_me_alone
+static inline int64_t bgdn_misc_proc_let_me_alone( INSTANCE * my ) {
+    bgc_let_me_alone( BGD_INSTANCE( my ) );
+    return 1;
+}
+@end
+
+@helper bgdn_misc_proc_pause0
+static inline int64_t bgdn_misc_proc_pause0( INSTANCE * my ) {
+    
+    bgc_pause_all( BGD_INSTANCE( my ) );
+    return 0;
+}
+@end
+
+@helper bgdn_misc_sort_quicksort
+static inline int64_t bgdn_misc_sort_quicksort( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5 ) {
+    int64_t params[6] = { p0, p1, p2, p3, p4, p5 };
+    uint8_t *Data = ( uint8_t * )( intptr_t )params[0];
+    bgdn_misc_QuickSort( Data, 0, params[2] - 1, params );
+    return 1 ;
+}
+@end
+
+@helper bgdn_misc_sort_ksort
+static inline int64_t bgdn_misc_sort_ksort( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5 ) {
+    /* Get the description of the data to be sorted */
+
+    void *          data = ( void * )( intptr_t )p0;
+    DCB_TYPEDEF *   type = ( DCB_TYPEDEF * )( intptr_t )p1;
+    DCB_TYPEDEF     copy = *type;
+    int             vars = p2;
+    int             element_size;
+
+    void *          key_data = ( void * )( intptr_t )p3;
+    DCB_TYPEDEF *   key_type = ( DCB_TYPEDEF * )( intptr_t )p4;
+
+    /* Is it valid? */
+
+    if ( type->BaseType[0] != TYPE_ARRAY ) {
+        /* Only struct or value arrays are allowed */
+        return 0;
+    }
+    if ( vars > 1 ) {
+        /* Sort of a 1 element struct */
+        return 0;
+    }
+    if ( type->Count[0] < 2 ) {
+        /* Sort of a 1 element array */
+        return 0;
+    }
+
+    /* Check the key given */
+
+    bgdn_misc_dcb_typedef_reduce( &copy );
+    element_size = bgdn_misc_dcb_typedef_size( &copy );
+
+    if (( uint8_t * )key_data > ( uint8_t* )data + element_size || key_data < data ) {
+        /* Sort using an external key to first element */
+        return 0;
+    }
+
+    copy = *key_type;
+
+    /* If an struct or array, get its first element */
+
+    for ( ;; ) {
+        while ( copy.BaseType[0] == TYPE_ARRAY )
+            bgdn_misc_dcb_typedef_reduce( &copy );
+        if ( copy.BaseType[0] == TYPE_STRUCT )
+            copy = dcb.varspace_vars[copy.Members][0].Type;
+        else
+            break;
+    }
+
+    /* Do the sorting */
+
+    return bgdn_misc_sort_variables( data, ( uint8_t* )key_data - ( uint8_t* )data, copy.BaseType[0], element_size, type->Count[0] );
+}
+@end
+
+@helper bgdn_misc_sort_ksort_n
+static inline int64_t bgdn_misc_sort_ksort_n( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4, int64_t p5, int64_t p6 ) {
+    /* Get the description of the data to be sorted */
+
+    void *          data = ( void * )( intptr_t )p0;
+    DCB_TYPEDEF *   type = ( DCB_TYPEDEF * )( intptr_t )p1;
+    DCB_TYPEDEF     copy = *type;
+    int64_t         vars = p2;
+    int             element_size;
+
+    void *          key_data = ( void * )( intptr_t )p3;
+    DCB_TYPEDEF *   key_type = ( DCB_TYPEDEF * )( intptr_t )p4;
+
+    /* Is it valid? */
+
+    if ( type->BaseType[0] == TYPE_POINTER ) {
+        bgdn_misc_dcb_typedef_reduce( &copy );
+        data = *( void ** )data;
+    }
+    if ( copy.BaseType[0] != TYPE_ARRAY ) {
+        /* If the type is not an array or a pointer, it is a
+           pointer value already reduced by the bytecode */
+
+        bgdn_misc_dcb_typedef_enlarge( &copy );
+        copy.BaseType[0] = TYPE_ARRAY;
+        copy.Count[0]    = 1;
+    }
+    if ( vars > 1 ) {
+        /* Sort of a 1 element struct */
+        return 0;
+    }
+
+    /* Check the key given */
+
+    bgdn_misc_dcb_typedef_reduce( &copy );
+    element_size = bgdn_misc_dcb_typedef_size( &copy );
+
+    if (( uint8_t * )key_data > ( uint8_t* )data + element_size || key_data < data ) {
+        /* Sort using an external key to first element */
+        return 0;
+    }
+
+    copy = *key_type;
+
+    /* If an struct or array, get its first element */
+
+    for ( ;; ) {
+        while ( copy.BaseType[0] == TYPE_ARRAY )
+            bgdn_misc_dcb_typedef_reduce( &copy );
+        if ( copy.BaseType[0] == TYPE_STRUCT )
+            copy = dcb.varspace_vars[copy.Members][0].Type;
+        else
+            break;
+    }
+
+    /* Do the sorting */
+
+    return bgdn_misc_sort_variables( data, ( uint8_t* )key_data - ( uint8_t* )data, copy.BaseType[0], element_size, p6 );
+}
+@end
+
+@helper bgdn_misc_sort_sort_n
+static inline int64_t bgdn_misc_sort_sort_n( int64_t p0, int64_t p1, int64_t p2, int64_t p3 ) {
+    /* Get the description of the data to be sorted */
+
+    void *          data = ( void * )( intptr_t )p0;
+    DCB_TYPEDEF *   type = ( DCB_TYPEDEF * )( intptr_t )p1;
+    DCB_TYPEDEF     copy = *type;
+    int64_t         vars = p2;
+    int             element_size;
+
+    /* Is it valid? */
+
+    if ( type->BaseType[0] == TYPE_POINTER ) {
+        bgdn_misc_dcb_typedef_reduce( &copy );
+        data = *( void ** )data;
+    }
+    if ( copy.BaseType[0] != TYPE_ARRAY ) {
+        bgdn_misc_dcb_typedef_enlarge( &copy );
+        copy.BaseType[0] = TYPE_ARRAY;
+        copy.Count[0]    = 1;
+    }
+    if ( vars > 1 ) {
+        /* Sort of a 1 element struct */
+        return 0;
+    }
+
+    /* Get the key type */
+
+    bgdn_misc_dcb_typedef_reduce( &copy );
+    element_size = bgdn_misc_dcb_typedef_size( &copy );
+
+    /* If an struct or array, get its first element */
+
+    for ( ;; ) {
+        while ( copy.BaseType[0] == TYPE_ARRAY )
+            bgdn_misc_dcb_typedef_reduce( &copy );
+        if ( copy.BaseType[0] == TYPE_STRUCT )
+            copy = dcb.varspace_vars[copy.Members][0].Type;
+        else
+            break;
+    }
+
+    /* Do the sorting */
+
+    return bgdn_misc_sort_variables( data, 0, copy.BaseType[0], element_size, p3 );
+}
+@end
+
+@helper bgdn_misc_sort_sort
+static inline int64_t bgdn_misc_sort_sort( int64_t p0, int64_t p1, int64_t p2 ) {
+    /* Get the description of the data to be sorted */
+
+    void *          data = ( void * )( intptr_t )p0;
+    DCB_TYPEDEF *   type = ( DCB_TYPEDEF * )( intptr_t )p1;
+    DCB_TYPEDEF     copy = *type;
+    int64_t         vars = p2;
+    int             element_size;
+
+    /* Is it valid? */
+
+    if ( type->BaseType[0] != TYPE_ARRAY ) {
+        /* Only struct or value arrays are allowed */
+        return 0;
+    }
+    if ( vars > 1 ) {
+        /* Sort of a 1 element struct */
+        return 0;
+    }
+    if ( type->Count[0] < 2 ) {
+        /* Sort of a 1 element array */
+        return 0;
+    }
+
+    /* Get the key type */
+
+    bgdn_misc_dcb_typedef_reduce( &copy );
+    element_size = bgdn_misc_dcb_typedef_size( &copy );
+
+    /* If an struct or array, get its first element */
+
+    for ( ;; ) {
+        while ( copy.BaseType[0] == TYPE_ARRAY )
+            bgdn_misc_dcb_typedef_reduce( &copy );
+        if ( copy.BaseType[0] == TYPE_STRUCT )
+            copy = dcb.varspace_vars[copy.Members][0].Type;
+        else
+            break;
+    }
+
+    /* Do the sorting */
+
+    return bgdn_misc_sort_variables( data, 0, copy.BaseType[0], element_size, type->Count[0] );
+}
+@end
+
+@helper bgdn_modstring_string_new_array_empty
+static inline int64_t bgdn_modstring_string_new_array_empty( void ) {
+    int64_t * array = calloc( 1, sizeof( int64_t ) ) ;
+    array[0] = 0;
+    return ( int64_t )( intptr_t ) ( array + 1 );
+}
+@end
+
+@helper bgdn_modstring_string_new_array
+static inline int64_t bgdn_modstring_string_new_array( int64_t p0 ) {
+    int64_t * array = calloc( p0 + 1, sizeof( int64_t ) ) ;
+
+    array[0] = p0;
+
+    return ( int64_t )( intptr_t ) ( array + 1 );
+}
+@end
+
+@helper bgdn_modstring_string_resize_array
+static inline int64_t bgdn_modstring_string_resize_array( int64_t p0, int64_t p1 ) {
+    if ( !p0 ) return ( int64_t ) 0;
+
+    int64_t ** presult = ( int64_t ** )( intptr_t ) ( p0 );
+    int64_t * current_array = ( *presult ) - 1;
+    int64_t current_size = current_array[0];
+    int64_t new_size = p1;
+
+    if ( current_size == new_size ) return new_size;
+
+    if ( current_size > new_size ) {
+        for ( int i = new_size + 1; i <= current_size; i++ ) {
+            string_discard( current_array[ i ] );
+        }
+    }
+
+    int64_t * new_array = realloc( current_array, ( new_size + 1 ) * sizeof( int64_t ) ) ;
+    if ( !new_array ) return ( int64_t ) current_size ;
+    
+    if ( current_size < new_size ) memset( new_array + current_size + 1, 0, ( new_size - current_size ) * sizeof( int64_t ) );
+
+    *new_array = new_size;
+    *presult = new_array + 1;
+
+    return ( int64_t ) new_size ;
+}
+@end
+
+@helper bgdn_modstring_string_delete_array
+static inline int64_t bgdn_modstring_string_delete_array( int64_t p0 ) {
+    if ( !p0 ) return ( int64_t ) 0;
+
+    int64_t ** presult = ( int64_t ** )( intptr_t ) ( p0 );
+    int64_t * current_array = ( *presult ) - 1;
+    int64_t current_size = current_array[0];
+
+    int i;
+    for ( i = 1; i <= current_size; i++ ) {
+        string_discard( current_array[ i ] );
+    }
+
+    free( current_array );
+
+    * presult = NULL;
+
+    return ( int64_t ) 1 ;
+}
+@end
+
+@helper bgdn_modstring_string_size_array
+static inline int64_t bgdn_modstring_string_size_array( int64_t p0 ) {
+    if ( !p0 ) return ( int64_t ) 0;
+    return ( ( bgdn_i64 * )( intptr_t ) ( p0 ) )[ -1 ];
+}
+@end
+
+@helper bgdn_modstring_string_isalpha
+static inline int64_t bgdn_modstring_string_isalpha( int64_t p0 ) {
+    return ISALPHA(p0) != 0;
+}
+@end
+
+@helper bgdn_modstring_string_isspace
+static inline int64_t bgdn_modstring_string_isspace( int64_t p0 ) {
+    return ISSPACE(p0) != 0;
+}
+@end
+
+@helper bgdn_modstring_string_isnum
+static inline int64_t bgdn_modstring_string_isnum( int64_t p0 ) {
+    return ISNUM(p0) != 0;
+}
+@end
+
+@helper bgdn_modstring_string_isxnum
+static inline int64_t bgdn_modstring_string_isxnum( int64_t p0 ) {
+    return ISXNUM(p0) != 0;
+}
+@end
+
+@helper bgdn_modstring_string_isalnum
+static inline int64_t bgdn_modstring_string_isalnum( int64_t p0 ) {
+    return ISALNUM(p0) != 0;
+}
+@end
+
+@helper bgdn_modstring_string_iswordchar
+static inline int64_t bgdn_modstring_string_iswordchar( int64_t p0 ) {
+    return ISWORDCHAR(p0) != 0;
+}
+@end
+
+@helper bgdn_modstring_string_iswordfirst
+static inline int64_t bgdn_modstring_string_iswordfirst( int64_t p0 ) {
+    return ISWORDFIRST(p0) != 0;
+}
+@end
+
+CD                         -                        : bgdn_str_take( bgc_dir_current() )
+CD                         S                        : dir_change( $s0 )
+CHDIR                      S                        : dir_change( $s0 )
+MKDIR                      S                        : dir_create( $s0 )
+RMDIR                      S                        : dir_delete( $s0 )
+GLOB                       S                        : bgdn_glob( $s0 )
+RM                         S                        : bgc_dir_deletefile( $s0 )
+DIROPEN                    S                        : ( int64_t ) ( intptr_t ) dir_open( $s0 )
+DIRCLOSE                   I                        : ( bgc_dir_close( ( bgc_dir * )( intptr_t ) $0 ), 1 )
+DIRREAD                    I                        : bgdn_dir_read( ( bgc_dir * )( intptr_t ) $0 )
+GET_BASE_PATH              -                        : bgdn_base_path()
+GET_PREF_PATH              SS                       : bgdn_str_take( bgc_path_pref( $s0, $s1 ) )
+SAVE                       SV++                     : bgdn_misc_file_save( $s0, $1, $2, $3 )
+LOAD                       SV++                     : bgdn_misc_file_load( $s0, $1, $2, $3 )
+FILE                       S                        : bgdn_file_read( $s0 )
+FOPEN                      SI                       : bgdn_fopen( $s0, $1 )
+FCLOSE                     I                        : ( file_close(( file * )( intptr_t )$0 ), 1 )
+FREAD                      IV++                     : bgdn_misc_file_fread( $0, $1, $2, $3 )
+FREAD                      PII                      : file_read(( file * )( intptr_t )$2, ( void * )( intptr_t )$0, $1 )
+FWRITE                     IV++                     : bgdn_misc_file_fwrite( $0, $1, $2, $3 )
+FWRITE                     PII                      : file_write(( file * )( intptr_t )$2, ( void * )( intptr_t )$0, $1 )
+FSEEK                      III                      : file_seek(( file * )( intptr_t )$0, $1, $2 )
+FREWIND                    I                        : ( file_rewind(( file * )( intptr_t )$0 ), 1 )
+FTELL                      I                        : file_pos(( file * )( intptr_t )$0 )
+FFLUSH                     I                        : file_flush(( file * )( intptr_t )$0 )
+FPUTS                      IS                       : bgdn_fputs( ( void * )( intptr_t ) $0, $s1 )
+FGETS                      I                        : bgdn_fgets( ( void * )( intptr_t ) $0 )
+FEOF                       I                        : file_eof(( file * )( intptr_t )$0 )
+FLENGTH                    I                        : file_size(( file * )( intptr_t )$0 )
+FEXISTS                    S                        : file_exists( $s0 )
+FREMOVE                    S                        : file_remove( $s0 )
+FMOVE                      SS                       : file_move( $s0, $s1 )
+MAX                        DD                       : bgdn_misc_math_max( $0, $1 )
+MIN                        DD                       : bgdn_misc_math_min( $0, $1 )
+SGN                        D                        : bgdn_misc_math_sgn( $0 )
+SGN                        I                        : bgc_sign_int($0)
+ROUND                      D                        : bgdn_misc_math_round( $0 )
+FLOOR                      D                        : bgdn_misc_math_floor( $0 )
+CEIL                       D                        : bgdn_misc_math_ceil( $0 )
+TRUNC                      D                        : bgdn_misc_math_trunc( $0 )
+FRAC                       D                        : bgdn_misc_math_frac( $0 )
+DECIMAL                    D                        : bgdn_misc_math_decimal( $0 )
+RAD                        I                        : bgdn_misc_math_rad( $0 )
+DEG                        D                        : bgdn_misc_math_deg( $0 )
+ABS                        D                        : bgdn_misc_math_abs( $0 )
+EXP                        D                        : bgdn_misc_math_exp( $0 )
+LOG                        D                        : bgdn_misc_math_log( $0 )
+LOG10                      D                        : bgdn_misc_math_log10( $0 )
+POW                        DD                       : bgdn_misc_math_pow( $0, $1 )
+SQRT                       D                        : bgdn_misc_math_sqrt( $0 )
+FMOD                       DD                       : bgdn_misc_math_fmod( $0, $1 )
+MMOD                       DD                       : bgdn_misc_math_modulus( $0, $1 )
+MODULUS                    DD                       : bgdn_misc_math_modulus( $0, $1 )
+COS                        I                        : bgdn_misc_math_cos( $0 )
+SIN                        I                        : bgdn_misc_math_sin( $0 )
+TAN                        I                        : bgdn_misc_math_tan( $0 )
+ACOS                       D                        : bgdn_misc_math_acos( $0 )
+ASIN                       D                        : bgdn_misc_math_asin( $0 )
+ATAN                       D                        : bgdn_misc_math_atan( $0 )
+ATAN2                      DD                       : bgdn_misc_math_atan2( $0, $1 )
+ISINF                      D                        : bgdn_misc_math_isinf( $0 )
+ISNAN                      D                        : bgdn_misc_math_isnan( $0 )
+FINITE                     D                        : bgdn_misc_math_finite( $0 )
+INTERSECT                  DDDDDDDDPP               : bgdn_misc_math_intersect( $0, $1, $2, $3, $4, $5, $6, $7, $8, $9 )
+INTERSECT_LINE_CIRCLE      DDDDDDDPPPP              : bgdn_misc_math_intersect_line_circle( $0, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10 )
+INTERSECT_CIRCLE           DDDDDDPPPP               : bgdn_misc_math_intersect_circle( $0, $1, $2, $3, $4, $5, $6, $7, $8, $9 )
+ORTHO                      DDDDDDPP                 : bgdn_misc_math_orthogonal_projection( $0, $1, $2, $3, $4, $5, $6, $7 )
+PROJECT                    DDDDDDPPPP               : bgdn_misc_math_parallel_through_point( $0, $1, $2, $3, $4, $5, $6, $7, $8, $9 )
+FGET_ANGLE                 DDDD                     : bgdn_misc_math_fget_angle( $0, $1, $2, $3 )
+FGET_DIST                  DDDD                     : bgdn_misc_math_fget_dist( $0, $1, $2, $3 )
+DISTANCE                   DDDD                     : bgdn_misc_math_fget_dist( $0, $1, $2, $3 )
+DIST                       DDDD                     : bgdn_misc_math_fget_dist( $0, $1, $2, $3 )
+NEAR_ANGLE                 III                      : bgc_near_angle($0, $1, $2)
+GET_DISTX                  ID                       : bgdn_misc_math_get_distx( $0, $1 )
+GET_DISTY                  ID                       : bgdn_misc_math_get_disty( $0, $1 )
+MAG                        DD                       : bgdn_misc_math_mag( $0, $1 )
+CLAMP                      DDD                      : bgdn_misc_math_clamp_double( $0, $1, $2 )
+CLAMP                      III                      : bgc_clamp_int($0, $1, $2)
+BETWEEN                    DDD                      : bgdn_misc_math_between_double( $0, $1, $2 )
+BETWEEN                    III                      : bgc_between_int($0, $1, $2)
+TOWARDS                    DDD                      : bgdn_misc_math_towards_double( $0, $1, $2 )
+TOWARDS                    III                      : bgc_towards_int($0, $1, $2)
+WRAP                       III                      : bgc_wrap_int($0, $1, $2)
+LERP                       DDD                      : bgdn_misc_math_lerp( $0, $1, $2 )
+INVLERP                    DDD                      : bgdn_misc_math_invert_lerp( $0, $1, $2 )
+RANGECHK                   DDD                      : bgdn_misc_math_check_range_double( $0, $1, $2 )
+RANGECHK                   III                      : bgc_range_check_int($0, $1, $2)
+REMAP                      DDDDD                    : bgdn_misc_math_remap_double( $0, $1, $2, $3, $4 )
+REMAP                      IIIII                    : bgc_remap_int($0, $1, $2, $3, $4)
+NORMALIZE                  DDD                      : bgdn_misc_math_normalize_double( $0, $1, $2 )
+NORMALIZE                  III                      : bgdn_misc_math_normalize( $0, $1, $2 )
+MEM_CALLOC                 II                       : bgdn_misc_mem_calloc( $0, $1 )
+MEM_ALLOC                  I                        : bgdn_misc_mem_alloc( $0 )
+MEM_FREE                   P                        : bgdn_misc_mem_free( $0 )
+MEM_REALLOC                PI                       : bgdn_misc_mem_realloc( $0, $1 )
+MEM_CMP                    PPI                      : ( memcmp(( void * )( intptr_t )$0, ( void * )( intptr_t )$1, $2 ) )
+MEM_SET                    PII                      : ( memset(( void * )( intptr_t )$0, $1, $2 ), 1 )
+MEM_SETW                   PII                      : ( bgc_mem_set16(( void * )( intptr_t )$0, ( uint16_t )$1, ( size_t )$2 ), 1 )
+MEM_SETD                   PII                      : ( bgc_mem_set32(( void * )( intptr_t )$0, ( uint32_t )$1, ( size_t )$2 ), 1 )
+MEM_SETI                   PII                      : ( bgc_mem_set64(( void * )( intptr_t )$0, ( uint64_t )$1, ( size_t )$2 ), 1 )
+MEM_COPY                   PPI                      : ( memcpy(( void * )( intptr_t )$0, ( void * )( intptr_t )$1, $2 ), 1 )
+MEM_MOVE                   PPI                      : ( memmove(( void * )( intptr_t )$0, ( void * )( intptr_t )$1, $2 ), 1 )
+MEM_AVAILABLE              -                        : bgc_memory_free()
+MEM_TOTAL                  -                        : bgc_memory_total()
+CALLOC                     II                       : bgdn_misc_mem_calloc( $0, $1 )
+ALLOC                      I                        : bgdn_misc_mem_alloc( $0 )
+FREE                       P                        : bgdn_misc_mem_free( $0 )
+REALLOC                    PI                       : bgdn_misc_mem_realloc( $0, $1 )
+MEMCMP                     PPI                      : ( memcmp(( void * )( intptr_t )$0, ( void * )( intptr_t )$1, $2 ) )
+MEMSET                     PII                      : ( memset(( void * )( intptr_t )$0, $1, $2 ), 1 )
+MEMSETW                    PII                      : ( bgc_mem_set16(( void * )( intptr_t )$0, ( uint16_t )$1, ( size_t )$2 ), 1 )
+MEMSETD                    PII                      : ( bgc_mem_set32(( void * )( intptr_t )$0, ( uint32_t )$1, ( size_t )$2 ), 1 )
+MEMSETI                    PII                      : ( bgc_mem_set64(( void * )( intptr_t )$0, ( uint64_t )$1, ( size_t )$2 ), 1 )
+MEMCOPY                    PPI                      : ( memcpy(( void * )( intptr_t )$0, ( void * )( intptr_t )$1, $2 ), 1 )
+MEMMOVE                    PPI                      : ( memmove(( void * )( intptr_t )$0, ( void * )( intptr_t )$1, $2 ), 1 )
+MEMORY_FREE                -                        : bgc_memory_free()
+MEMORY_TOTAL               -                        : bgc_memory_total()
+GET_ID                     I                        : bgdn_misc_proc_get_id( me, $0 )
+GET_TYPE                   I                        : bgdn_misc_proc_get_type( $0 )
+GET_STATUS                 I                        : bgdn_misc_proc_get_status( $0 )
+SIGNAL                     II                       : bgdn_misc_proc_signal( me, $0, $1 )
+SIGNAL_ACTION              II                       : bgdn_misc_proc_signal_action( me, $0, $1 )
+SIGNAL_ACTION              III                      : bgc_signal_action_target($0, $1, $2)
+LET_ME_ALONE               -                        : bgdn_misc_proc_let_me_alone( me )
+EXIT                       SI                       : bgdn_exit( $s0, $1 )
+EXIT                       S                        : ( printf( "%s\n", $s0 ), fflush( stdout ), bgc_quit( 0 ), 1 )
+EXIT                       -                        : ( bgc_quit( 0 ), 1 )
+ERROR_CODE                 -                        : bgc_rt_error_code()
+ERROR_MESSAGE              -                        : string_new( bgc_rt_error_message() )
+EXISTS                     I                        : $0 ? bgc_exists( $0 ) : 0
+PAUSE                      -                        : bgdn_misc_proc_pause0( me )
+RESUME                     -                        : ( bgc_resume_all(), 0 )
+RAND_SEED                  I                        : ( bgc_rand_seed( $0 ), 1 )
+RAND                       II                       : bgc_rand_range($0, $1)
+REGEX                      SS                       : bgdn_regex( $s0, $s1 )
+REGEX_REPLACE              SSS                      : bgdn_regex_replace( $s0, $s1, $s2 )
+SPLIT                      SSPI                     : bgdn_split( $s0, $s1, ( bgdn_i64 * )( intptr_t ) $2, $3 )
+JOIN                       SPI                      : bgdn_join( $s0, ( const bgdn_i64 * )( intptr_t ) $1, $2 )
+SAY                        S                        : bgdn_say($s0)
+SAY_FAST                   S                        : bgdn_say_fast($s0)
+ISORT                      PIIIBB                   : bgdn_misc_sort_quicksort( $0, $1, $2, $3, $4, $5 )
+KSORT                      V++V++                   : bgdn_misc_sort_ksort( $0, $1, $2, $3, $4, $5 )
+KSORT                      V++V++I                  : bgdn_misc_sort_ksort_n( $0, $1, $2, $3, $4, $5, $6 )
+SORT                       V++I                     : bgdn_misc_sort_sort_n( $0, $1, $2, $3 )
+SORT                       V++                      : bgdn_misc_sort_sort( $0, $1, $2 )
+STRLEN                     S                        : $s0 ? strlen( $s0 ) : 0
+LEN                        S                        : $s0 ? strlen( $s0 ) : 0
+UCASE                      S                        : bgdn_str_take( bgc_text_upper( $s0 ) )
+LCASE                      S                        : bgdn_str_take( bgc_text_lower( $s0 ) )
+STRCASECMP                 SS                       : string_casecmp( $0, $1 )
+SUBSTR                     SII                      : bgdn_str_take( bgc_text_substr( $s0, $1, $2 < 0 ? $2 - 1 : $2 ) )
+SUBSTR                     SI                       : bgdn_str_take( bgc_text_substr( $s0, $1, -1 ) )
+FIND                       SS                       : string_find( $0, $1, 0 )
+FIND                       SSI                      : string_find( $0, $1, $2 )
+RFIND                      SS                       : string_rfind( $0, $1, 0 )
+RFIND                      SSI                      : string_rfind( $0, $1, $2 )
+STRTOK                     SS                       : bgdn_tok( $s0, $s1 )
+LPAD                       SI                       : bgdn_str_take( bgc_text_pad( $s0, $1, 0 ) )
+RPAD                       SI                       : bgdn_str_take( bgc_text_pad( $s0, $1, 1 ) )
+ITOA                       I                        : bgdn_itoa( $0 )
+FTOA                       D                        : bgdn_ftoa( $0 )
+ATOI                       S                        : $s0 ? atoll( $s0 ) : 0
+ATOF                       S                        : atof( $s0 )
+ASC                        S                        : *( const unsigned char * ) $s0
+CHR                        I                        : bgdn_chr2str( $0 )
+TRIM                       S                        : bgdn_str_take( bgc_text_strip( $s0 ) )
+STRREV                     S                        : bgdn_strrev( $s0 )
+FORMAT                     I                        : bgdn_str_take( bgc_text_format( $0, 0, '.', ',' ) )
+FORMAT                     D                        : bgdn_str_take( bgc_text_format( $0, -1, '.', ',' ) )
+FORMAT                     DI                       : bgdn_str_take( bgc_text_format( $0, $1, '.', ',' ) )
+GETENV                     S                        : bgdn_str_dup( getenv( $s0 ) )
+EXEC                       ISIP                     : bgdn_exec( $0, $s1, $2, ( const bgdn_i64 * )( intptr_t ) $3 )
+GET_PREF_LANGUAGE          -                        : bgdn_str_take( bgc_system_preferred_language() )
+UPTIME                     -                        : bgc_ticks()
+GET_TIMER                  -                        : bgc_ticks()
+TIME                       -                        : ( int64_t ) time( NULL )
+FTIME                      SI                       : bgdn_ftime( $s0, $1 )
+STRING_NEW_ARRAY           -                        : bgdn_modstring_string_new_array_empty(  )
+STRING_NEW_ARRAY           I                        : bgdn_modstring_string_new_array( $0 )
+STRING_RESIZE_ARRAY        PI                       : bgdn_modstring_string_resize_array( $0, $1 )
+STRING_DEL_ARRAY           P                        : bgdn_modstring_string_delete_array( $0 )
+STRING_SIZE_ARRAY          P                        : bgdn_modstring_string_size_array( $0 )
+STRING_NEWA                -                        : bgdn_modstring_string_new_array_empty(  )
+STRING_NEWA                I                        : bgdn_modstring_string_new_array( $0 )
+STRING_RESIZEA             PI                       : bgdn_modstring_string_resize_array( $0, $1 )
+STRING_DELA                P                        : bgdn_modstring_string_delete_array( $0 )
+STRING_SIZEA               P                        : bgdn_modstring_string_size_array( $0 )
+ISALPHA                    B                        : bgdn_modstring_string_isalpha( $0 )
+ISSPACE                    B                        : bgdn_modstring_string_isspace( $0 )
+ISNUM                      B                        : bgdn_modstring_string_isnum( $0 )
+ISXNUM                     B                        : bgdn_modstring_string_isxnum( $0 )
+ISALNUM                    B                        : bgdn_modstring_string_isalnum( $0 )
+ISWORDCHAR                 B                        : bgdn_modstring_string_iswordchar( $0 )
+ISWORDFIRST                B                        : bgdn_modstring_string_iswordfirst( $0 )
+TOUPPER                    B                        : TOUPPER($0)
+TOLOWER                    B                        : TOLOWER($0)
+LIST_CREATE                -                        : ( int64_t )( intptr_t ) list_create( -1 )
+LIST_CREATE                I                        : ( int64_t )( intptr_t ) list_create( $0)
+LIST_FREE                  P                        : ( list_free( ( List * )( intptr_t ) $0, NULL ), 1 )
+LIST_EMPTY                 P                        : ( list_empty( ( List * )( intptr_t ) $0, NULL ), 1 )
+LIST_INSERTITEM            PP                       : ( list_insertItem( ( List * )( intptr_t ) $0, ( void * )( intptr_t ) $1 ), 1 )
+LIST_REMOVEITEM            PP                       : ( list_removeItem( ( List * )( intptr_t ) $0, ( void * )( intptr_t ) $1, NULL ), 1 )
+LIST_WALK                  PP                       : ( int64_t )( intptr_t ) list_walk( ( List * )( intptr_t ) $0, ( void ** )( intptr_t ) $1 )
+LIST_SIZE                  P                        : ( int64_t ) list_size( ( List * )( intptr_t ) $0 )
+
+@init
+    bgc_timers_bind( ( bgdn_i64 * )( bgdn_glo + $glo(timer) ) );
+    bgc_timers_reset();
+@end
+@fini
+    bgc_timers_bind( NULL );
+@end
+@hook 100 bgc_timers_advance()
+@onexec
+    *(int64_t *)( loc + $loc(__proccess_reserved.type_scan) ) = 0;
+    *(int64_t *)( loc + $loc(__proccess_reserved.id_scan) ) = 0;
+    *(int64_t *)( loc + $loc(__proccess_reserved.context) ) = 0;
+@end
+CRYPT_NEW                  IP                       : ( int64_t )( intptr_t ) bgc_crypt_create( $0, ( const void * )( intptr_t )$1 )
+CRYPT_DEL                  P                        : ( bgc_crypt_destroy( ( bgc_crypt * )( intptr_t )$0 ), 1 )
+CRYPT_ENCRYPT              PPPI                     : bgc_crypt_encrypt( ( bgc_crypt * )( intptr_t )$0, ( void * )( intptr_t )$1, ( void * )( intptr_t )$2, $3 )
+CRYPT_DECRYPT              PPPI                     : bgc_crypt_decrypt( ( bgc_crypt * )( intptr_t )$0, ( void * )( intptr_t )$1, ( void * )( intptr_t )$2, $3 )
+CRYPT_ENCRYPT              IPPPI                    : bgc_crypt_data( $0, ( void * )( intptr_t )$1, ( void * )( intptr_t )$2, ( void * )( intptr_t )$3, $4, 1 )
+CRYPT_DECRYPT              IPPPI                    : bgc_crypt_data( $0, ( void * )( intptr_t )$1, ( void * )( intptr_t )$2, ( void * )( intptr_t )$3, $4, 0 )
+# PAUSE/RESUME con parametro (comentados en el modulo): no se traducen.

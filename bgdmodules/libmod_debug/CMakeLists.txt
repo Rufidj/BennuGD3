@@ -12,12 +12,12 @@ endif()
 
 add_definitions(${EXTRA_CFLAGS})
 
-include_directories(${SDL2_INCLUDE_DIR} ${SDL2_INCLUDE_DIRS} ${CMAKE_SOURCE_DIR}/core/include ${CMAKE_SOURCE_DIR}/core/bgdrtm ${CMAKE_SOURCE_DIR}/modules/libbggfx ${CMAKE_SOURCE_DIR}/modules/libmod_debug ${CMAKE_SOURCE_DIR}/modules/libbginput ${SDL_GPU_INCLUDE_DIR} ${INCLUDE_DIRECTORIES})
+include_directories(${CMAKE_SOURCE_DIR}/bgdmodules/libmod_input ${CMAKE_SOURCE_DIR}/bgdmodules/libmod_gfx ${SDL2_INCLUDE_DIR} ${SDL2_INCLUDE_DIRS} ${CMAKE_SOURCE_DIR}/bgdapps/include ${CMAKE_SOURCE_DIR}/bgdapps/bgdrtm  ${CMAKE_SOURCE_DIR}/bgdmodules/libmod_debug ${SDL_GPU_INCLUDE_DIR} ${INCLUDE_DIRECTORIES})
 
 file(GLOB SOURCES_LIBMOD_DEBUG
-     "${CMAKE_SOURCE_DIR}/modules/libmod_debug/*.c"
+     "${CMAKE_SOURCE_DIR}/bgdmodules/libmod_debug/*.c"
      )
 
 add_library(mod_debug ${LIBRARY_BUILD_TYPE} ${SOURCES_LIBMOD_DEBUG})
 
-target_link_libraries(mod_debug ${SDL2_LIBRARY} ${SDL2_LIBRARIES} -L${CMAKE_SOURCE_DIR}/bin bgdrtm bggfx bginput)
+target_link_libraries(mod_debug bgdcore ${SDL2_LIBRARY} ${SDL2_LIBRARIES} -L${CMAKE_SOURCE_DIR}/bin bgdrtm)

@@ -26,77 +26,50 @@
  *
  */
 
-#if USE_CRYPT
-
-#include "b_crypt.h"
-
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
+#include <stdint.h>
+#include <bgdcore/crypt.h>
 
 #include "bgddl.h"
 
 #include "libmod_misc.h"
 
-/* --------------------------------------------------------------------------- */
+/* BGD3: DES y 3DES estan en libbgdcore (bgdcore/crypt.h); ya no hace falta OpenSSL */
 
 int64_t libmod_misc_crypt_new( INSTANCE * my, int64_t * params ) {
-    return ( ( int64_t ) crypt_create( params[0], ( char * ) params[1] ) );
+    return ( ( int64_t )( intptr_t ) bgc_crypt_create( params[0], ( const void * )( intptr_t ) params[1] ) );
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_misc_crypt_del( INSTANCE * my, int64_t * params ) {
-    crypt_destroy( ( crypt_handle * ) params[0] );
+    bgc_crypt_destroy( ( bgc_crypt * )( intptr_t ) params[0] );
     return 1;
 }
 
 /* --------------------------------------------------------------------------- */
 
-static int __crypt( crypt_handle * ch, char * in, char * out, int blocks, int enc ) {
-    if ( !ch || !in || !out || blocks <= 0 ) return -1;
-
-    while ( blocks-- ) {
-        if ( crypt_data( ch, in, out, 8, enc ) <= 0 ) return -1;
-        in += 8;
-        out += 8;
-    }
-
-    return 0;
-}
-
-/* --------------------------------------------------------------------------- */
+#define PTR( n ) (( void * )( intptr_t ) params[n])
 
 int64_t libmod_misc_crypt_encrypt( INSTANCE * my, int64_t * params ) {
-    return ( __crypt( ( crypt_handle * ) params[0], ( char * ) params[1], ( char * ) params[2], params[3], 1 ) );
+    return bgc_crypt_encrypt( PTR( 0 ), PTR( 1 ), PTR( 2 ), params[3] );
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_misc_crypt_decrypt( INSTANCE * my, int64_t * params ) {
-    return ( __crypt( ( crypt_handle * ) params[0], ( char * ) params[1], ( char * ) params[2], params[3], 0 ) );
+    return bgc_crypt_decrypt( PTR( 0 ), PTR( 1 ), PTR( 2 ), params[3] );
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_misc_crypt_encrypt2( INSTANCE * my, int64_t * params ) {
-    int64_t r;
-    crypt_handle * ch = crypt_create( params[0], ( char * ) params[1] );
-    r = __crypt( ch, ( char * ) params[2], ( char * ) params[3], params[4], 1 );
-    crypt_destroy( ch );
-    return r;
+    return bgc_crypt_data( params[0], PTR( 1 ), PTR( 2 ), PTR( 3 ), params[4], 1 );
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_misc_crypt_decrypt2( INSTANCE * my, int64_t * params ) {
-    int64_t r;
-    crypt_handle * ch = crypt_create( params[0], ( char * ) params[1] );
-    r = __crypt( ch, ( char * ) params[2], ( char * ) params[3], params[4], 0 );
-    crypt_destroy( ch );
-    return r;
+    return bgc_crypt_data( params[0], PTR( 1 ), PTR( 2 ), PTR( 3 ), params[4], 0 );
 }
 
 /* --------------------------------------------------------------------------- */
-
-#endif

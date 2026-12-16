@@ -35,57 +35,24 @@
 
 #ifndef __BGDC__
 
-#include <stdio.h>
+/* Los formatos DIV (MAP/FPG/FNT) los carga libbgdcore (bgdcore/src/gfx/file_div.c); aqui solo quedan los nombres de siempre. */
+#include <bgdcore/gfx/file_div.h>
 
-#include "libbggfx.h"
+#define MAP_MAGIC BGC_MAP_MAGIC
+#define M32_MAGIC BGC_M32_MAGIC
+#define M16_MAGIC BGC_M16_MAGIC
+#define M01_MAGIC BGC_M01_MAGIC
+#define PAL_MAGIC BGC_PAL_MAGIC
+#define FNT_MAGIC BGC_FNT_MAGIC
+#define FNX_MAGIC BGC_FNX_MAGIC
+#define FPG_MAGIC BGC_FPG_MAGIC
+#define F32_MAGIC BGC_F32_MAGIC
+#define F16_MAGIC BGC_F16_MAGIC
+#define F01_MAGIC BGC_F01_MAGIC
 
-#include "arrange.h"
-#include "files.h"
-
-/* --------------------------------------------------------------------------- */
-
- /* CABECERAS DE FICHEROS */
- #define MAP_MAGIC "map\x1A\x0D\x0A\x00"
- #define M32_MAGIC "m32\x1A\x0D\x0A\x00"
- #define M16_MAGIC "m16\x1A\x0D\x0A\x00"
- #define M01_MAGIC "m01\x1A\x0D\x0A\x00"
-
- #define PAL_MAGIC "pal\x1A\x0D\x0A\x00"
-
- #define FNT_MAGIC "fnt\x1A\x0D\x0A\x00"
- #define FNX_MAGIC "fnx\x1A\x0D\x0A\x00"
-
- #define FPG_MAGIC "fpg\x1A\x0D\x0A\x00"
- #define F32_MAGIC "f32\x1A\x0D\x0A\x00"
- #define F16_MAGIC "f16\x1A\x0D\x0A\x00"
- #define F01_MAGIC "f01\x1A\x0D\x0A\x00"
-
- #ifdef _MSC_VER
- #pragma pack(push, 1)
- #endif
-
- typedef struct {
-     uint8_t magic[7] ;
-     uint8_t version ;
-     uint16_t width ;
-     uint16_t height ;
-     uint32_t code ;
-     int8_t name[32] ;
- }
- #ifdef __GNUC__
- __attribute__ ((packed))
- #endif
-MAP_HEADER ;
-
-#ifdef _MSC_VER
-#pragma pack(pop)
-#endif
-
-/* --------------------------------------------------------------------------- */
-
-extern int64_t gr_load_fpg( const char * libname );
-extern int64_t gr_font_load( char * filename );
-extern int64_t gr_load_map( const char * mapname );
+#define gr_load_fpg  bgc_gfx_load_fpg
+#define gr_font_load bgc_gfx_font_load_file
+#define gr_load_map  bgc_gfx_load_map
 
 /* --------------------------------------------------------------------------- */
 

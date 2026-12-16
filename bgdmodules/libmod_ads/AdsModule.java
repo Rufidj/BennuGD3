@@ -2,6 +2,7 @@
 package org.libsdl.app;
 
 import android.app.Activity;
+import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.RelativeLayout;
@@ -23,7 +24,8 @@ public class AdsModule {
     private static final String TAG = "AdsModule";
 
     // Event tracking
-    private static int lastEvent = 0;
+    // en cola: con la app en pausa llegan varios seguidos (recompensa ganada y anuncio cerrado) y uno pisaba al otro
+    private static final java.util.concurrent.ConcurrentLinkedQueue<Integer> events = new java.util.concurrent.ConcurrentLinkedQueue<>();
     // Event constants (must match C defines)
     public static final int EVENT_NONE = 0;
     public static final int EVENT_INTERSTITIAL_CLOSED = 1;
@@ -41,49 +43,69 @@ public class AdsModule {
         activity = act;
         MobileAds.initialize(activity, initializationStatus -> {
         });
-        lastEvent = EVENT_NONE;
+        events.clear();
     }
 
     // Método para obtener el layout principal de SDL2
     private static ViewGroup getSDLViewGroup() {
-        return (ViewGroup) activity.getWindow().getDecorView().findViewById(android.R.id.content);
+        // la RelativeLayout de SDL: en android.R.id.content (FrameLayout) la posicion del banner se ignoraba
+        ViewGroup content = (ViewGroup) activity.getWindow().getDecorView().findViewById(android.R.id.content);
+        return content.getChildAt(0) instanceof RelativeLayout ? (ViewGroup) content.getChildAt(0) : content;
     }
 
     // --- Events ---
     public static int pollEvent() {
-        int e = lastEvent;
-        lastEvent = EVENT_NONE;
-        return e;
+        Integer e = events.poll();
+        return e == null ? EVENT_NONE : e;
     }
 
     // --- Consent (UMP) ---
+    // si el juego pide el consentimiento, no se cargan anuncios sin el; si no lo pide, como siempre
+    private static boolean allowed() {
+        if (consentInformation == null || consentInformation.canRequestAds()) return true;
+        Log.w(TAG, "anuncio no cargado: falta el consentimiento");
+        return false;
+    }
+
     public static void checkConsent() {
         activity.runOnUiThread(() -> {
-            ConsentRequestParameters params = new ConsentRequestParameters.Builder()
-                    .setTagForUnderAgeOfConsent(false)
-                    .build();
+            ConsentRequestParameters.Builder builder = new ConsentRequestParameters.Builder()
+                    .setTagForUnderAgeOfConsent(false);
 
             consentInformation = UserMessagingPlatform.getConsentInformation(activity);
 
-            // Uncomment to force testing (use your device hash)
-            // consentInformation.reset();
+            // Probar el formulario sin estar en Europa (solo APK de depuracion): olvida lo aceptado y simula la region.
+            //   adb shell am start -n <paquete>/.Activity_<juego> --es bgd3_consent <id del telefono que escribe UMP en logcat>
+            String testId = activity.getIntent().getStringExtra("bgd3_consent");
+            if (testId != null && (activity.getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+                consentInformation.reset();
+                builder.setConsentDebugSettings(new ConsentDebugSettings.Builder(activity)
+                        .setDebugGeography(ConsentDebugSettings.DebugGeography.DEBUG_GEOGRAPHY_EEA)
+                        .addTestDeviceHashedId(testId)
+                        .build());
+            }
+            ConsentRequestParameters params = builder.build();
 
             consentInformation.requestConsentInfoUpdate(
                     activity,
                     params,
                     (ConsentInformation.OnConsentInfoUpdateSuccessListener) () -> {
                         // The consent information state was updated.
+                        Log.i(TAG, "consentimiento: estado " + consentInformation.getConsentStatus()
+                                + " formulario " + consentInformation.isConsentFormAvailable()
+                                + " puede pedir anuncios " + consentInformation.canRequestAds());
                         // Now we check if a form is available.
                         if (consentInformation.isConsentFormAvailable()) {
-                            lastEvent = EVENT_CONSENT_READY;
+                            events.add(EVENT_CONSENT_READY);
                         } else {
                             // No form needed, effectively ready
-                            lastEvent = EVENT_CONSENT_READY;
+                            events.add(EVENT_CONSENT_READY);
                         }
                     },
                     (ConsentInformation.OnConsentInfoUpdateFailureListener) formError -> {
                         // Handle the error.
-                        lastEvent = EVENT_CONSENT_ERROR;
+                        Log.w(TAG, "consentimiento: " + formError.getMessage());
+                        events.add(EVENT_CONSENT_ERROR);
                     });
         });
     }
@@ -95,14 +117,15 @@ public class AdsModule {
                     (ConsentForm.OnConsentFormDismissedListener) loadAndShowError -> {
                         if (loadAndShowError != null) {
                             // Consent gathering failed.
-                            lastEvent = EVENT_CONSENT_FORM_ERROR;
+                            Log.w(TAG, "formulario: " + loadAndShowError.getMessage());
+                            events.add(EVENT_CONSENT_FORM_ERROR);
                         } else {
                             // Consent has been gathered.
                             if (consentInformation.canRequestAds()) {
                                 MobileAds.initialize(activity, initializationStatus -> {
                                 });
                             }
-                            lastEvent = EVENT_CONSENT_FORM_DISMISSED;
+                            events.add(EVENT_CONSENT_FORM_DISMISSED);
                         }
                     });
         });
@@ -132,12 +155,7 @@ public class AdsModule {
     public static void loadInterstitial(String adUnitId) {
         // ... (existing code)
         activity.runOnUiThread(() -> {
-            // Check calling canRequestAds() is recommended before loading
-            if (consentInformation != null && !consentInformation.canRequestAds()) {
-                // But we let it fail naturally or handled by MobileAds init check if we want
-                // strict enforcement
-                // For now, assume initialized
-            }
+            if (!allowed()) return;
 
             AdRequest adRequest = new AdRequest.Builder().build();
 
@@ -153,7 +171,7 @@ public class AdsModule {
                                     if (mInterstitialAd == interstitialAd) {
                                         mInterstitialAd = null;
                                     }
-                                    lastEvent = EVENT_INTERSTITIAL_CLOSED;
+                                    events.add(EVENT_INTERSTITIAL_CLOSED);
                                 }
 
                                 @Override
@@ -194,6 +212,7 @@ public class AdsModule {
 
     public static void loadRewarded(String adUnitId) {
         activity.runOnUiThread(() -> {
+            if (!allowed()) return;
             AdRequest adRequest = new AdRequest.Builder().build();
             RewardedAd.load(activity, adUnitId, adRequest,
                     new RewardedAdLoadCallback() {
@@ -207,7 +226,7 @@ public class AdsModule {
                         @Override
                         public void onAdLoaded(@NonNull RewardedAd rewardedAd) {
                             mRewardedAd = rewardedAd;
-                            lastEvent = EVENT_REWARDED_LOADED;
+                            events.add(EVENT_REWARDED_LOADED);
 
                             mRewardedAd.setFullScreenContentCallback(new FullScreenContentCallback() {
                                 @Override
@@ -219,7 +238,7 @@ public class AdsModule {
                                     if (mRewardedAd == rewardedAd) {
                                         mRewardedAd = null;
                                     }
-                                    lastEvent = EVENT_REWARDED_SHOW_FAILED;
+                                    events.add(EVENT_REWARDED_SHOW_FAILED);
                                 }
 
                                 @Override
@@ -227,7 +246,7 @@ public class AdsModule {
                                     if (mRewardedAd == rewardedAd) {
                                         mRewardedAd = null;
                                     }
-                                    lastEvent = EVENT_REWARDED_CLOSED;
+                                    events.add(EVENT_REWARDED_CLOSED);
                                 }
                             });
                         }
@@ -243,7 +262,7 @@ public class AdsModule {
                 adToShow.show(activity, new OnUserEarnedRewardListener() {
                     @Override
                     public void onUserEarnedReward(@NonNull RewardItem rewardItem) {
-                        lastEvent = EVENT_REWARDED_EARNED;
+                        events.add(EVENT_REWARDED_EARNED);
                     }
                 });
             });
@@ -258,6 +277,7 @@ public class AdsModule {
 
     public static void showBanner(String adUnitId, int position) {
         activity.runOnUiThread(() -> {
+            if (!allowed()) return;
             // Eliminar banner existente
             if (bannerAd != null) {
                 ViewGroup parent = (ViewGroup) bannerAd.getParent();

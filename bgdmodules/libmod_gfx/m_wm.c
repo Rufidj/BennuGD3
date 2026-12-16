@@ -29,13 +29,6 @@
 /* --------------------------------------------------------------------------- */
 
 
-#include <SDL.h>
-#include <SDL_syswm.h>
-
-#ifdef _WIN32
-#include <windows.h>
-#endif
-
 
 #include <stdlib.h>
 
@@ -44,7 +37,7 @@
 
 #include "xstrings.h"
 
-#include "libbggfx.h"
+#include "bgd_gfx_link.h"
 #include "libmod_gfx.h"
 
 #include "dlvaracc.h"
@@ -54,7 +47,7 @@
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_set_title( INSTANCE * my, int64_t * params ) {
-    gr_set_caption( ( char * )string_get( params[0] ) ) ;
+    bgc_gfx_set_caption( ( char * )string_get( params[0] ) ) ;
     string_discard( params[0] );
     return 1 ;
 }
@@ -62,130 +55,44 @@ int64_t libmod_gfx_set_title( INSTANCE * my, int64_t * params ) {
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_set_icon( INSTANCE * my, int64_t * params ) {
-    gr_set_icon( bitmap_get( params[0], params[1] ) );
+    bgc_gfx_set_icon( bgc_gfx_bitmap_get( params[0], params[1] ) );
     return 1 ;
 }
 
 /* --------------------------------------------------------------------------- */
+/* Ventana: libbgdcore (gfx/window.h) */
 
-int64_t libmod_gfx_hide_window( INSTANCE * my, int64_t * params ) {
-    SDL_HideWindow( gWindow );
-    return 1;
-}
+#define PI64( n )   ( ( int64_t * ) ( intptr_t ) params[ n ] )
 
-/* --------------------------------------------------------------------------- */
-
-int64_t libmod_gfx_show_window( INSTANCE * my, int64_t * params ) {
-    SDL_ShowWindow( gWindow );
-    return 1;
-}
-
-/* --------------------------------------------------------------------------- */
-
-int64_t libmod_gfx_minimize( INSTANCE * my, int64_t * params ) {
-    SDL_MinimizeWindow( gWindow );
-    return 1;
-}
-
-/* ---------------------------------------------------------------------- */
-
-int64_t libmod_gfx_maximize( INSTANCE * my, int64_t * params ) {
-    SDL_MaximizeWindow( gWindow );
-    return 1;
-}
-
-/* --------------------------------------------------------------------------- */
-
-int64_t libmod_gfx_raise_window( INSTANCE * my, int64_t * params ) {
-    SDL_RaiseWindow( gWindow );
-    return 1;
-}
-
-/* --------------------------------------------------------------------------- */
-
-int64_t libmod_gfx_restore_window( INSTANCE * my, int64_t * params ) {
-    SDL_RestoreWindow( gWindow );
-    return 1;
-}
-
-/* --------------------------------------------------------------------------- */
+int64_t libmod_gfx_hide_window( INSTANCE * my, int64_t * params )    { bgc_gfx_window_hide();     return 1; }
+int64_t libmod_gfx_show_window( INSTANCE * my, int64_t * params )    { bgc_gfx_window_show();     return 1; }
+int64_t libmod_gfx_minimize( INSTANCE * my, int64_t * params )       { bgc_gfx_window_minimize(); return 1; }
+int64_t libmod_gfx_maximize( INSTANCE * my, int64_t * params )       { bgc_gfx_window_maximize(); return 1; }
+int64_t libmod_gfx_raise_window( INSTANCE * my, int64_t * params )   { bgc_gfx_window_raise();    return 1; }
+int64_t libmod_gfx_restore_window( INSTANCE * my, int64_t * params ) { bgc_gfx_window_restore();  return 1; }
 
 int64_t libmod_gfx_move_window( INSTANCE * my, int64_t * params ) {
-    if ( fullscreen ) return 0;
-
-    SDL_SetWindowPosition( gWindow,
-                           params[0],   // horizontal position
-                           params[1]    // vertical position
-                         );
-    return 1 ;
+    return bgc_gfx_window_move( params[0], params[1] );
 }
-
-/* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_get_window_pos( INSTANCE * my, int64_t * params ) {
-    if ( fullscreen ) return -1;
-
-    int x, y;
-
-    SDL_GetWindowPosition( gWindow, &x, &y );
-
-    if ( params[0] ) *(( int64_t * )( intptr_t )( params[0] ) ) = x;
-    if ( params[1] ) *(( int64_t * )( intptr_t )( params[1] ) ) = y;
-
-    return 1 ;
+    return bgc_gfx_window_get_pos( PI64( 0 ), PI64( 1 ) );
 }
-
-/* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_get_window_size( INSTANCE * my, int64_t * params ) {
-    int w, h;
-
-    SDL_GetWindowSize( gWindow, &w, &h );
-    if ( params[0] ) *(( int64_t * )( intptr_t )( params[0] ) ) = w;
-    if ( params[1] ) *(( int64_t * )( intptr_t )( params[1] ) ) = h;
-
-    SDL_GetWindowMaximumSize( gWindow, &w, &h );
-    if ( params[2] ) *(( int64_t * )( intptr_t )( params[2] ) ) = w;
-    if ( params[3] ) *(( int64_t * )( intptr_t )( params[3] ) ) = h;
-
-    SDL_GetWindowMinimumSize( gWindow, &w, &h );
-    if ( params[4] ) *(( int64_t * )( intptr_t )( params[4] ) ) = w;
-    if ( params[5] ) *(( int64_t * )( intptr_t )( params[5] ) ) = h;
-
-    return 1 ;
+    bgc_gfx_window_get_size( PI64( 0 ), PI64( 1 ), PI64( 2 ), PI64( 3 ), PI64( 4 ), PI64( 5 ) );
+    return 1;
 }
-
-/* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_get_desktop_size( INSTANCE * my, int64_t * params ) {
-    SDL_DisplayMode mode;
-
-    if ( SDL_GetDesktopDisplayMode( 0, &mode ) < 0 ) return -1;
-
-    if ( params[0] ) *(( int64_t * )( intptr_t )( params[0] ) ) = mode.w;
-    if ( params[1] ) *(( int64_t * )( intptr_t )( params[1] ) ) = mode.h;
-
-    return 1 ;
+    return bgc_gfx_desktop_get_size( PI64( 0 ), PI64( 1 ) );
 }
 
-/* --------------------------------------------------------------------------- */
-
-int64_t libmod_gfx_get_display_orientation( INSTANCE *my, int64_t *params ) {
-    if ( !gWindow ) return SDL_ORIENTATION_UNKNOWN;
-
-    int display_index = SDL_GetWindowDisplayIndex( gWindow );
-    if ( display_index < 0 ) return SDL_ORIENTATION_UNKNOWN;
-
-    return ( int64_t ) SDL_GetDisplayOrientation( display_index );
+int64_t libmod_gfx_get_display_orientation( INSTANCE * my, int64_t * params ) {
+    return bgc_gfx_display_get_orientation();
 }
-
-/* --------------------------------------------------------------------------- */
-
-/* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_set_dpi_aware( INSTANCE * my, int64_t * params ) {
-#ifdef _WIN32
-    SetProcessDPIAware();
-#endif
+    bgc_gfx_window_set_dpi_aware();
     return 1;
 }

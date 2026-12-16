@@ -20,7 +20,7 @@
 #include "xstrings.h"
 #include "bgload.h"
 
-#include "libbgsound.h"
+#include <bgdcore/audio.h>
 #include "libmod_sound.h"
 
 /* --------------------------------------------------------------------------- */
@@ -70,7 +70,7 @@ static int64_t libmod_sound_init( INSTANCE * my, int64_t * params ) {
     int freq = GLOQWORD( libmod_sound, SOUND_FREQ );
     int mode = GLOQWORD( libmod_sound, SOUND_MODE );
     int channels = GLOQWORD( libmod_sound, SOUND_CHANNELS );
-    return ( int64_t ) bg_sound_init( freq, mode, channels );
+    return ( int64_t ) bgc_audio_init( freq, mode, channels );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -90,7 +90,7 @@ static int64_t libmod_sound_init( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_quit( INSTANCE * my, int64_t * params ) {
-    bg_sound_quit();
+    bgc_audio_quit();
     return 0;
 }
 
@@ -113,11 +113,11 @@ static int64_t libmod_sound_load_music( INSTANCE * my, int64_t * params ) {
     int64_t var;
     const char * filename ;
 
-    if ( !bg_sound_is_initialized() && libmod_sound_init( NULL, NULL ) == -1 ) return 0;
+    if ( !bgc_audio_is_initialized() && libmod_sound_init( NULL, NULL ) == -1 ) return 0;
 
     if ( !( filename = string_get( params[0] ) ) ) return ( 0 ) ;
 
-    var = bg_sound_load_music( filename );
+    var = bgc_audio_load_music( filename );
     string_discard( params[0] );
 
     return ( var );
@@ -139,7 +139,7 @@ static int64_t libmod_sound_load_music( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_bgload_music( INSTANCE * my, int64_t * params ) {
-    bgload( ( int64_t ( * )( void * ) )bg_sound_load_music, params );
+    bgload( ( int64_t ( * )( void * ) )bgc_audio_load_music, params );
     return 0;
 }
 
@@ -161,7 +161,7 @@ static int64_t libmod_sound_bgload_music( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_play_music( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_play_music( params[0], ( int )params[1] );
+    return ( int64_t ) bgc_audio_play_music( params[0], ( int )params[1] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -181,7 +181,7 @@ static int64_t libmod_sound_play_music( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_play_music_looped( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_play_music( params[0], -1 );
+    return ( int64_t ) bgc_audio_play_music( params[0], -1 );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -201,7 +201,7 @@ static int64_t libmod_sound_play_music_looped( INSTANCE * my, int64_t * params )
  */
 
 static int64_t libmod_sound_unload_music( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_unload_music( params[0] );
+    return ( int64_t ) bgc_audio_unload_music( params[0] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -223,7 +223,7 @@ static int64_t libmod_sound_unload_music( INSTANCE * my, int64_t * params ) {
 static int64_t libmod_sound_unload_music_and_free( INSTANCE * my, int64_t * params ) {
     int64_t *s = ( int64_t * )( intptr_t )( params[0] ), r;
     if ( !s || *s == -1LL ) return -1;
-    r = ( int64_t ) bg_sound_unload_music( *s );
+    r = ( int64_t ) bgc_audio_unload_music( *s );
     *s = 0LL;
     return( r );
 }
@@ -246,7 +246,7 @@ static int64_t libmod_sound_unload_music_and_free( INSTANCE * my, int64_t * para
  */
 
 static int64_t libmod_sound_stop_music( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_stop_music();
+    return ( int64_t ) bgc_audio_stop_music();
 }
 
 /* --------------------------------------------------------------------------- */
@@ -267,7 +267,7 @@ static int64_t libmod_sound_stop_music( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_pause_music( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_pause_music();
+    return ( int64_t ) bgc_audio_pause_music();
 }
 
 /* --------------------------------------------------------------------------- */
@@ -288,7 +288,7 @@ static int64_t libmod_sound_pause_music( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_is_paused_music( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_is_paused_music();
+    return ( int64_t ) bgc_audio_is_paused_music();
 }
 
 /* --------------------------------------------------------------------------- */
@@ -309,7 +309,7 @@ static int64_t libmod_sound_is_paused_music( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_resume_music( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_resume_music();
+    return ( int64_t ) bgc_audio_resume_music();
 }
 
 /* --------------------------------------------------------------------------- */
@@ -330,7 +330,7 @@ static int64_t libmod_sound_resume_music( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_is_playing_music( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_is_playing_music();
+    return ( int64_t ) bgc_audio_is_playing_music();
 }
 
 /* --------------------------------------------------------------------------- */
@@ -352,8 +352,8 @@ static int64_t libmod_sound_is_playing_music( INSTANCE * my, int64_t * params ) 
  */
 
 static int64_t libmod_sound_fade_music_in( INSTANCE * my, int64_t * params ) {
-    if ( !bg_sound_is_initialized() && libmod_sound_init( NULL, NULL ) == -1 ) return -1;
-    return ( int64_t ) bg_sound_fade_music_in( params[0], ( int )params[1], ( int )params[2] );
+    if ( !bgc_audio_is_initialized() && libmod_sound_init( NULL, NULL ) == -1 ) return -1;
+    return ( int64_t ) bgc_audio_fade_music_in( params[0], ( int )params[1], ( int )params[2] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -376,7 +376,7 @@ static int64_t libmod_sound_fade_music_in( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_fade_music_in_pos( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_fade_music_in_pos( params[0], ( int )params[1], ( int )params[2], *( double * ) &params[3] );
+    return ( int64_t ) bgc_audio_fade_music_in_pos( params[0], ( int )params[1], ( int )params[2], *( double * ) &params[3] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -397,7 +397,7 @@ static int64_t libmod_sound_fade_music_in_pos( INSTANCE * my, int64_t * params )
  */
 
 static int64_t libmod_sound_fade_music_off( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_fade_music_off( ( int )params[0] );
+    return ( int64_t ) bgc_audio_fade_music_off( ( int )params[0] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -415,7 +415,7 @@ static int64_t libmod_sound_fade_music_off( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_is_fading_music( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_is_fading_music();
+    return ( int64_t ) bgc_audio_is_fading_music();
 }
 
 /* --------------------------------------------------------------------------- */
@@ -438,8 +438,8 @@ static int64_t libmod_sound_is_fading_music( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_set_music_volume( INSTANCE * my, int64_t * params ) {
-    if ( !bg_sound_is_initialized() && libmod_sound_init( NULL, NULL ) == -1 ) return -1;
-    return ( int64_t ) bg_sound_set_music_volume( ( int )params[0] );
+    if ( !bgc_audio_is_initialized() && libmod_sound_init( NULL, NULL ) == -1 ) return -1;
+    return ( int64_t ) bgc_audio_set_music_volume( ( int )params[0] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -459,7 +459,7 @@ static int64_t libmod_sound_set_music_volume( INSTANCE * my, int64_t * params ) 
  */
 
 static int64_t libmod_sound_get_music_volume( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_get_music_volume( params[0] );
+    return ( int64_t ) bgc_audio_get_music_volume( params[0] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -477,7 +477,7 @@ static int64_t libmod_sound_get_music_volume( INSTANCE * my, int64_t * params ) 
  */
 
 static int64_t libmod_sound_music_rewind( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_music_rewind();
+    return ( int64_t ) bgc_audio_music_rewind();
 }
 
 /* --------------------------------------------------------------------------- */
@@ -503,7 +503,7 @@ static int64_t libmod_sound_music_rewind( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_set_music_playback_position( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_set_music_playback_position( *( double * ) &params[0] );
+    return ( int64_t ) bgc_audio_set_music_playback_position( *( double * ) &params[0] );
 }
 
 
@@ -530,7 +530,7 @@ static int64_t libmod_sound_set_music_playback_position( INSTANCE * my, int64_t 
  */
 
 static int64_t libmod_sound_get_music_playback_position( INSTANCE * my, int64_t * params ) {
-    double res = bg_sound_get_music_playback_position( params[0] );
+    double res = bgc_audio_get_music_playback_position( params[0] );
     return *( ( int64_t * )&res );
 }
 
@@ -555,7 +555,7 @@ static int64_t libmod_sound_get_music_playback_position( INSTANCE * my, int64_t 
  */
 
 static int64_t libmod_sound_get_music_duration( INSTANCE * my, int64_t * params ) {
-    double res = bg_sound_get_music_duration( params[0] );
+    double res = bgc_audio_get_music_duration( params[0] );
     return *( ( int64_t * )&res );
 }
 
@@ -579,7 +579,7 @@ static int64_t libmod_sound_get_music_duration( INSTANCE * my, int64_t * params 
  */
 
 static int64_t libmod_sound_get_music_duration_current( INSTANCE * my, int64_t * params ) {
-    double res = bg_sound_get_music_duration( 0 );
+    double res = bgc_audio_get_music_duration( 0 );
     return *( ( int64_t * )&res );
 }
 
@@ -601,7 +601,7 @@ static int64_t libmod_sound_get_music_duration_current( INSTANCE * my, int64_t *
  */
 
 static int64_t libmod_sound_get_music_loop_start_time( INSTANCE * my, int64_t * params ) {
-    double res = bg_sound_get_music_loop_start_time( params[0] );
+    double res = bgc_audio_get_music_loop_start_time( params[0] );
     return *( ( int64_t * )&res );
 }
 
@@ -623,7 +623,7 @@ static int64_t libmod_sound_get_music_loop_start_time( INSTANCE * my, int64_t * 
  */
 
 static int64_t libmod_sound_get_music_loop_start_time_current( INSTANCE * my, int64_t * params ) {
-    double res = bg_sound_get_music_loop_start_time( 0 );
+    double res = bgc_audio_get_music_loop_start_time( 0 );
     return *( ( int64_t * )&res );
 }
 
@@ -645,7 +645,7 @@ static int64_t libmod_sound_get_music_loop_start_time_current( INSTANCE * my, in
  */
 
 static int64_t libmod_sound_get_music_loop_end_time( INSTANCE * my, int64_t * params ) {
-    double res = bg_sound_get_music_loop_end_time( params[0] );
+    double res = bgc_audio_get_music_loop_end_time( params[0] );
     return *( ( int64_t * )&res );
 }
 
@@ -667,7 +667,7 @@ static int64_t libmod_sound_get_music_loop_end_time( INSTANCE * my, int64_t * pa
  */
 
 static int64_t libmod_sound_get_music_loop_end_time_current( INSTANCE * my, int64_t * params ) {
-    double res = bg_sound_get_music_loop_end_time( 0 );
+    double res = bgc_audio_get_music_loop_end_time( 0 );
     return *( ( int64_t * )&res );
 }
 
@@ -689,7 +689,7 @@ static int64_t libmod_sound_get_music_loop_end_time_current( INSTANCE * my, int6
  */
 
 static int64_t libmod_sound_get_music_loop_length_time( INSTANCE * my, int64_t * params ) {
-    double res = bg_sound_get_music_loop_length_time( params[0] );
+    double res = bgc_audio_get_music_loop_length_time( params[0] );
     return *( ( int64_t * )&res );
 }
 
@@ -711,7 +711,7 @@ static int64_t libmod_sound_get_music_loop_length_time( INSTANCE * my, int64_t *
  */
 
 static int64_t libmod_sound_get_music_loop_length_time_current( INSTANCE * my, int64_t * params ) {
-    double res = bg_sound_get_music_loop_length_time( 0 );
+    double res = bgc_audio_get_music_loop_length_time( 0 );
     return *( ( int64_t * )&res );
 }
 
@@ -734,10 +734,10 @@ static int64_t libmod_sound_load_sound( INSTANCE * my, int64_t * params ) {
     int64_t var;
     const char * filename ;
 
-    if ( !bg_sound_is_initialized() && libmod_sound_init( NULL, NULL ) == -1 ) return 0;
+    if ( !bgc_audio_is_initialized() && libmod_sound_init( NULL, NULL ) == -1 ) return 0;
 
     if ( !( filename = string_get( params[0] ) ) ) return ( 0 ) ;
-    var = bg_sound_load_sound( filename );
+    var = bgc_audio_load_sound( filename );
     string_discard( params[0] );
     return ( var );
 }
@@ -758,7 +758,7 @@ static int64_t libmod_sound_load_sound( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_bgload_sound( INSTANCE * my, int64_t * params ) {
-    bgload( ( int64_t ( * )( void * ) )bg_sound_load_sound, params );
+    bgload( ( int64_t ( * )( void * ) )bgc_audio_load_sound, params );
     return 0;
 }
 
@@ -779,7 +779,7 @@ static int64_t libmod_sound_bgload_sound( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_unload_sound( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_unload_sound( params[0] );
+    return ( int64_t ) bgc_audio_unload_sound( params[0] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -801,7 +801,7 @@ static int64_t libmod_sound_unload_sound( INSTANCE * my, int64_t * params ) {
 static int64_t libmod_sound_unload_sound_and_free( INSTANCE * my, int64_t * params ) {
     int64_t *s = ( int64_t * )( intptr_t )( params[0] ), r;
     if ( !s || *s == -1LL ) return -1;
-    r = ( int64_t ) bg_sound_unload_sound( *s );
+    r = ( int64_t ) bgc_audio_unload_sound( *s );
     *s = 0LL;
     return( r );
 }
@@ -823,7 +823,7 @@ static int64_t libmod_sound_unload_sound_and_free( INSTANCE * my, int64_t * para
  */
 
 static int64_t libmod_sound_play_sound( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_play_sound( params[0], ( int )params[1], -1 );
+    return ( int64_t ) bgc_audio_play_sound( params[0], ( int )params[1], -1 );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -842,7 +842,7 @@ static int64_t libmod_sound_play_sound( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_play_sound_once( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_play_sound( params[0], 0, -1 );
+    return ( int64_t ) bgc_audio_play_sound( params[0], 0, -1 );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -863,7 +863,7 @@ static int64_t libmod_sound_play_sound_once( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_play_sound_channel( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_play_sound( params[0], ( int )params[1], ( int )params[2] );
+    return ( int64_t ) bgc_audio_play_sound( params[0], ( int )params[1], ( int )params[2] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -885,7 +885,7 @@ static int64_t libmod_sound_play_sound_channel( INSTANCE * my, int64_t * params 
  */
 
 static int64_t libmod_sound_play_sound_timed( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_play_sound_timed( params[0], ( int )params[1], ( int )params[2], ( int )params[3] );
+    return ( int64_t ) bgc_audio_play_sound_timed( params[0], ( int )params[1], ( int )params[2], ( int )params[3] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -904,7 +904,7 @@ static int64_t libmod_sound_play_sound_timed( INSTANCE * my, int64_t * params ) 
  */
 
 static int64_t libmod_sound_stop_sound( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_stop_sound( ( int )params[0] );
+    return ( int64_t ) bgc_audio_stop_sound( ( int )params[0] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -923,7 +923,7 @@ static int64_t libmod_sound_stop_sound( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_pause_sound( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_pause_sound( ( int )params[0] );
+    return ( int64_t ) bgc_audio_pause_sound( ( int )params[0] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -942,7 +942,7 @@ static int64_t libmod_sound_pause_sound( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_resume_sound( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_resume_sound( ( int )params[0] );
+    return ( int64_t ) bgc_audio_resume_sound( ( int )params[0] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -961,7 +961,7 @@ static int64_t libmod_sound_resume_sound( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_is_playing_sound( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_is_playing_sound( ( int )params[0] );
+    return ( int64_t ) bgc_audio_is_playing_sound( ( int )params[0] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -980,7 +980,7 @@ static int64_t libmod_sound_is_playing_sound( INSTANCE * my, int64_t * params ) 
  */
 
 static int64_t libmod_sound_is_paused_sound( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_is_paused_sound( ( int )params[0] );
+    return ( int64_t ) bgc_audio_is_paused_sound( ( int )params[0] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -999,7 +999,7 @@ static int64_t libmod_sound_is_paused_sound( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_is_fading_channel( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_is_fading_channel( ( int )params[0] );
+    return ( int64_t ) bgc_audio_is_fading_channel( ( int )params[0] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -1021,7 +1021,7 @@ static int64_t libmod_sound_is_fading_channel( INSTANCE * my, int64_t * params )
  */
 
 static int64_t libmod_sound_fade_sound_in( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_fade_sound_in( params[0], ( int )params[1], ( int )params[2], ( int )params[3] );
+    return ( int64_t ) bgc_audio_fade_sound_in( params[0], ( int )params[1], ( int )params[2], ( int )params[3] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -1044,7 +1044,7 @@ static int64_t libmod_sound_fade_sound_in( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_fade_sound_in_timed( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_fade_sound_in_timed( params[0], ( int )params[1], ( int )params[2], ( int )params[3], ( int )params[4] );
+    return ( int64_t ) bgc_audio_fade_sound_in_timed( params[0], ( int )params[1], ( int )params[2], ( int )params[3], ( int )params[4] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -1064,7 +1064,7 @@ static int64_t libmod_sound_fade_sound_in_timed( INSTANCE * my, int64_t * params
  */
 
 static int64_t libmod_sound_fade_channel_off( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_fade_channel_off( ( int )params[0], ( int )params[1] );
+    return ( int64_t ) bgc_audio_fade_channel_off( ( int )params[0], ( int )params[1] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -1084,7 +1084,7 @@ static int64_t libmod_sound_fade_channel_off( INSTANCE * my, int64_t * params ) 
  */
 
 static int64_t libmod_sound_set_sound_volume( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_set_sound_volume( params[0], ( int )params[1] );
+    return ( int64_t ) bgc_audio_set_sound_volume( params[0], ( int )params[1] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -1103,7 +1103,7 @@ static int64_t libmod_sound_set_sound_volume( INSTANCE * my, int64_t * params ) 
  */
 
 static int64_t libmod_sound_set_sound_volume_all( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_set_channel_volume( -1, ( int )params[0] );
+    return ( int64_t ) bgc_audio_set_channel_volume( -1, ( int )params[0] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -1123,7 +1123,7 @@ static int64_t libmod_sound_set_sound_volume_all( INSTANCE * my, int64_t * param
  */
 
 static int64_t libmod_sound_set_channel_volume( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_set_channel_volume( ( int )params[0], ( int )params[1] );
+    return ( int64_t ) bgc_audio_set_channel_volume( ( int )params[0], ( int )params[1] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -1142,7 +1142,7 @@ static int64_t libmod_sound_set_channel_volume( INSTANCE * my, int64_t * params 
  */
 
 static int64_t libmod_sound_set_channel_volume_all( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_set_channel_volume( -1, ( int )params[0] );
+    return ( int64_t ) bgc_audio_set_channel_volume( -1, ( int )params[0] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -1161,7 +1161,7 @@ static int64_t libmod_sound_set_channel_volume_all( INSTANCE * my, int64_t * par
  */
 
 static int64_t libmod_sound_set_master_volume( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_set_master_volume( ( int )params[0] );
+    return ( int64_t ) bgc_audio_set_master_volume( ( int )params[0] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -1180,7 +1180,7 @@ static int64_t libmod_sound_set_master_volume( INSTANCE * my, int64_t * params )
  */
 
 static int64_t libmod_sound_reserve_channels( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_reserve_channels( ( int )params[0] );
+    return ( int64_t ) bgc_audio_reserve_channels( ( int )params[0] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -1201,7 +1201,7 @@ static int64_t libmod_sound_reserve_channels( INSTANCE * my, int64_t * params ) 
  */
 
 static int64_t libmod_sound_set_panning( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_set_panning( ( int )params[0], ( int )params[1], ( int )params[2] );
+    return ( int64_t ) bgc_audio_set_panning( ( int )params[0], ( int )params[1], ( int )params[2] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -1222,7 +1222,7 @@ static int64_t libmod_sound_set_panning( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_set_position( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_set_position( ( int )params[0], ( int )params[1], ( int )params[2] );
+    return ( int64_t ) bgc_audio_set_position( ( int )params[0], ( int )params[1], ( int )params[2] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -1242,7 +1242,7 @@ static int64_t libmod_sound_set_position( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_set_distance( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_set_distance( ( int)params[0], ( int )params[1] );
+    return ( int64_t ) bgc_audio_set_distance( ( int)params[0], ( int )params[1] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -1262,7 +1262,7 @@ static int64_t libmod_sound_set_distance( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_reverse_stereo( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_reverse_stereo( ( int )params[0], ( int )params[1] );
+    return ( int64_t ) bgc_audio_reverse_stereo( ( int )params[0], ( int )params[1] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -1282,7 +1282,7 @@ static int64_t libmod_sound_reverse_stereo( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_expire_channel( INSTANCE * my, int64_t * params ) {
-    return bg_sound_expire_channel( params[0], params[1] );
+    return bgc_audio_expire_channel( params[0], params[1] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -1301,7 +1301,7 @@ static int64_t libmod_sound_expire_channel( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_expire_channel_all( INSTANCE * my, int64_t * params ) {
-    return bg_sound_expire_channel( -1, params[0] );
+    return bgc_audio_expire_channel( -1, params[0] );
 }
 
 /* Decoders */
@@ -1324,8 +1324,8 @@ static int64_t libmod_sound_expire_channel_all( INSTANCE * my, int64_t * params 
  */
 
 static int64_t libmod_sound_get_num_music_decoders( INSTANCE * my, int64_t * params ) {
-    if ( !bg_sound_is_initialized() && libmod_sound_init( NULL, NULL ) == -1 ) return -1;
-    return ( int64_t ) bg_sound_get_num_music_decoders();
+    if ( !bgc_audio_is_initialized() && libmod_sound_init( NULL, NULL ) == -1 ) return -1;
+    return ( int64_t ) bgc_audio_get_num_music_decoders();
 }
 
 /* --------------------------------------------------------------------------- */
@@ -1346,9 +1346,9 @@ static int64_t libmod_sound_get_num_music_decoders( INSTANCE * my, int64_t * par
  */
 
 static int64_t libmod_sound_get_music_decoder( INSTANCE * my, int64_t * params ) {
-    if ( !bg_sound_is_initialized() && libmod_sound_init( NULL, NULL ) == -1 ) return 0;
-    const char * name = bg_sound_get_music_decoder( ( int )params[0] );
-    int64_t r = string_new( ( char * )name );
+    if ( !bgc_audio_is_initialized() && libmod_sound_init( NULL, NULL ) == -1 ) return 0;
+    const char * name = bgc_audio_get_music_decoder( ( int )params[0] );
+    int64_t r = string_new( name ? ( char * )name : "" );
     string_use( r );
     return r;
 }
@@ -1372,11 +1372,11 @@ static int64_t libmod_sound_get_music_decoder( INSTANCE * my, int64_t * params )
  */
 
 static int64_t libmod_sound_has_music_decoder( INSTANCE * my, int64_t * params ) {
-    if ( !bg_sound_is_initialized() && libmod_sound_init( NULL, NULL ) == -1 ) return 0;
+    if ( !bgc_audio_is_initialized() && libmod_sound_init( NULL, NULL ) == -1 ) return 0;
     const char * name = string_get( params[0] );
     int64_t r = 0;
     if ( name ) {
-        r = ( int64_t ) bg_sound_has_music_decoder( name );
+        r = ( int64_t ) bgc_audio_has_music_decoder( name );
         string_discard( params[0] );
     }
     return r;
@@ -1400,7 +1400,7 @@ static int64_t libmod_sound_has_music_decoder( INSTANCE * my, int64_t * params )
  */
 
 static int64_t libmod_sound_get_music_type( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_get_music_type( params[0] );
+    return ( int64_t ) bgc_audio_get_music_type( params[0] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -1421,7 +1421,7 @@ static int64_t libmod_sound_get_music_type( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_get_music_type_current( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) bg_sound_get_music_type( 0 );
+    return ( int64_t ) bgc_audio_get_music_type( 0 );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -1442,8 +1442,8 @@ static int64_t libmod_sound_get_music_type_current( INSTANCE * my, int64_t * par
  */
 
 static int64_t libmod_sound_get_music_title( INSTANCE * my, int64_t * params ) {
-    const char * name = bg_sound_get_music_title( params[0] );
-    int64_t r = string_new( ( char * )name );
+    const char * name = bgc_audio_get_music_title( params[0] );
+    int64_t r = string_new( name ? ( char * )name : "" );
     string_use( r );
     return r;
 }
@@ -1466,8 +1466,8 @@ static int64_t libmod_sound_get_music_title( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_get_music_title_current( INSTANCE * my, int64_t * params ) {
-    const char * name = bg_sound_get_music_title( 0 );
-    int64_t r = string_new( ( char * )name );
+    const char * name = bgc_audio_get_music_title( 0 );
+    int64_t r = string_new( name ? ( char * )name : "" );
     string_use( r );
     return r;
 }
@@ -1490,8 +1490,8 @@ static int64_t libmod_sound_get_music_title_current( INSTANCE * my, int64_t * pa
  */
 
 static int64_t libmod_sound_get_music_title_tag( INSTANCE * my, int64_t * params ) {
-    const char * name = bg_sound_get_music_title_tag( params[0] );
-    int64_t r = string_new( ( char * )name );
+    const char * name = bgc_audio_get_music_title_tag( params[0] );
+    int64_t r = string_new( name ? ( char * )name : "" );
     string_use( r );
     return r;
 }
@@ -1514,8 +1514,8 @@ static int64_t libmod_sound_get_music_title_tag( INSTANCE * my, int64_t * params
  */
 
 static int64_t libmod_sound_get_music_title_tag_current( INSTANCE * my, int64_t * params ) {
-    const char * name = bg_sound_get_music_title_tag( 0 );
-    int64_t r = string_new( ( char * )name );
+    const char * name = bgc_audio_get_music_title_tag( 0 );
+    int64_t r = string_new( name ? ( char * )name : "" );
     string_use( r );
     return r;
 }
@@ -1538,8 +1538,8 @@ static int64_t libmod_sound_get_music_title_tag_current( INSTANCE * my, int64_t 
  */
 
 static int64_t libmod_sound_get_music_artist_tag( INSTANCE * my, int64_t * params ) {
-    const char * name = bg_sound_get_music_artist_tag( params[0] );
-    int64_t r = string_new( ( char * )name );
+    const char * name = bgc_audio_get_music_artist_tag( params[0] );
+    int64_t r = string_new( name ? ( char * )name : "" );
     string_use( r );
     return r;
 }
@@ -1562,8 +1562,8 @@ static int64_t libmod_sound_get_music_artist_tag( INSTANCE * my, int64_t * param
  */
 
 static int64_t libmod_sound_get_music_artist_tag_current( INSTANCE * my, int64_t * params ) {
-    const char * name = bg_sound_get_music_artist_tag( 0 );
-    int64_t r = string_new( ( char * )name );
+    const char * name = bgc_audio_get_music_artist_tag( 0 );
+    int64_t r = string_new( name ? ( char * )name : "" );
     string_use( r );
     return r;
 }
@@ -1586,8 +1586,8 @@ static int64_t libmod_sound_get_music_artist_tag_current( INSTANCE * my, int64_t
  */
 
 static int64_t libmod_sound_get_music_album_tag( INSTANCE * my, int64_t * params ) {
-    const char * name = bg_sound_get_music_album_tag( params[0] );
-    int64_t r = string_new( ( char * )name );
+    const char * name = bgc_audio_get_music_album_tag( params[0] );
+    int64_t r = string_new( name ? ( char * )name : "" );
     string_use( r );
     return r;
 }
@@ -1610,8 +1610,8 @@ static int64_t libmod_sound_get_music_album_tag( INSTANCE * my, int64_t * params
  */
 
 static int64_t libmod_sound_get_music_album_tag_current( INSTANCE * my, int64_t * params ) {
-    const char * name = bg_sound_get_music_album_tag( 0 );
-    int64_t r = string_new( ( char * )name );
+    const char * name = bgc_audio_get_music_album_tag( 0 );
+    int64_t r = string_new( name ? ( char * )name : "" );
     string_use( r );
     return r;
 }
@@ -1634,8 +1634,8 @@ static int64_t libmod_sound_get_music_album_tag_current( INSTANCE * my, int64_t 
  */
 
 static int64_t libmod_sound_get_music_copyright_tag( INSTANCE * my, int64_t * params ) {
-    const char * name = bg_sound_get_music_copyright_tag( params[0] );
-    int64_t r = string_new( ( char * )name );
+    const char * name = bgc_audio_get_music_copyright_tag( params[0] );
+    int64_t r = string_new( name ? ( char * )name : "" );
     string_use( r );
     return r;
 }
@@ -1658,8 +1658,8 @@ static int64_t libmod_sound_get_music_copyright_tag( INSTANCE * my, int64_t * pa
  */
 
 static int64_t libmod_sound_get_music_copyright_tag_current( INSTANCE * my, int64_t * params ) {
-    const char * name = bg_sound_get_music_copyright_tag( 0 );
-    int64_t r = string_new( ( char * )name );
+    const char * name = bgc_audio_get_music_copyright_tag( 0 );
+    int64_t r = string_new( name ? ( char * )name : "" );
     string_use( r );
     return r;
 }
@@ -1689,7 +1689,7 @@ static int64_t libmod_sound_get_music_copyright_tag_current( INSTANCE * my, int6
  */
 
 static int64_t libmod_sound_group_channel( INSTANCE * my, int64_t * params ) {
-    return bg_sound_group_channel( params[0], ( int )params[1] );
+    return bgc_audio_group_channel( params[0], ( int )params[1] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -1723,7 +1723,7 @@ static int64_t libmod_sound_group_channel( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_group_channels( INSTANCE * my, int64_t * params ) {
-    return bg_sound_group_channels( params[0], params[1], ( int )params[2] );
+    return bgc_audio_group_channels( params[0], params[1], ( int )params[2] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -1752,7 +1752,7 @@ static int64_t libmod_sound_group_channels( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_group_available( INSTANCE * my, int64_t * params ) {
-    return bg_sound_group_available( ( int )params[0] );
+    return bgc_audio_group_available( ( int )params[0] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -1776,7 +1776,7 @@ static int64_t libmod_sound_group_available( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_group_count( INSTANCE * my, int64_t * params ) {
-    return bg_sound_group_count( ( int )params[0] );
+    return bgc_audio_group_count( ( int )params[0] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -1803,7 +1803,7 @@ static int64_t libmod_sound_group_count( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_group_oldest( INSTANCE * my, int64_t * params ) {
-    return bg_sound_group_oldest( ( int )params[0] );
+    return bgc_audio_group_oldest( ( int )params[0] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -1830,7 +1830,7 @@ static int64_t libmod_sound_group_oldest( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_group_newer( INSTANCE * my, int64_t * params ) {
-    return bg_sound_group_newer( ( int )params[0] );
+    return bgc_audio_group_newer( ( int )params[0] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -1863,7 +1863,7 @@ static int64_t libmod_sound_group_newer( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_halt_group( INSTANCE * my, int64_t * params ) {
-    return bg_sound_group_stop( ( int )params[0] );
+    return bgc_audio_group_stop( ( int )params[0] );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -1906,20 +1906,20 @@ static int64_t libmod_sound_halt_group( INSTANCE * my, int64_t * params ) {
  */
 
 static int64_t libmod_sound_fade_out_group( INSTANCE * my, int64_t * params ) {
-    return bg_sound_group_fade_out( ( int )params[0], ( int )params[1] );
+    return bgc_audio_group_fade_out( ( int )params[0], ( int )params[1] );
 }
 
 /* --------------------------------------------------------------------------- */
 /* Module/Plugin Initialization Functions                                      */
 
 void __bgdexport( libmod_sound, module_initialize )() {
-    bg_sound_system_init();
+    bgc_audio_system_init();
 }
 
 /* --------------------------------------------------------------------------- */
 
 void __bgdexport( libmod_sound, module_finalize )() {
-    bg_sound_system_finalize();
+    bgc_audio_system_finalize();
 }
 
 /* --------------------------------------------------------------------------- */

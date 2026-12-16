@@ -1,0 +1,97 @@
+# libmod_input.bgdn - manifiesto de traduccion nativa (formato: docs/bgd3/NATIVE.md)
+# Generado por scripts/bgd3/native/gen_bgdn.py; las lineas con plantilla escritas a mano se conservan al regenerar.
+@include <bgdcore/bgdcore.h>
+
+# --- funciones con firma C (convertidas de los @wrap por typed_wraps.py) ---
+@helper bgdn_input_joy_set_specific2
+static inline int64_t bgdn_input_joy_set_specific2( int64_t p0, int64_t p1, int64_t p2, int64_t p3 ) {
+    int64_t arg2;
+#ifdef JOY_SEND_EFFECT_ENABLED
+    if ( p1 == JOY_SET_SEND_EFFECT ) {
+        arg2 = (int64_t) string_get( p2 );
+    } else {
+#endif
+        arg2 = p2;
+#ifdef JOY_SEND_EFFECT_ENABLED
+    }
+#endif
+
+    return bgc_joy_set_specific( p0, p1, arg2, p3, 0 );
+}
+@end
+
+@helper bgdn_input_joy_set_specific3
+static inline int64_t bgdn_input_joy_set_specific3( int64_t p0, int64_t p1, int64_t p2, int64_t p3, int64_t p4 ) {
+    int64_t arg2;
+#ifdef JOY_SEND_EFFECT_ENABLED
+    if ( p1 == JOY_SET_SEND_EFFECT ) {
+        arg2 = (int64_t) string_get( p2 );
+    } else {
+#endif
+        arg2 = p2;
+#ifdef JOY_SEND_EFFECT_ENABLED
+    }
+#endif
+
+    return bgc_joy_set_specific( p0, p1, arg2, p3, p4 );
+}
+@end
+
+MOUSE_SET_RELATIVE         I                        : bgc_input_mouse_set_relative( $0 )
+MOUSE_GET_MOTION           PP                       : ( bgc_input_mouse_get_motion( ( int64_t * )( intptr_t ) $0, ( int64_t * )( intptr_t ) $1 ), 1 )
+KEY                        I                        : bgc_key_pressed( $0 )
+KEYUP                      I                        : bgc_key_up( $0 )
+KEY_UP                     I                        : bgc_key_up( $0 )
+KEYDOWN                    I                        : bgc_key_down( $0 )
+KEY_DOWN                   I                        : bgc_key_down( $0 )
+JOY_NAME                   -                        : bgdn_str_dup( bgc_joy_name() )
+JOY_NAME                   I                        : bgdn_str_dup( bgc_joy_name_specific( $0 ) )
+JOY_SELECT                 I                        : bgc_joy_select( $0 )
+JOY_NUMBER                 -                        : bgc_joy_num()
+JOY_NUMJOYSTICKS           -                        : bgc_joy_num()
+JOY_BUTTONS                -                        : bgc_joy_buttons()
+JOY_BUTTONS                I                        : bgc_joy_buttons_specific( $0 )
+JOY_NUMBUTTONS             -                        : bgc_joy_buttons()
+JOY_NUMBUTTONS             I                        : bgc_joy_buttons_specific( $0 )
+JOY_AXES                   -                        : bgc_joy_axes()
+JOY_AXES                   I                        : bgc_joy_axes_specific( $0 )
+JOY_NUMAXES                -                        : bgc_joy_axes()
+JOY_NUMAXES                I                        : bgc_joy_axes_specific( $0 )
+JOY_NUMHATS                -                        : bgc_joy_hats()
+JOY_NUMHATS                I                        : bgc_joy_hats_specific( $0 )
+JOY_NUMBALLS               -                        : bgc_joy_balls()
+JOY_NUMBALLS               I                        : bgc_joy_balls_specific( $0 )
+JOY_GETAXIS                I                        : bgc_joy_get_position( $0 )
+JOY_GETAXIS                II                       : bgc_joy_get_position_specific( $0, $1 )
+JOY_GETPOSITION            I                        : bgc_joy_get_position( $0 )
+JOY_GETPOSITION            II                       : bgc_joy_get_position_specific( $0, $1 )
+JOY_GETBUTTON              I                        : bgc_joy_get_button( $0 )
+JOY_GETBUTTON              II                       : bgc_joy_get_button_specific( $0, $1 )
+JOY_GETHAT                 I                        : bgc_joy_get_hat( $0 )
+JOY_GETHAT                 II                       : bgc_joy_get_hat_specific( $0, $1 )
+JOY_GETBALL                IPP                      : ( bgc_joy_get_ball( $0, ( bgdn_i64 * )( intptr_t )$1, ( bgdn_i64 * )( intptr_t )$2 ) )
+JOY_GETBALL                IIPP                     : ( bgc_joy_get_ball_specific( $0, $1, ( bgdn_i64 * )( intptr_t ) $2, ( bgdn_i64 * )( intptr_t ) $3 ) )
+JOY_GETACCEL               PPP                      : ( bgc_joy_get_accel( ( float * )( intptr_t ) $0, ( float * )( intptr_t ) $1, ( float * )( intptr_t ) $2 ) )
+JOY_GETACCEL               IPPP                     : ( bgc_joy_get_accel_specific( $0, ( float * )( intptr_t ) $1, ( float * )( intptr_t ) $2, ( float * )( intptr_t ) $3 ) )
+JOY_GETGYRO                PPP                      : ( bgc_joy_get_gyro( ( float * )( intptr_t ) $0, ( float * )( intptr_t ) $1, ( float * )( intptr_t ) $2 ) )
+JOY_GETGYRO                IPPP                     : ( bgc_joy_get_gyro_specific( $0, ( float * )( intptr_t ) $1, ( float * )( intptr_t ) $2, ( float * )( intptr_t ) $3 ) )
+JOY_IS_ATTACHED            -                        : bgc_joy_is_attached()
+JOY_IS_ATTACHED            I                        : bgc_joy_is_attached_specific($0)
+JOY_QUERY                  I                        : bgc_joy_query_specific(-1, $0, 0)
+JOY_QUERY                  II                       : bgc_joy_query_specific($0, $1, 0)
+JOY_QUERY                  III                      : bgc_joy_query_specific($0, $1, $2)
+JOY_SET                    IIII                     : bgdn_input_joy_set_specific2( $0, $1, $2, $3 )
+JOY_SET                    IIIII                    : bgdn_input_joy_set_specific3( $0, $1, $2, $3, $4 )
+NUMBER_JOY                 -                        : bgc_joy_num()
+SELECT_JOY                 I                        : bgc_joy_select( $0 )
+GET_JOY_BUTTON             I                        : bgc_joy_get_button( $0 )
+GET_JOY_BUTTON             II                       : bgc_joy_get_button_specific( $0, $1 )
+GET_JOY_POSITION           I                        : bgc_joy_get_position( $0 )
+GET_JOY_POSITION           II                       : bgc_joy_get_position_specific( $0, $1 )
+
+@init
+    bgdn_hk_input_key_init(); bgdn_hk_input_mouse_init(); bgdn_hk_input_touch_init(); bgdn_hk_input_joy_init(); bgdn_hk_input_sensors_init();
+@end
+@fini
+    bgdn_hk_input_sensors_exit(); bgdn_hk_input_joy_exit(); bgdn_hk_input_key_exit();
+@end

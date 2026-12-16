@@ -9,10 +9,10 @@ find_package(SDL2 REQUIRED)
 
 add_definitions(${EXTRA_CFLAGS})
 
-include_directories(${SDL2_INCLUDE_DIR} ${SDL2_INCLUDE_DIRS} ${CMAKE_SOURCE_DIR}/core/include ${CMAKE_SOURCE_DIR}/core/bgdrtm ${CMAKE_SOURCE_DIR}/modules/libmod_ads  ${INCLUDE_DIRECTORIES})
+include_directories(${SDL2_INCLUDE_DIR} ${SDL2_INCLUDE_DIRS} ${CMAKE_SOURCE_DIR}/bgdapps/include ${CMAKE_SOURCE_DIR}/bgdapps/bgdrtm ${CMAKE_SOURCE_DIR}/bgdmodules/libmod_ads  ${INCLUDE_DIRECTORIES})
 
 file(GLOB SOURCES_LIBMOD_MISC
-     "${CMAKE_SOURCE_DIR}/modules/libmod_ads/*.c"
+     "${CMAKE_SOURCE_DIR}/bgdmodules/libmod_ads/*.c"
      )
 
 add_library(mod_ads ${LIBRARY_BUILD_TYPE} ${SOURCES_LIBMOD_MISC})

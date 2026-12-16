@@ -6,16 +6,18 @@
 
 #if defined(__BGDC__) || !defined(__STATIC__)
 
+#include <bgdcore/iap.h>
+
 DLCONSTANT  __bgdexport( libmod_iap, constants_def)[] =
 {
-    { "IAP_EVENT_NONE"              , TYPE_QWORD    , 0 },
-    { "IAP_EVENT_SETUP_OK"          , TYPE_QWORD    , 1 },
-    { "IAP_EVENT_SETUP_FAIL"        , TYPE_QWORD    , 2 },
-    { "IAP_EVENT_PURCHASE_OK"       , TYPE_QWORD    , 3 },
-    { "IAP_EVENT_PURCHASE_CANCEL"   , TYPE_QWORD    , 4 },
-    { "IAP_EVENT_PURCHASE_FAIL"     , TYPE_QWORD    , 5 },
-    { "IAP_EVENT_CONSUME_OK"        , TYPE_QWORD    , 6 },
-    { "IAP_EVENT_CONSUME_FAIL"      , TYPE_QWORD    , 7 },
+    { "IAP_EVENT_NONE"              , TYPE_QWORD    , BGC_IAP_EVENT_NONE },
+    { "IAP_EVENT_SETUP_OK"          , TYPE_QWORD    , BGC_IAP_EVENT_SETUP_OK },
+    { "IAP_EVENT_SETUP_FAIL"        , TYPE_QWORD    , BGC_IAP_EVENT_SETUP_FAIL },
+    { "IAP_EVENT_PURCHASE_OK"       , TYPE_QWORD    , BGC_IAP_EVENT_PURCHASE_OK },
+    { "IAP_EVENT_PURCHASE_CANCEL"   , TYPE_QWORD    , BGC_IAP_EVENT_PURCHASE_CANCEL },
+    { "IAP_EVENT_PURCHASE_FAIL"     , TYPE_QWORD    , BGC_IAP_EVENT_PURCHASE_FAIL },
+    { "IAP_EVENT_CONSUME_OK"        , TYPE_QWORD    , BGC_IAP_EVENT_CONSUME_OK },
+    { "IAP_EVENT_CONSUME_FAIL"      , TYPE_QWORD    , BGC_IAP_EVENT_CONSUME_FAIL },
 
     { NULL                          , 0             , 0 }
 } ;

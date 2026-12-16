@@ -42,12 +42,10 @@
 
 DLCONSTANT  __bgdexport( libmod_misc, constants_def)[] =
 {
-#if USE_CRYPT
     /* Crypt */
-    { "CRYPT_NONE"                  , TYPE_QWORD    , CRYPT_NONE            },
-    { "CRYPT_DES"                   , TYPE_QWORD    , CRYPT_DES             },
-    { "CRYPT_3DES"                  , TYPE_QWORD    , CRYPT_3DES            },
-#endif
+    { "CRYPT_NONE"                  , TYPE_QWORD    , BGC_CRYPT_NONE            },
+    { "CRYPT_DES"                   , TYPE_QWORD    , BGC_CRYPT_DES             },
+    { "CRYPT_3DES"                  , TYPE_QWORD    , BGC_CRYPT_3DES            },
 
     /* Files */
     { "O_READ"                      , TYPE_QWORD    , 0                     },
@@ -93,8 +91,16 @@ DLCONSTANT  __bgdexport( libmod_misc, constants_def)[] =
     { "ALL_PROCESS"                 , TYPE_INT      , ALL_PROCESS           },
 
     /* Sys */
-    { "_P_WAIT"                     , TYPE_QWORD    , _P_WAIT               },
-    { "_P_NOWAIT"                   , TYPE_QWORD    , _P_NOWAIT             },
+    { "_P_WAIT"                     , TYPE_QWORD    , BGC_P_WAIT               },
+    { "_P_NOWAIT"                   , TYPE_QWORD    , BGC_P_NOWAIT             },
+
+    /* Codigos de ERROR_CODE() (ONERROR) */
+    { "ERR_NONE"                    , TYPE_INT      , BGC_ERR_NONE          },
+    { "ERR_DIV_ZERO"                , TYPE_INT      , BGC_ERR_DIV_ZERO      },
+    { "ERR_NO_PROCESS"              , TYPE_INT      , BGC_ERR_NO_PROCESS    },
+    { "ERR_UNKNOWN"                 , TYPE_INT      , BGC_ERR_UNKNOWN       },
+    { "ERR_STACK"                   , TYPE_INT      , BGC_ERR_STACK         },
+    { "ERR_OTHER"                   , TYPE_INT      , BGC_ERR_OTHER         },
 
     { NULL                          , 0             , 0                     }
 } ;
@@ -139,7 +145,6 @@ char * __bgdexport( libmod_misc, locals_def ) =
 
 DLSYSFUNCS  __bgdexport( libmod_misc, functions_exports)[] =
 {
-#if USE_CRYPT
     /* Crypt */
     FUNC( "CRYPT_NEW"               , "IP"          , TYPE_POINTER      , libmod_misc_crypt_new                     ),
     FUNC( "CRYPT_DEL"               , "P"           , TYPE_INT          , libmod_misc_crypt_del                     ),
@@ -147,7 +152,6 @@ DLSYSFUNCS  __bgdexport( libmod_misc, functions_exports)[] =
     FUNC( "CRYPT_DECRYPT"           , "PPPI"        , TYPE_INT          , libmod_misc_crypt_decrypt                 ),
     FUNC( "CRYPT_ENCRYPT"           , "IPPPI"       , TYPE_INT          , libmod_misc_crypt_encrypt2                ),
     FUNC( "CRYPT_DECRYPT"           , "IPPPI"       , TYPE_INT          , libmod_misc_crypt_decrypt2                ),
-#endif
 
     /* Directories */
     FUNC( "CD"                      , ""            , TYPE_STRING       , libmod_misc_dir_cd                        ),
@@ -302,6 +306,9 @@ DLSYSFUNCS  __bgdexport( libmod_misc, functions_exports)[] =
     FUNC( "EXIT"                    , "SI"          , TYPE_INT          , libmod_misc_proc_exit                     ),
     FUNC( "EXIT"                    , "S"           , TYPE_INT          , libmod_misc_proc_exit_1                   ),
     FUNC( "EXIT"                    , ""            , TYPE_INT          , libmod_misc_proc_exit_0                   ),
+
+    FUNC( "ERROR_CODE"              , ""            , TYPE_INT          , libmod_misc_error_code                    ),
+    FUNC( "ERROR_MESSAGE"           , ""            , TYPE_STRING       , libmod_misc_error_message                 ),
     FUNC( "EXISTS"                  , "I"           , TYPE_INT          , libmod_misc_proc_running                  ),
     FUNC( "PAUSE"                   , ""            , TYPE_INT          , libmod_misc_proc_pause0                   ),
     FUNC( "RESUME"                  , ""            , TYPE_INT          , libmod_misc_proc_resume0                  ),
@@ -380,7 +387,6 @@ DLSYSFUNCS  __bgdexport( libmod_misc, functions_exports)[] =
     FUNC( "STRING_DELA"             , "P"           , TYPE_INT          , modstring_string_delete_array             ), // in: &string *
     FUNC( "STRING_SIZEA"            , "P"           , TYPE_INT          , modstring_string_size_array               ), // in: string *
 
-    FUNC( "STRING_DUMP"             , ""            , TYPE_INT          , modstring_string_dump                     ),
 
     FUNC( "ISALPHA"                 , "B"           , TYPE_INT          , modstring_string_isalpha                  ),
     FUNC( "ISSPACE"                 , "B"           , TYPE_INT          , modstring_string_isspace                  ),

@@ -32,98 +32,16 @@ TODO: PS3
 #ifndef __NET_H
     #define __NET_H
 
-    #include "list.h"
+    /* Los sockets estan en libbgdcore (bgdcore/net.h); aqui solo quedan los nombres de las constantes del lenguaje. */
+    #include <bgdcore/net.h>
 
-    #include <errno.h>
+    #define NET_MODE_SERVER     BGC_NET_MODE_SERVER
+    #define NET_MODE_CLIENT     BGC_NET_MODE_CLIENT
+    #define NET_PROTO_UDP       BGC_NET_PROTO_UDP
+    #define NET_PROTO_TCP       BGC_NET_PROTO_TCP
 
-    #include <stdio.h>
-    #include <stdlib.h>
-    #include <string.h>
-
-    #ifdef __SWITCH__
-        #include <switch.h>
-    #endif
-
-    #ifdef _WIN32
-        #include <winsock2.h>
-        #include <ws2tcpip.h>
-        #pragma comment(lib, "ws2_32.lib")
-    #else
-        #include <arpa/inet.h>
-        #include <netdb.h>
-        #include <unistd.h>
-
-        #ifndef PS3_PPU
-            #include <netinet/tcp.h>
-        #endif
-
-        #ifdef __SWITCH__
-            #include <sys/socket.h>
-        #else
-            #ifndef PS3_PPU
-                #include <sys/ipc.h>
-                #include <sys/msg.h>
-            #endif
-        #endif
-
-        #ifndef PS3_PPU
-            #include <sys/ioctl.h>
-        #endif
-
-        #define SOCKET_ERROR    -1
-
-        typedef int SOCKET;
-    #endif
-
-    #ifdef PS3_PPU
-        #include <net/net.h>
-    #endif
-
-    #ifndef MSG_NOSIGNAL
-        #define MSG_NOSIGNAL    0
-    #endif
-
-
-    #define MAX_BUFFER_SIZE 1024
-
-    enum net_mode {
-        NET_MODE_SERVER,
-        NET_MODE_CLIENT
-    };
-
-    enum net_proto {
-        NET_PROTO_UDP,
-        NET_PROTO_TCP
-    };
-
-    typedef struct {
-        enum net_mode mode;
-        enum net_proto proto;
-        SOCKET sock;
-#ifdef PS3_PPU
-        struct sockaddr_in srcaddr;
-#else
-        struct sockaddr_storage srcaddr;
-#endif
-        socklen_t srcaddrlen;
-        int is_new_connection;
-    } _net;
-
-    #define NET_ERROR           -1
-    #define NET_TIMEOUT         0
-    #define NET_DISCONNECTED    0
-
-    extern int net_init();
-    extern void net_exit();
-    extern _net *net_open(enum net_mode mode, enum net_proto proto, char *addr, int port);
-    extern int net_wait(List *socks, int timeout, List *events);
-    extern int net_send(_net *neth, const void *buf, size_t len);
-    extern int net_recv(_net *neth, void *buf, size_t len);
-    extern void net_close(_net *neth);
-    extern int net_getavailablebytes(_net *neth);
-    extern int net_getReceiveBufferSize(_net *neth);
-    extern char * net_getremoteaddr(_net *neth);
-    extern int net_is_new_connection(_net *neth);
-    extern int net_is_message_incoming(_net *event);
+    #define NET_ERROR           BGC_NET_ERROR
+    #define NET_TIMEOUT         BGC_NET_TIMEOUT
+    #define NET_DISCONNECTED    BGC_NET_DISCONNECTED
 
 #endif /* NET_H */

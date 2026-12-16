@@ -15,7 +15,8 @@ public class IAPModule {
     private static boolean isConnected = false;
 
     // Events
-    private static int lastEvent = 0;
+    // en cola: con la app en pausa llegan varios seguidos (recompensa ganada y anuncio cerrado) y uno pisaba al otro
+    private static final java.util.concurrent.ConcurrentLinkedQueue<Integer> events = new java.util.concurrent.ConcurrentLinkedQueue<>();
     public static final int EVENT_NONE = 0;
     public static final int EVENT_SETUP_OK = 1;
     public static final int EVENT_SETUP_FAIL = 2;
@@ -26,11 +27,16 @@ public class IAPModule {
     public static final int EVENT_CONSUME_FAIL = 7;
 
     // Last purchase info
+    private static final java.util.concurrent.ConcurrentLinkedQueue<String[]> bought = new java.util.concurrent.ConcurrentLinkedQueue<>();
     private static String lastSku = "";
     private static String lastToken = "";
 
     // Cache for SKU details (to get prices synchronously-ish)
-    private static Map<String, ProductDetails> productDetailsMap = new HashMap<>();
+    private static Map<String, ProductDetails> productDetailsMap = new java.util.concurrent.ConcurrentHashMap<>();
+
+    // una sola consulta a la vez por producto, y los que Play no conoce (IAP_GET_PRICE puede llamarse en cada fotograma)
+    private static final java.util.Set<String> asked = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final java.util.Set<String> unknown = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     private static final String TAG = "IAPModule";
 
@@ -44,15 +50,16 @@ public class IAPModule {
                     handlePurchase(purchase);
                 }
             } else if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.USER_CANCELED) {
-                lastEvent = EVENT_PURCHASE_CANCEL;
+                events.add(EVENT_PURCHASE_CANCEL);
             } else {
-                lastEvent = EVENT_PURCHASE_FAIL;
+                events.add(EVENT_PURCHASE_FAIL);
             }
         };
 
         billingClient = BillingClient.newBuilder(activity)
                 .setListener(purchasesUpdatedListener)
-                .enablePendingPurchases()
+                .enablePendingPurchases(PendingPurchasesParams.newBuilder().enableOneTimeProducts().build())
+                .enableAutoServiceReconnection()
                 .build();
 
         connectToGooglePlay();
@@ -64,10 +71,11 @@ public class IAPModule {
             public void onBillingSetupFinished(BillingResult billingResult) {
                 if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK) {
                     isConnected = true;
-                    lastEvent = EVENT_SETUP_OK;
+                    events.add(EVENT_SETUP_OK);
                     android.util.Log.d(TAG, "Billing setup SUCCESS");
+                    restorePurchases();
                 } else {
-                    lastEvent = EVENT_SETUP_FAIL;
+                    events.add(EVENT_SETUP_FAIL);
                     android.util.Log.e(TAG, "Billing setup FAILED: " + billingResult.getResponseCode());
                 }
             }
@@ -80,10 +88,27 @@ public class IAPModule {
         });
     }
 
+    // Compras pagadas y sin consumir (app cerrada a mitad, pago pendiente ya aprobado): vuelven como PURCHASE_OK
+    private static void restorePurchases() {
+        QueryPurchasesParams params = QueryPurchasesParams.newBuilder()
+                .setProductType(BillingClient.ProductType.INAPP).build();
+        billingClient.queryPurchasesAsync(params, (billingResult, purchases) -> {
+            if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK) {
+                for (Purchase purchase : purchases) {
+                    handlePurchase(purchase);
+                }
+            }
+        });
+    }
+
     public static int pollEvent() {
-        int e = lastEvent;
-        lastEvent = EVENT_NONE;
-        return e;
+        String[] p;
+        if (events.peek() != null && events.peek() == EVENT_PURCHASE_OK && (p = bought.poll()) != null) {
+            lastSku = p[0];
+            lastToken = p[1];
+        }
+        Integer e = events.poll();
+        return e == null ? EVENT_NONE : e;
     }
 
     public static String getLastPurchaseSku() {
@@ -108,14 +133,23 @@ public class IAPModule {
                     return detail.getOneTimePurchaseOfferDetails().getFormattedPrice();
                 }
             }
-        } else {
-            // Trigger query for this SKU
-            querySkuDetails(sku);
+        } else if (unknown.contains(sku)) {
+            return "N/A";
+        } else if (isConnected && asked.add(sku)) {
+            querySkuDetails(sku, () -> {
+                if (!productDetailsMap.containsKey(sku))
+                    unknown.add(sku);
+                asked.remove(sku);
+            });
         }
         return "...";
     }
 
     private static void querySkuDetails(String sku) {
+        querySkuDetails(sku, null);
+    }
+
+    private static void querySkuDetails(String sku, Runnable then) {
         if (!isConnected)
             return;
 
@@ -130,12 +164,14 @@ public class IAPModule {
                 .setProductList(productList)
                 .build();
 
-        billingClient.queryProductDetailsAsync(params, (billingResult, productDetailsList) -> {
+        billingClient.queryProductDetailsAsync(params, (billingResult, result) -> {
             if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK) {
-                for (ProductDetails pd : productDetailsList) {
+                for (ProductDetails pd : result.getProductDetailsList()) {
                     productDetailsMap.put(pd.getProductId(), pd);
                 }
             }
+            if (then != null)
+                then.run();
         });
     }
 
@@ -144,36 +180,30 @@ public class IAPModule {
 
         if (!isConnected) {
             android.util.Log.e(TAG, "purchase() FAILED: not connected");
-            lastEvent = EVENT_SETUP_FAIL;
+            events.add(EVENT_SETUP_FAIL);
             return;
         }
 
-        // Special handling for android.test.* SKUs (they don't have ProductDetails)
-        if (sku.startsWith("android.test.")) {
-            android.util.Log.d(TAG, "Using test SKU, creating mock ProductDetails");
-            // For test SKUs, we can't query details, so we launch with minimal params
-            // This is a workaround - test SKUs should work without ProductDetails in older
-            // APIs
-            // but Billing Library v5+ requires them. We'll try a different approach.
-            lastEvent = EVENT_PURCHASE_FAIL;
-            android.util.Log.e(TAG, "Test SKUs (android.test.*) are not fully supported with Billing Library 6.0+");
-            android.util.Log.e(TAG, "Please use a real product ID configured in Google Play Console");
+        if (productDetailsMap.containsKey(sku)) {
+            launch(sku);
             return;
         }
+        // sin los datos del producto todavia: pedirlos y comprar al llegar
+        querySkuDetails(sku, () -> {
+            if (productDetailsMap.containsKey(sku)) {
+                activity.runOnUiThread(() -> launch(sku));
+            } else {
+                android.util.Log.e(TAG, "unknown product: " + sku);
+                events.add(EVENT_PURCHASE_FAIL);
+            }
+        });
+    }
 
-        // Ensure we have details
-        if (!productDetailsMap.containsKey(sku)) {
-            android.util.Log.w(TAG, "Product details not cached for: " + sku);
-            querySkuDetails(sku); // Try to fetch for next time
-            lastEvent = EVENT_PURCHASE_FAIL;
-            return;
-        }
-
-        ProductDetails productDetails = productDetailsMap.get(sku);
+    private static void launch(String sku) {
         List<BillingFlowParams.ProductDetailsParams> productDetailsParamsList = new ArrayList<>();
         productDetailsParamsList.add(
                 BillingFlowParams.ProductDetailsParams.newBuilder()
-                        .setProductDetails(productDetails)
+                        .setProductDetails(productDetailsMap.get(sku))
                         .build());
 
         BillingFlowParams billingFlowParams = BillingFlowParams.newBuilder()
@@ -185,9 +215,8 @@ public class IAPModule {
 
     private static void handlePurchase(Purchase purchase) {
         if (purchase.getPurchaseState() == Purchase.PurchaseState.PURCHASED) {
-            lastSku = purchase.getProducts().get(0); // v6 returns list
-            lastToken = purchase.getPurchaseToken();
-            lastEvent = EVENT_PURCHASE_OK;
+            bought.add(new String[] { purchase.getProducts().get(0), purchase.getPurchaseToken() });
+            events.add(EVENT_PURCHASE_OK);
 
             // Acknowledge if not consumed (for non-consumables)
             if (!purchase.isAcknowledged()) {
@@ -210,9 +239,9 @@ public class IAPModule {
 
         billingClient.consumeAsync(consumeParams, (billingResult, purchaseTokenOut) -> {
             if (billingResult.getResponseCode() == BillingClient.BillingResponseCode.OK) {
-                lastEvent = EVENT_CONSUME_OK;
+                events.add(EVENT_CONSUME_OK);
             } else {
-                lastEvent = EVENT_CONSUME_FAIL;
+                events.add(EVENT_CONSUME_FAIL);
             }
         });
     }

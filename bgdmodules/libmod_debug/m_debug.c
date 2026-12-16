@@ -39,9 +39,9 @@
 
 #include "xstrings.h"
 
-#include "libbggfx.h"
+#include "bgd_gfx_link.h"
 #include "libmod_debug.h"
-#include "libbginput.h"
+#include "libmod_input.h"
 
 #include "dlvaracc.h"
 
@@ -74,56 +74,56 @@
 /* --------------------------------------------------------------------------- */
 
 #define HELPTXT \
-    COLOR_GREEN "Process Info" COLOR_SILVER "\n"                                                        \
-    COLOR_TEAL "INSTANCES       " COLOR_SILVER "  List all running processes\n"                         \
-    COLOR_TEAL "GLOBALS         " COLOR_SILVER "  Show global vars with values\n"                       \
-    COLOR_TEAL "LOCALS proc     " COLOR_SILVER "  Show a process's local vars\n"                        \
-    COLOR_TEAL "PRIVATES proc   " COLOR_SILVER "  Show a process's private vars\n"                      \
-    COLOR_TEAL "PUBLICS proc    " COLOR_SILVER "  Show a process's public vars\n"                       \
+    BGC_COLOR_GREEN "Process Info" BGC_COLOR_SILVER "\n"                                                        \
+    BGC_COLOR_TEAL "INSTANCES       " BGC_COLOR_SILVER "  List all running processes\n"                         \
+    BGC_COLOR_TEAL "GLOBALS         " BGC_COLOR_SILVER "  Show global vars with values\n"                       \
+    BGC_COLOR_TEAL "LOCALS proc     " BGC_COLOR_SILVER "  Show a process's local vars\n"                        \
+    BGC_COLOR_TEAL "PRIVATES proc   " BGC_COLOR_SILVER "  Show a process's private vars\n"                      \
+    BGC_COLOR_TEAL "PUBLICS proc    " BGC_COLOR_SILVER "  Show a process's public vars\n"                       \
     "\n"                                                                                                \
-    COLOR_GREEN "Execution Commands" COLOR_SILVER "\n"                                                  \
-    COLOR_TEAL "GO              " COLOR_SILVER "  Continue the execution\n"                             \
-    COLOR_TEAL "TRACE           " COLOR_SILVER "  Execute one instruction and Debug\n"                  \
-    COLOR_TEAL "STEP            " COLOR_SILVER "  Execute one instruction/process/function and Debug\n" \
-    COLOR_TEAL "NEXTFRAME       " COLOR_SILVER "  Continue to next frame\n"                             \
-    COLOR_TEAL "NEXTPROC        " COLOR_SILVER "  Continue to next process\n"                           \
+    BGC_COLOR_GREEN "Execution Commands" BGC_COLOR_SILVER "\n"                                                  \
+    BGC_COLOR_TEAL "GO              " BGC_COLOR_SILVER "  Continue the execution\n"                             \
+    BGC_COLOR_TEAL "TRACE           " BGC_COLOR_SILVER "  Execute one instruction and Debug\n"                  \
+    BGC_COLOR_TEAL "STEP            " BGC_COLOR_SILVER "  Execute one instruction/process/function and Debug\n" \
+    BGC_COLOR_TEAL "NEXTFRAME       " BGC_COLOR_SILVER "  Continue to next frame\n"                             \
+    BGC_COLOR_TEAL "NEXTPROC        " BGC_COLOR_SILVER "  Continue to next process\n"                           \
     "\n"                                                                                                \
-    COLOR_GREEN "Breakpoints" COLOR_SILVER "\n"                                                         \
-    COLOR_TEAL "BREAK           " COLOR_SILVER "  List breakpoints\n"                                   \
-    COLOR_TEAL "BREAK proc      " COLOR_SILVER "  Set a breakpoint on process\n"                        \
-    COLOR_TEAL "BREAKALL        " COLOR_SILVER "  Set breakpoints on all processes\n"                   \
-    COLOR_TEAL "BREAKALLTYPES   " COLOR_SILVER "  Set breakpoints on all processes types\n"             \
-    COLOR_TEAL "DELETE proc     " COLOR_SILVER "  Delete a breakpoint\n"                                \
-    COLOR_TEAL "DELETEALL       " COLOR_SILVER "  Delete all breakpoints on all processess\n"           \
-    COLOR_TEAL "DELETEALLTYPES  " COLOR_SILVER "  Delete all breakpoints on all processess types\n"     \
+    BGC_COLOR_GREEN "Breakpoints" BGC_COLOR_SILVER "\n"                                                         \
+    BGC_COLOR_TEAL "BREAK           " BGC_COLOR_SILVER "  List breakpoints\n"                                   \
+    BGC_COLOR_TEAL "BREAK proc      " BGC_COLOR_SILVER "  Set a breakpoint on process\n"                        \
+    BGC_COLOR_TEAL "BREAKALL        " BGC_COLOR_SILVER "  Set breakpoints on all processes\n"                   \
+    BGC_COLOR_TEAL "BREAKALLTYPES   " BGC_COLOR_SILVER "  Set breakpoints on all processes types\n"             \
+    BGC_COLOR_TEAL "DELETE proc     " BGC_COLOR_SILVER "  Delete a breakpoint\n"                                \
+    BGC_COLOR_TEAL "DELETEALL       " BGC_COLOR_SILVER "  Delete all breakpoints on all processess\n"           \
+    BGC_COLOR_TEAL "DELETEALLTYPES  " BGC_COLOR_SILVER "  Delete all breakpoints on all processess types\n"     \
     "\n"                                                                                                \
-    COLOR_GREEN "Process Interaction" COLOR_SILVER "\n"                                                 \
-    COLOR_TEAL "RUN proc [args] " COLOR_SILVER "  Run a process\n"                                      \
-    COLOR_TEAL "KILL proc       " COLOR_SILVER "  Kill a process\n"                                     \
-    COLOR_TEAL "WAKEUP proc     " COLOR_SILVER "  Wakeup a process\n"                                   \
-    COLOR_TEAL "SLEEP proc      " COLOR_SILVER "  Sleep a process\n"                                    \
-    COLOR_TEAL "FREEZE proc     " COLOR_SILVER "  Freeze a process\n"                                   \
-    COLOR_TEAL "KILLALL proc    " COLOR_SILVER "  Kill all process with criteria\n"                     \
-    COLOR_TEAL "WAKEUPALL proc  " COLOR_SILVER "  Wakeup all process with criteria\n"                   \
-    COLOR_TEAL "SLEEPALL proc   " COLOR_SILVER "  Sleep all process with criteria\n"                    \
-    COLOR_TEAL "FREEZEALL proc  " COLOR_SILVER "  Freeze all process with criteria\n"                   \
+    BGC_COLOR_GREEN "Process Interaction" BGC_COLOR_SILVER "\n"                                                 \
+    BGC_COLOR_TEAL "RUN proc [args] " BGC_COLOR_SILVER "  Run a process\n"                                      \
+    BGC_COLOR_TEAL "KILL proc       " BGC_COLOR_SILVER "  Kill a process\n"                                     \
+    BGC_COLOR_TEAL "WAKEUP proc     " BGC_COLOR_SILVER "  Wakeup a process\n"                                   \
+    BGC_COLOR_TEAL "SLEEP proc      " BGC_COLOR_SILVER "  Sleep a process\n"                                    \
+    BGC_COLOR_TEAL "FREEZE proc     " BGC_COLOR_SILVER "  Freeze a process\n"                                   \
+    BGC_COLOR_TEAL "KILLALL proc    " BGC_COLOR_SILVER "  Kill all process with criteria\n"                     \
+    BGC_COLOR_TEAL "WAKEUPALL proc  " BGC_COLOR_SILVER "  Wakeup all process with criteria\n"                   \
+    BGC_COLOR_TEAL "SLEEPALL proc   " BGC_COLOR_SILVER "  Sleep all process with criteria\n"                    \
+    BGC_COLOR_TEAL "FREEZEALL proc  " BGC_COLOR_SILVER "  Freeze all process with criteria\n"                   \
     "\n"                                                                                                \
-    COLOR_GREEN "Misc" COLOR_SILVER "\n"                                                                \
-    COLOR_TEAL "SHOW expression " COLOR_SILVER "  Evaluate and show some expression\n"                  \
-    COLOR_TEAL "SHOW            " COLOR_SILVER "  List all expressions to show\n"                       \
-    COLOR_TEAL "SHOWDEL ExpID   " COLOR_SILVER "  Delete an expression (by ID, use SHOW)\n"             \
-    COLOR_TEAL "SHOWDELALL      " COLOR_SILVER "  Delete all expression\n"                              \
-    COLOR_TEAL "STRINGS         " COLOR_SILVER "  Show all strings in memory\n"                         \
-    COLOR_TEAL "VARS            " COLOR_SILVER "  Show internals vars\n"                                \
-    COLOR_TEAL "QUIT            " COLOR_SILVER "  Kill the program and exit\n"                          \
+    BGC_COLOR_GREEN "Misc" BGC_COLOR_SILVER "\n"                                                                \
+    BGC_COLOR_TEAL "SHOW expression " BGC_COLOR_SILVER "  Evaluate and show some expression\n"                  \
+    BGC_COLOR_TEAL "SHOW            " BGC_COLOR_SILVER "  List all expressions to show\n"                       \
+    BGC_COLOR_TEAL "SHOWDEL ExpID   " BGC_COLOR_SILVER "  Delete an expression (by ID, use SHOW)\n"             \
+    BGC_COLOR_TEAL "SHOWDELALL      " BGC_COLOR_SILVER "  Delete all expression\n"                              \
+    BGC_COLOR_TEAL "STRINGS         " BGC_COLOR_SILVER "  Show all strings in memory\n"                         \
+    BGC_COLOR_TEAL "VARS            " BGC_COLOR_SILVER "  Show internals vars\n"                                \
+    BGC_COLOR_TEAL "QUIT            " BGC_COLOR_SILVER "  Kill the program and exit\n"                          \
     "\n"                                                                                                \
-    COLOR_GREEN "Keys" COLOR_SILVER "\n"                                                                \
-    COLOR_TEAL "ESC             " COLOR_SILVER "  Cancel command\n"                                     \
-    COLOR_TEAL "UP/DOWN         " COLOR_SILVER "  Command history navigation\n"                         \
-    COLOR_TEAL "PGUP/PGDN       " COLOR_SILVER "  Page Up/Page Down\n"                                  \
-    COLOR_TEAL "CTRL+CURSORS    " COLOR_SILVER "  Console scroll\n"                                     \
-    COLOR_TEAL "ALT+CURSORS     " COLOR_SILVER "  Console window size\n"                                \
-    COLOR_TEAL "SHIFT+CURSORS   " COLOR_SILVER "  List window scroll\n"                                 \
+    BGC_COLOR_GREEN "Keys" BGC_COLOR_SILVER "\n"                                                                \
+    BGC_COLOR_TEAL "ESC             " BGC_COLOR_SILVER "  Cancel command\n"                                     \
+    BGC_COLOR_TEAL "UP/DOWN         " BGC_COLOR_SILVER "  Command history navigation\n"                         \
+    BGC_COLOR_TEAL "PGUP/PGDN       " BGC_COLOR_SILVER "  Page Up/Page Down\n"                                  \
+    BGC_COLOR_TEAL "CTRL+CURSORS    " BGC_COLOR_SILVER "  Console scroll\n"                                     \
+    BGC_COLOR_TEAL "ALT+CURSORS     " BGC_COLOR_SILVER "  Console window size\n"                                \
+    BGC_COLOR_TEAL "SHIFT+CURSORS   " BGC_COLOR_SILVER "  List window scroll\n"                                 \
     "\n"                                                                                                \
     "You can evaluate free expressions in the console, and you can see/change\n"                        \
     "local, public and private vars using the '.' operator\n"                                           \
@@ -133,9 +133,9 @@
 
 #define HOTKEYHELP_SIZE 60
 
-#define HOTKEYHELP1  COLOR_NAVY "F1:" COLOR_BLACK "?\x03" COLOR_NAVY "F2:" COLOR_BLACK "Procs\x03" COLOR_NAVY "F5:" COLOR_BLACK "Go\x03" COLOR_NAVY "F7:" COLOR_BLACK "Trace\x03" COLOR_NAVY "F8:" COLOR_BLACK "Step\x03" COLOR_NAVY "F10:" COLOR_BLACK "NFrame\x03" COLOR_NAVY "F11:" COLOR_BLACK "NProc"
-#define HOTKEYHELP2  COLOR_NAVY "F1:" COLOR_BLACK "?\x03" COLOR_NAVY "F2:" COLOR_BLACK "Brief\x03" COLOR_NAVY "F6:" COLOR_BLACK "Procs\x03" COLOR_NAVY "F9:" COLOR_BLACK "Break"
-#define HOTKEYHELP3  COLOR_NAVY "F1:" COLOR_BLACK "?\x03" COLOR_NAVY "F2:" COLOR_BLACK "Brief\x03" COLOR_NAVY "F3:" COLOR_BLACK "Loc\x03" COLOR_NAVY "F4:" COLOR_BLACK "Pri\x03" COLOR_NAVY "F5:" COLOR_BLACK "Pub\x03" COLOR_NAVY "F6:" COLOR_BLACK "Types\x03" COLOR_NAVY "F9:" COLOR_BLACK "Brk"
+#define HOTKEYHELP1  BGC_COLOR_NAVY "F1:" BGC_COLOR_BLACK "?\x03" BGC_COLOR_NAVY "F2:" BGC_COLOR_BLACK "Procs\x03" BGC_COLOR_NAVY "F5:" BGC_COLOR_BLACK "Go\x03" BGC_COLOR_NAVY "F7:" BGC_COLOR_BLACK "Trace\x03" BGC_COLOR_NAVY "F8:" BGC_COLOR_BLACK "Step\x03" BGC_COLOR_NAVY "F10:" BGC_COLOR_BLACK "NFrame\x03" BGC_COLOR_NAVY "F11:" BGC_COLOR_BLACK "NProc"
+#define HOTKEYHELP2  BGC_COLOR_NAVY "F1:" BGC_COLOR_BLACK "?\x03" BGC_COLOR_NAVY "F2:" BGC_COLOR_BLACK "Brief\x03" BGC_COLOR_NAVY "F6:" BGC_COLOR_BLACK "Procs\x03" BGC_COLOR_NAVY "F9:" BGC_COLOR_BLACK "Break"
+#define HOTKEYHELP3  BGC_COLOR_NAVY "F1:" BGC_COLOR_BLACK "?\x03" BGC_COLOR_NAVY "F2:" BGC_COLOR_BLACK "Brief\x03" BGC_COLOR_NAVY "F3:" BGC_COLOR_BLACK "Loc\x03" BGC_COLOR_NAVY "F4:" BGC_COLOR_BLACK "Pri\x03" BGC_COLOR_NAVY "F5:" BGC_COLOR_BLACK "Pub\x03" BGC_COLOR_NAVY "F6:" BGC_COLOR_BLACK "Types\x03" BGC_COLOR_NAVY "F9:" BGC_COLOR_BLACK "Brk"
 
 /* --------------------------------------------------------------------------- */
 
@@ -1300,29 +1300,29 @@ static void create_debug_sysfont() {
     SDL_Surface * surface = SDL_CreateRGBSurfaceFrom(   pixels,
                                                         8,                          /* width  */
                                                         8 * nchars,                 /* height */
-                                                        gPixelFormat->BitsPerPixel, /* depth  */
+                                                        bgc_gfx_gPixelFormat->BitsPerPixel, /* depth  */
                                                         8 * 4,                      /* pitch  */
-                                                        gPixelFormat->Rmask,
-                                                        gPixelFormat->Gmask,
-                                                        gPixelFormat->Bmask,
-                                                        gPixelFormat->Amask
+                                                        bgc_gfx_gPixelFormat->Rmask,
+                                                        bgc_gfx_gPixelFormat->Gmask,
+                                                        bgc_gfx_gPixelFormat->Bmask,
+                                                        bgc_gfx_gPixelFormat->Amask
                                                     );
     if ( !surface ) return;
 //    SDL_SetColorKey( surface, SDL_TRUE, 0 );
 
-    GRAPH *map = bitmap_new( 0, 0, 0, surface );
+    bgc_graph *map = bgc_gfx_bitmap_new( 0, 0, 0, surface );
     if ( !map ) {
         SDL_FreeSurface( surface );
         return;
     }
 
-    bitmap_add_cpoint( map, 0, 0 );
+    bgc_gfx_bitmap_add_cpoint( map, 0, 0 );
 
 #ifdef USE_SDL2
-    debug_sysfont = gr_font_new_from_bitmap( map, NULL, /*CHARSET_CP850*/ CHARSET_ISO8859, CHARWIDTH, CHARHEIGHT, 0, 0, NFB_FIXEDWIDTH, letters, 0, 0, 0, 0, 0 );
+    debug_sysfont = bgc_gfx_font_new_from_bitmap( map, NULL, /*BGC_CHARSET_CP850*/ BGC_CHARSET_ISO8859, CHARWIDTH, CHARHEIGHT, 0, 0, BGC_NFB_FIXEDWIDTH, letters, 0, 0, 0, 0, 0 );
 #endif
 #ifdef USE_SDL2_GPU
-    debug_sysfont = gr_font_new_from_bitmap( map, surface, NULL, /*CHARSET_CP850*/ CHARSET_ISO8859, CHARWIDTH, CHARHEIGHT, 0, 0, NFB_FIXEDWIDTH, letters, 0, 0, 0, 0, 0 );
+    debug_sysfont = bgc_gfx_font_new_from_bitmap( map, surface, NULL, /*BGC_CHARSET_CP850*/ BGC_CHARSET_ISO8859, CHARWIDTH, CHARHEIGHT, 0, 0, BGC_NFB_FIXEDWIDTH, letters, 0, 0, 0, 0, 0 );
 #endif
 
     SDL_FreeSurface( surface );
@@ -1332,8 +1332,8 @@ static void create_debug_sysfont() {
 /* --------------------------------------------------------------------------- */
 
 static void systext_color( int64_t foreground_color ) {
-    if ( !text_foreground_color ) text_foreground_color = gr_text_alloc();
-    gr_text_setrgba_ptext( text_foreground_color, ( foreground_color >> 16 ) & 0xff, ( foreground_color >> 8 ) & 0xff, foreground_color & 0xff, 255 );
+    if ( !text_foreground_color ) text_foreground_color = bgc_gfx_text_alloc();
+    bgc_gfx_text_setrgba_ptext( text_foreground_color, ( foreground_color >> 16 ) & 0xff, ( foreground_color >> 8 ) & 0xff, foreground_color & 0xff, 255 );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -1341,10 +1341,10 @@ static void systext_color( int64_t foreground_color ) {
 static void systext_puts( int64_t x, int64_t y, char * str ) {
     uint8_t r, g, b;
 
-    gr_text_getrgba_ptext( text_foreground_color, &r, &g, &b, NULL );
-    gr_text_setrgba_ptext( text_foreground_color, r, g, b, console_alpha );
+    bgc_gfx_text_getrgba_ptext( text_foreground_color, &r, &g, &b, NULL );
+    bgc_gfx_text_setrgba_ptext( text_foreground_color, r, g, b, console_alpha );
 
-    gr_text_put( NULL, text_foreground_color, NULL, debug_sysfont, x, y, ( unsigned char * ) str );
+    bgc_gfx_text_put( NULL, text_foreground_color, NULL, debug_sysfont, x, y, ( unsigned char * ) str );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -1398,14 +1398,14 @@ static int console_printf( const char *fmt, ... ) {
     text[sizeof( text )-1] = 0;
 
     if ( *text == '[' ) {
-        int l = strlen( COLOR_GRAY ), l2 = strlen( COLOR_SILVER );
+        int l = strlen( BGC_COLOR_GRAY ), l2 = strlen( BGC_COLOR_SILVER );
         memmove( text + l, text, strlen( text ) + 1 ) ;
-        memmove( text, COLOR_GRAY, l ) ;
+        memmove( text, BGC_COLOR_GRAY, l ) ;
         ptr = strchr( text, ']' ) ;
         if ( ptr ) {
             ptr++ ;
             memmove( ptr + l2, ptr, strlen( ptr ) + 1 ) ;
-            memmove( ptr, COLOR_SILVER, l2 ) ;
+            memmove( ptr, BGC_COLOR_SILVER, l2 ) ;
         }
     }
 
@@ -1502,7 +1502,7 @@ static void console_getkey( int sym ) {
 
     if ( sym == SDLK_RETURN || sym == SDLK_KP_ENTER ) {
         console_scroll_pos = 0 ;
-        console_printf( COLOR_SILVER "> %s", console_input ) ;
+        console_printf( BGC_COLOR_SILVER "> %s", console_input ) ;
         if ( * console_input ) {
             console_putcommand( console_input );
             console_do( console_input ) ;
@@ -2029,7 +2029,7 @@ static void eval_local( DCB_PROC * proc, INSTANCE * i ) {
         }
     }
 
-    console_printf( COLOR_RED "Local or private or public variable not found" COLOR_SILVER ) ;
+    console_printf( BGC_COLOR_RED "Local or private or public variable not found" BGC_COLOR_SILVER ) ;
     result.type = RT_ERROR ;
 }
 
@@ -2062,7 +2062,7 @@ static void eval_immediate() {
     }
 
     if ( token.type != IDENTIFIER ) {
-        console_printf( COLOR_RED "Not a valid expression" COLOR_SILVER ) ;
+        console_printf( BGC_COLOR_RED "Not a valid expression" BGC_COLOR_SILVER ) ;
         result.type = RT_ERROR ;
         return ;
     }
@@ -2071,7 +2071,7 @@ static void eval_immediate() {
         get_token() ;
         eval_subexpression() ;
         if ( token.name[0] != ')' ) {
-            console_printf( COLOR_RED "Unbalanced parens" COLOR_SILVER ) ;
+            console_printf( BGC_COLOR_RED "Unbalanced parens" BGC_COLOR_SILVER ) ;
             result.type = RT_ERROR ;
             return ;
         }
@@ -2098,7 +2098,7 @@ static void eval_immediate() {
                 break;
 
             default:
-                console_printf( COLOR_RED "Operand is not a number" COLOR_SILVER ) ;
+                console_printf( BGC_COLOR_RED "Operand is not a number" BGC_COLOR_SILVER ) ;
                 result.type = RT_ERROR ;
                 return ;
         }
@@ -2130,14 +2130,14 @@ static void eval_immediate() {
                 i = i->next ;
             }
             if ( !i ) {
-                console_printf( COLOR_RED "No instance of process %s is active" COLOR_SILVER, token.name ) ;
+                console_printf( BGC_COLOR_RED "No instance of process %s is active" BGC_COLOR_SILVER, token.name ) ;
                 result.type = RT_ERROR ;
                 return ;
             }
 
             get_token() ;
             if ( token.name[0] != '.' ) {
-                console_printf( COLOR_RED "Invalid use of a process name" COLOR_SILVER ) ;
+                console_printf( BGC_COLOR_RED "Invalid use of a process name" BGC_COLOR_SILVER ) ;
                 result.type = RT_ERROR ;
                 return ;
             }
@@ -2147,7 +2147,7 @@ static void eval_immediate() {
         }
     }
 
-    console_printf( COLOR_RED "Variable does not exist (%s)" COLOR_SILVER, token.name ) ;
+    console_printf( BGC_COLOR_RED "Variable does not exist (%s)" BGC_COLOR_SILVER, token.name ) ;
     result.type = RT_ERROR ;
     return ;
 }
@@ -2171,7 +2171,7 @@ static void eval_value() {
                 i = instance_get( ( int64_t ) result.int_value ) ;
                 if ( !i ) {
                     result.type = RT_ERROR ;
-                    console_printf( COLOR_RED "Instance %"PRId64" does not exist" COLOR_SILVER, ( int64_t )result.int_value ) ;
+                    console_printf( BGC_COLOR_RED "Instance %"PRId64" does not exist" BGC_COLOR_SILVER, ( int64_t )result.int_value ) ;
                     return ;
                 }
                 get_token() ;
@@ -2180,14 +2180,14 @@ static void eval_value() {
             }
 
             if ( result.type != RT_VARIABLE || result.var.Type.BaseType[0] != TYPE_STRUCT ) {
-                console_printf( COLOR_RED "%s is not an struct" COLOR_SILVER, result.name );
+                console_printf( BGC_COLOR_RED "%s is not an struct" BGC_COLOR_SILVER, result.name );
                 result.type = RT_ERROR ;
                 return ;
             }
 
             get_token() ;
             if ( token.type != IDENTIFIER ) {
-                console_printf( COLOR_RED "%s is not a member" COLOR_SILVER, token.name ) ;
+                console_printf( BGC_COLOR_RED "%s is not a member" BGC_COLOR_SILVER, token.name ) ;
                 result.type = RT_ERROR ;
                 return ;
             }
@@ -2199,7 +2199,7 @@ static void eval_value() {
                     break ;
             }
             if ( n == v->NVars ) {
-                console_printf( COLOR_RED "%s is not a member" COLOR_SILVER, token.name ) ;
+                console_printf( BGC_COLOR_RED "%s is not a member" BGC_COLOR_SILVER, token.name ) ;
                 result.type = RT_ERROR ;
                 return ;
             }
@@ -2219,7 +2219,7 @@ static void eval_value() {
             char name[1024];
 
             if ( result.type != RT_VARIABLE || result.var.Type.BaseType[0] != TYPE_ARRAY ) {
-                console_printf( COLOR_RED "%s is not an array" COLOR_SILVER, result.name ) ;
+                console_printf( BGC_COLOR_RED "%s is not an array" BGC_COLOR_SILVER, result.name ) ;
                 result.type = RT_ERROR ;
                 return ;
             }
@@ -2232,19 +2232,19 @@ static void eval_value() {
             var2const() ;
 
             if ( result.type != RT_CONSTANT ) {
-                console_printf( COLOR_RED "%s is not an integer" COLOR_SILVER, result.name ) ;
+                console_printf( BGC_COLOR_RED "%s is not an integer" BGC_COLOR_SILVER, result.name ) ;
                 result.type = RT_ERROR ;
                 return ;
             }
 
             if ( result.int_value < 0 ) {
-                console_printf( COLOR_RED "Index (%d) less than zero" COLOR_SILVER, result.int_value ) ;
+                console_printf( BGC_COLOR_RED "Index (%d) less than zero" BGC_COLOR_SILVER, result.int_value ) ;
                 result.type = RT_ERROR ;
                 return ;
             }
 
             if ( result.int_value >= i.Type.Count[0] ) {
-                console_printf( COLOR_RED "Index (%d) out of bounds" COLOR_SILVER, result.int_value ) ;
+                console_printf( BGC_COLOR_RED "Index (%d) out of bounds" BGC_COLOR_SILVER, result.int_value ) ;
                 result.type = RT_ERROR ;
                 return ;
             }
@@ -2279,7 +2279,7 @@ static void eval_factor() {
 
         if ( result.type != RT_CONSTANT && result.type != RT_CONSTANT_DOUBLE ) {
             result.type = RT_ERROR ;
-            console_printf( COLOR_RED "Operand is not a number" COLOR_SILVER ) ;
+            console_printf( BGC_COLOR_RED "Operand is not a number" BGC_COLOR_SILVER ) ;
             return ;
         }
 
@@ -2287,7 +2287,7 @@ static void eval_factor() {
 
         if ( op > 1 && !result.int_value && result.type == RT_CONSTANT ) {
             result.type = RT_ERROR ;
-            console_printf( COLOR_RED "Divide by zero" COLOR_SILVER ) ;
+            console_printf( BGC_COLOR_RED "Divide by zero" BGC_COLOR_SILVER ) ;
             return ;
         }
 
@@ -2366,7 +2366,7 @@ static void eval_subexpression() {
                 break;
 
             default:
-                console_printf( COLOR_RED "Operand is not a number" COLOR_SILVER ) ;
+                console_printf( BGC_COLOR_RED "Operand is not a number" BGC_COLOR_SILVER ) ;
                 result.type = RT_ERROR ;
                 return ;
         }
@@ -2411,7 +2411,7 @@ static char * eval_expression( const char * here, int interactive ) {
 
     if ( token.type != NOTOKEN && token.name[0] != ',' && token.name[0] != '=' ) {
         if ( result.type != RT_ERROR ) {
-            console_printf( COLOR_RED "Invalid expression" COLOR_SILVER );
+            console_printf( BGC_COLOR_RED "Invalid expression" BGC_COLOR_SILVER );
             result.type = RT_ERROR;
         }
         return 0;
@@ -2422,14 +2422,14 @@ static char * eval_expression( const char * here, int interactive ) {
 
     if ( result.type == RT_CONSTANT ) {
         _snprintf( buffer, sizeof( buffer ), "%s = %"PRId64, part, result.int_value );
-        if ( interactive ) console_printf( COLOR_SILVER "%s", buffer ) ;
+        if ( interactive ) console_printf( BGC_COLOR_SILVER "%s", buffer ) ;
     } else
     if ( result.type == RT_CONSTANT_DOUBLE ) {
         _snprintf( buffer, sizeof( buffer ), "%s = %F", part, result.double_value );
-        if ( interactive ) console_printf( COLOR_SILVER "%s", buffer ) ;
+        if ( interactive ) console_printf( BGC_COLOR_SILVER "%s", buffer ) ;
     } else
     if ( result.type == RT_STRING ) {
-        if ( interactive ) console_printf( COLOR_SILVER "%s = \"%s\"", part, result.name ) ;
+        if ( interactive ) console_printf( BGC_COLOR_SILVER "%s = \"%s\"", part, result.name ) ;
     } else
     if ( result.type == RT_VARIABLE ) {
         lvalue = result ;
@@ -2437,7 +2437,7 @@ static char * eval_expression( const char * here, int interactive ) {
         if ( token.name[0] == '=' ) {
             if ( lvalue.type != RT_VARIABLE ) {
                 strcpy( buffer, "Not an lvalue" ) ;
-                if ( interactive ) console_printf( COLOR_RED "%s" COLOR_SILVER, buffer ) ;
+                if ( interactive ) console_printf( BGC_COLOR_RED "%s" BGC_COLOR_SILVER, buffer ) ;
                 return buffer ;
             }
             get_token() ;
@@ -2497,7 +2497,7 @@ static char * eval_expression( const char * here, int interactive ) {
             else
             {
                 strcpy( buffer, "Invalid assignation" ) ;
-                if ( interactive ) console_printf( COLOR_RED "%s" COLOR_SILVER, buffer ) ;
+                if ( interactive ) console_printf( BGC_COLOR_RED "%s" BGC_COLOR_SILVER, buffer ) ;
                 return buffer ;
             }
         }
@@ -2573,12 +2573,12 @@ static void console_instance_dump( INSTANCE * father, int indent ) {
         case STATUS_FROZEN      :   strcat( line, "[F]" ) ; break ;
     }
 
-    console_printf( COLOR_SILVER "%s", line ) ;
+    console_printf( BGC_COLOR_SILVER "%s", line ) ;
 
     if ( !( son = LOCINT64( libmod_debug, i, SON ) ) ) return ;
 
     next = instance_get( son ) ;
-    if ( !next ) console_printf( COLOR_RED "\12**PANIC**\7 SON %d does not exist" COLOR_SILVER, son ) ;
+    if ( !next ) console_printf( BGC_COLOR_RED "\12**PANIC**\7 SON %d does not exist" BGC_COLOR_SILVER, son ) ;
 
     i = next ;
 
@@ -2614,13 +2614,13 @@ static void console_instance_dump( INSTANCE * father, int indent ) {
                 case STATUS_SLEEPING    :   strcat( line, "[S]" ) ; break ;
                 case STATUS_FROZEN      :   strcat( line, "[F]" ) ; break ;
             }
-            console_printf( COLOR_SILVER "%s", line ) ;
+            console_printf( BGC_COLOR_SILVER "%s", line ) ;
         }
 
         int64_t bigbro;
         if ( ( bigbro = LOCINT64( libmod_debug, i, BIGBRO ) ) ) {
             next = instance_get( bigbro ) ;
-            if ( !next ) console_printf( COLOR_RED "\12**PANIC**\7 BIGBRO %d does not exist" COLOR_SILVER, bigbro ) ;
+            if ( !next ) console_printf( BGC_COLOR_RED "\12**PANIC**\7 BIGBRO %d does not exist" BGC_COLOR_SILVER, bigbro ) ;
             i = next ;
         } else
             break ;
@@ -2633,7 +2633,7 @@ static void console_instance_dump( INSTANCE * father, int indent ) {
 static void console_instance_dump_all() {
     INSTANCE * i ;
 
-    console_printf( COLOR_GREEN "INSTANCES TREE" COLOR_SILVER "\n\n" );
+    console_printf( BGC_COLOR_GREEN "INSTANCES TREE" BGC_COLOR_SILVER "\n\n" );
 
     for ( i = first_instance ; i ; i = i->next ) {
         int64_t father;
@@ -2650,28 +2650,28 @@ static void console_instance_dump_all() {
 static void console_instance_dump_all_brief() {
     INSTANCE * i ;
     char status[32] ;
-    int sz = 20 + strlen( COLOR_BLACK );
+    int sz = 20 + strlen( BGC_COLOR_BLACK );
 
-    console_printf( COLOR_GREEN "INSTANCES BRIEF LIST" COLOR_SILVER "\n\n" );
-    console_printf( COLOR_GREEN "Id         Father     Status               Name" COLOR_SILVER "\n" );
+    console_printf( BGC_COLOR_GREEN "INSTANCES BRIEF LIST" BGC_COLOR_SILVER "\n\n" );
+    console_printf( BGC_COLOR_GREEN "Id         Father     Status               Name" BGC_COLOR_SILVER "\n" );
 
     for ( i = first_instance ; i ; i = i->next ) {
         status[0] = '\0';
         if ( LOCQWORD( libmod_debug, i, STATUS ) & STATUS_WAITING_MASK ) strcat( status, "wait+" );
         if ( LOCQWORD( libmod_debug, i, STATUS ) & STATUS_PAUSED_MASK  ) strcat( status, "pause+" );
         switch ( LOCQWORD( libmod_debug, i, STATUS ) & ~( STATUS_WAITING_MASK | STATUS_PAUSED_MASK ) ) {
-            case STATUS_DEAD        :   strcat( status, COLOR_OLIVE  "dead"     ) ; break ;
-            case STATUS_KILLED      :   strcat( status, COLOR_RED    "killed"   ) ; break ;
-            case STATUS_SLEEPING    :   strcat( status, COLOR_BLUE   "sleeping" ) ; break ;
-            case STATUS_FROZEN      :   strcat( status, COLOR_TEAL   "frozen"   ) ; break ;
-            case STATUS_RUNNING     :   strcat( status, COLOR_LIME   "running"  ) ; break ;
+            case STATUS_DEAD        :   strcat( status, BGC_COLOR_OLIVE  "dead"     ) ; break ;
+            case STATUS_KILLED      :   strcat( status, BGC_COLOR_RED    "killed"   ) ; break ;
+            case STATUS_SLEEPING    :   strcat( status, BGC_COLOR_BLUE   "sleeping" ) ; break ;
+            case STATUS_FROZEN      :   strcat( status, BGC_COLOR_TEAL   "frozen"   ) ; break ;
+            case STATUS_RUNNING     :   strcat( status, BGC_COLOR_LIME   "running"  ) ; break ;
         }
 
         int64_t father = LOCINT64( libmod_debug, i, FATHER );
 
-        console_printf( "%-10d %s%-10d" COLOR_GRAY " %-*.*s " COLOR_WHITE "%s" COLOR_SILVER "\n",
+        console_printf( "%-10d %s%-10d" BGC_COLOR_GRAY " %-*.*s " BGC_COLOR_WHITE "%s" BGC_COLOR_SILVER "\n",
                 LOCINT64( libmod_debug, i, PROCESS_ID ),
-                instance_get( father ) ? "" : COLOR_RED,
+                instance_get( father ) ? "" : BGC_COLOR_RED,
                 father,
                 sz,
                 sz,
@@ -2696,43 +2696,43 @@ static INSTANCE * console_list_current_instance = NULL;
 static void show_list_window() {
     int n;
     int pos = console_list_y_pos[console_list_current] > console_y / CHARHEIGHT - 2 ? console_list_y_pos[console_list_current] - ( console_y / CHARHEIGHT - 2 ) : 0 ;
-    int x = ( scr_width - console_columns * CHARWIDTH ) / 2 + ( console_columns - WINDOW_LIST_COLS ) * CHARWIDTH ;
+    int x = ( bgc_gfx_scr_width - console_columns * CHARWIDTH ) / 2 + ( console_columns - WINDOW_LIST_COLS ) * CHARWIDTH ;
     int y = 0;
     char * font_color = NULL;
 
-    int64_t __drawing_blend_mode = drawing_blend_mode;
-    uint8_t __drawing_color_r = drawing_color_r;
-    uint8_t __drawing_color_g = drawing_color_g;
-    uint8_t __drawing_color_b = drawing_color_b;
-    uint8_t __drawing_color_a = drawing_color_a;
+    int64_t __drawing_blend_mode = bgc_gfx_drawing_blend_mode;
+    uint8_t __drawing_color_r = bgc_gfx_drawing_color_r;
+    uint8_t __drawing_color_g = bgc_gfx_drawing_color_g;
+    uint8_t __drawing_color_b = bgc_gfx_drawing_color_b;
+    uint8_t __drawing_color_a = bgc_gfx_drawing_color_a;
 
     systext_color( 0x000000 ) ;
 
-    drawing_blend_mode = 0; drawing_color_r = 0x00; drawing_color_g = 0xC0; drawing_color_b = 0xC0; drawing_color_a = console_alpha;
-    draw_rectangle_filled( NULL, NULL, x, y, WINDOW_LIST_COLS * CHARWIDTH, CHARHEIGHT );
+    bgc_gfx_drawing_blend_mode = 0; bgc_gfx_drawing_color_r = 0x00; bgc_gfx_drawing_color_g = 0xC0; bgc_gfx_drawing_color_b = 0xC0; bgc_gfx_drawing_color_a = console_alpha;
+    bgc_gfx_draw_rectangle_filled( NULL, NULL, x, y, WINDOW_LIST_COLS * CHARWIDTH, CHARHEIGHT );
 
     switch ( console_list_current ) {
         case    0:
             console_list_y_max[0] = procdef_count ;
 
-            systext_puts( x, y, COLOR_BLACK "PROCESS TYPES" );
+            systext_puts( x, y, BGC_COLOR_BLACK "PROCESS TYPES" );
             for ( n = 0 ; pos + n < procdef_count && y < console_y - CHARHEIGHT ; n++ ) {
                 y += CHARHEIGHT;
 
-                font_color = COLOR_WHITE;
+                font_color = BGC_COLOR_WHITE;
 
                 if ( console_list_y_pos[console_list_current] == pos + n ) {
                     if ( procs[pos + n].breakpoint )
-                        drawing_blend_mode = 0, drawing_color_r = 0x80, drawing_color_g = 0x00, drawing_color_b = 0x80, drawing_color_a = console_alpha;
+                        bgc_gfx_drawing_blend_mode = 0, bgc_gfx_drawing_color_r = 0x80, bgc_gfx_drawing_color_g = 0x00, bgc_gfx_drawing_color_b = 0x80, bgc_gfx_drawing_color_a = console_alpha;
                     else
-                        drawing_blend_mode = 0, drawing_color_r = 0x00, drawing_color_g = 0x00, drawing_color_b = 0x80, drawing_color_a = console_alpha;
+                        bgc_gfx_drawing_blend_mode = 0, bgc_gfx_drawing_color_r = 0x00, bgc_gfx_drawing_color_g = 0x00, bgc_gfx_drawing_color_b = 0x80, bgc_gfx_drawing_color_a = console_alpha;
                 } else {
                     if ( procs[pos + n].breakpoint )
-                        drawing_blend_mode = 0, drawing_color_r = 0x80, drawing_color_g = 0x00, drawing_color_b = 0x00, drawing_color_a = console_alpha;
+                        bgc_gfx_drawing_blend_mode = 0, bgc_gfx_drawing_color_r = 0x80, bgc_gfx_drawing_color_g = 0x00, bgc_gfx_drawing_color_b = 0x00, bgc_gfx_drawing_color_a = console_alpha;
                     else
-                        font_color = COLOR_BLACK, drawing_blend_mode = 0, drawing_color_r = 0xC0, drawing_color_g = 0xC0, drawing_color_b = 0xC0, drawing_color_a = console_alpha;
+                        font_color = BGC_COLOR_BLACK, bgc_gfx_drawing_blend_mode = 0, bgc_gfx_drawing_color_r = 0xC0, bgc_gfx_drawing_color_g = 0xC0, bgc_gfx_drawing_color_b = 0xC0, bgc_gfx_drawing_color_a = console_alpha;
                 }
-                draw_rectangle_filled( NULL, NULL, x, y, WINDOW_LIST_COLS * CHARWIDTH, CHARHEIGHT );
+                bgc_gfx_draw_rectangle_filled( NULL, NULL, x, y, WINDOW_LIST_COLS * CHARWIDTH, CHARHEIGHT );
                 systext_puts( x, y, font_color );
                 if ( console_list_x_pos[console_list_current] < strlen( procs[pos + n].name ) )
                     systext_puts( x, y, &procs[pos + n].name[console_list_x_pos[console_list_current]] );
@@ -2748,7 +2748,7 @@ static void show_list_window() {
 
             console_list_y_max[1] = 0 ;
 
-            systext_puts( x, y, COLOR_BLACK "INSTANCES" );
+            systext_puts( x, y, BGC_COLOR_BLACK "INSTANCES" );
 
             for ( c = 0, n = 0, i = first_instance ; i ; i = i->next, c++ ) {
                 console_list_y_max[1]++ ;
@@ -2756,22 +2756,22 @@ static void show_list_window() {
                 if ( c < pos || y >= console_y - CHARHEIGHT ) continue ;
                 y += CHARHEIGHT;
 
-                font_color = COLOR_WHITE;
+                font_color = BGC_COLOR_WHITE;
 
                 if ( console_list_y_pos[console_list_current] == pos + n ) {
                     console_list_current_instance = i;
                     if ( i->breakpoint )
-                        drawing_blend_mode = 0, drawing_color_r = 0x80, drawing_color_g = 0x00, drawing_color_b = 0x80, drawing_color_a = console_alpha;
+                        bgc_gfx_drawing_blend_mode = 0, bgc_gfx_drawing_color_r = 0x80, bgc_gfx_drawing_color_g = 0x00, bgc_gfx_drawing_color_b = 0x80, bgc_gfx_drawing_color_a = console_alpha;
                     else
-                        drawing_blend_mode = 0, drawing_color_r = 0x00, drawing_color_g = 0x00, drawing_color_b = 0x80, drawing_color_a = console_alpha;
+                        bgc_gfx_drawing_blend_mode = 0, bgc_gfx_drawing_color_r = 0x00, bgc_gfx_drawing_color_g = 0x00, bgc_gfx_drawing_color_b = 0x80, bgc_gfx_drawing_color_a = console_alpha;
                 } else {
                     if ( i->breakpoint )
-                        drawing_blend_mode = 0, drawing_color_r = 0x80, drawing_color_g = 0x00, drawing_color_b = 0x00, drawing_color_a = console_alpha;
+                        bgc_gfx_drawing_blend_mode = 0, bgc_gfx_drawing_color_r = 0x80, bgc_gfx_drawing_color_g = 0x00, bgc_gfx_drawing_color_b = 0x00, bgc_gfx_drawing_color_a = console_alpha;
                     else
-                        font_color = COLOR_BLACK, drawing_blend_mode = 0, drawing_color_r = 0xC0, drawing_color_g = 0xC0, drawing_color_b = 0xC0, drawing_color_a = console_alpha;
+                        font_color = BGC_COLOR_BLACK, bgc_gfx_drawing_blend_mode = 0, bgc_gfx_drawing_color_r = 0xC0, bgc_gfx_drawing_color_g = 0xC0, bgc_gfx_drawing_color_b = 0xC0, bgc_gfx_drawing_color_a = console_alpha;
                 }
 
-                draw_rectangle_filled( NULL, NULL, x, y, WINDOW_LIST_COLS * CHARWIDTH, CHARHEIGHT );
+                bgc_gfx_draw_rectangle_filled( NULL, NULL, x, y, WINDOW_LIST_COLS * CHARWIDTH, CHARHEIGHT );
                 systext_puts( x, y, font_color );
 
                 status[0] = '\0';
@@ -2798,7 +2798,7 @@ static void show_list_window() {
         }
         break;
     }
-    drawing_blend_mode = __drawing_blend_mode; drawing_color_r = __drawing_color_r; drawing_color_g = __drawing_color_g; drawing_color_b = __drawing_color_b; drawing_color_a = __drawing_color_a;
+    bgc_gfx_drawing_blend_mode = __drawing_blend_mode; bgc_gfx_drawing_color_r = __drawing_color_r; bgc_gfx_drawing_color_g = __drawing_color_g; bgc_gfx_drawing_color_b = __drawing_color_b; bgc_gfx_drawing_color_a = __drawing_color_a;
 }
 
 /* --------------------------------------------------------------------------- */
@@ -2815,7 +2815,7 @@ static INSTANCE * findproc( INSTANCE * last, char * action, char * ptr ) {
                 if ( LOCINT64( libmod_debug, i, PROCESS_ID ) == procno )
                     break;
             if ( !i ) {
-                console_printf( COLOR_RED "Instance %d does not exist" COLOR_SILVER, procno );
+                console_printf( BGC_COLOR_RED "Instance %d does not exist" BGC_COLOR_SILVER, procno );
                 return NULL;
             }
         } else {
@@ -2834,14 +2834,14 @@ static INSTANCE * findproc( INSTANCE * last, char * action, char * ptr ) {
                 if ( dcb.proc[procno].data.ID == dcb.id[n].Code )
                     break;
             if ( procno == ( int64_t )dcb.data.NProcs ) {
-                console_printf( COLOR_RED "Unknown process %s" COLOR_SILVER, action );
+                console_printf( BGC_COLOR_RED "Unknown process %s" BGC_COLOR_SILVER, action );
                 return NULL;
             }
             for ( i = last ? last->next : first_instance ; i ; i = i->next )
                 if ( i->proc->type == procno )
                     break;
             if ( !i && !last ) {
-                console_printf( COLOR_RED "No instance of process %s created" COLOR_SILVER, action );
+                console_printf( BGC_COLOR_RED "No instance of process %s created" BGC_COLOR_SILVER, action );
                 return NULL;
             }
         }
@@ -2931,10 +2931,10 @@ static void console_do( const char * cmd ) {
                     if ( LOCINT64( libmod_debug, i, PROCESS_ID ) == procno )
                         break;
                 if ( !i ) {
-                    console_printf( COLOR_RED "Instance %d does not exist" COLOR_SILVER, procno );
+                    console_printf( BGC_COLOR_RED "Instance %d does not exist" BGC_COLOR_SILVER, procno );
                 } else {
                     i->breakpoint = 1;
-                    console_printf( COLOR_SILVER "OK" );
+                    console_printf( BGC_COLOR_SILVER "OK" );
                 }
             } else {
                 aptr = action;
@@ -2946,10 +2946,10 @@ static void console_do( const char * cmd ) {
                 if ( *action ) {
                     p = procdef_get_by_name( action );
                     if ( !p ) {
-                        console_printf( COLOR_RED "Process type %d does not exist" COLOR_SILVER, action );
+                        console_printf( BGC_COLOR_RED "Process type %d does not exist" BGC_COLOR_SILVER, action );
                     } else {
                         p->breakpoint = 1;
-                        console_printf( COLOR_SILVER "OK" );
+                        console_printf( BGC_COLOR_SILVER "OK" );
                     }
                 }
             }
@@ -2958,10 +2958,10 @@ static void console_do( const char * cmd ) {
             for ( n = 0 ; n < procdef_count; n++ ) {
                 if ( procs[n].breakpoint ) {
                     if ( !f ) {
-                        console_printf( COLOR_GREEN "PROCESS TYPE BREAKPOINTS" COLOR_SILVER "\n\n" );
+                        console_printf( BGC_COLOR_GREEN "PROCESS TYPE BREAKPOINTS" BGC_COLOR_SILVER "\n\n" );
                         f = 1;
                     }
-                    console_printf( COLOR_SILVER "%s\n", procs[n].name );
+                    console_printf( BGC_COLOR_SILVER "%s\n", procs[n].name );
                 }
             }
             if ( f )
@@ -2971,10 +2971,10 @@ static void console_do( const char * cmd ) {
             for ( i = first_instance ; i ; i = i->next ) {
                 if ( i->breakpoint ) {
                     if ( !f ) {
-                        console_printf( COLOR_GREEN "PROCESS BREAKPOINTS" COLOR_SILVER "\n\n" );
+                        console_printf( BGC_COLOR_GREEN "PROCESS BREAKPOINTS" BGC_COLOR_SILVER "\n\n" );
                         f = 1;
                     }
-                    console_printf( COLOR_SILVER "%"PRId64, LOCINT64( libmod_debug, i, PROCESS_ID ) );
+                    console_printf( BGC_COLOR_SILVER "%"PRId64, LOCINT64( libmod_debug, i, PROCESS_ID ) );
                 }
             }
             if ( f ) console_printf( "\n" );
@@ -2984,25 +2984,25 @@ static void console_do( const char * cmd ) {
 
     if ( strcmp( action, "BREAKALL" ) == 0 ) {
         for ( i = first_instance ; i ; i = i->next ) i->breakpoint = 1;
-        console_printf( COLOR_SILVER "OK" );
+        console_printf( BGC_COLOR_SILVER "OK" );
         return ;
     }
 
     if ( strcmp( action, "BREAKALLTYPES" ) == 0 ) {
         for ( n = 0 ; n < procdef_count; n++ ) procs[n].breakpoint = 1;
-        console_printf( COLOR_SILVER "OK" );
+        console_printf( BGC_COLOR_SILVER "OK" );
         return ;
     }
 
     if ( strcmp( action, "DELETEALL" ) == 0 ) {
         for ( i = first_instance ; i ; i = i->next ) i->breakpoint = 0;
-        console_printf( COLOR_SILVER "OK" );
+        console_printf( BGC_COLOR_SILVER "OK" );
         return ;
     }
 
     if ( strcmp( action, "DELETEALLTYPES" ) == 0 ) {
         for ( n = 0 ; n < procdef_count; n++ ) procs[n].breakpoint = 0;
-        console_printf( COLOR_SILVER "OK" );
+        console_printf( BGC_COLOR_SILVER "OK" );
         return ;
     }
 
@@ -3014,10 +3014,10 @@ static void console_do( const char * cmd ) {
                     if ( LOCINT64( libmod_debug, i, PROCESS_ID ) == procno )
                         break;
                 if ( !i ) {
-                    console_printf( COLOR_RED "Instance %d does not exist" COLOR_SILVER, procno );
+                    console_printf( BGC_COLOR_RED "Instance %d does not exist" BGC_COLOR_SILVER, procno );
                 } else {
                     i->breakpoint = 0;
-                    console_printf( COLOR_SILVER "OK" );
+                    console_printf( BGC_COLOR_SILVER "OK" );
                 }
             } else {
                 aptr = action;
@@ -3028,10 +3028,10 @@ static void console_do( const char * cmd ) {
 
                 p = procdef_get_by_name( action );
                 if ( !p ) {
-                    console_printf( COLOR_RED "Process type %d does not exist" COLOR_SILVER, procno );
+                    console_printf( BGC_COLOR_RED "Process type %d does not exist" BGC_COLOR_SILVER, procno );
                 } else {
                     p->breakpoint = 0;
-                    console_printf( COLOR_SILVER "OK" );
+                    console_printf( BGC_COLOR_SILVER "OK" );
                 }
             }
         }
@@ -3073,7 +3073,7 @@ static void console_do( const char * cmd ) {
             }
         } else if ( show_public ) {
             if ( !i ) {
-                console_printf( COLOR_SILVER "Use: PUBLICS process" );
+                console_printf( BGC_COLOR_SILVER "Use: PUBLICS process" );
                 return;
             }
             for ( var = 0 ; var < dcb.proc[i->proc->type].data.NPubVars ; var++ ) {
@@ -3087,7 +3087,7 @@ static void console_do( const char * cmd ) {
             }
         } else {
             if ( !i ) {
-                console_printf( COLOR_SILVER "Use: PRIVATES process" );
+                console_printf( BGC_COLOR_SILVER "Use: PRIVATES process" );
                 return;
             }
             for ( var = 0 ; var < dcb.proc[i->proc->type].data.NPriVars ; var++ ) {
@@ -3109,13 +3109,13 @@ static void console_do( const char * cmd ) {
             char * res = eval_expression( ptr, 0 );
 
             if ( !res || result.type == RT_STRING ) {
-                console_printf( COLOR_RED "Invalid argument" COLOR_SILVER );
+                console_printf( BGC_COLOR_RED "Invalid argument" BGC_COLOR_SILVER );
                 return ;
             }
 
             for ( n = 0; n < MAX_EXPRESSIONS; n++ ) {
                 if ( show_expression[n] && !strcmp( show_expression[n], ptr ) ) {
-                    console_printf( COLOR_RED "Already exists" COLOR_SILVER );
+                    console_printf( BGC_COLOR_RED "Already exists" BGC_COLOR_SILVER );
                     return ;
                 }
             }
@@ -3124,12 +3124,12 @@ static void console_do( const char * cmd ) {
                 if ( !show_expression[n] ) {
                     show_expression[n] = strdup( ptr );
                     show_expression_count++;
-                    console_printf( COLOR_SILVER "OK" );
+                    console_printf( BGC_COLOR_SILVER "OK" );
                     return;
                 }
             }
 
-            console_printf( COLOR_RED "No more expressions are possibles" COLOR_SILVER );
+            console_printf( BGC_COLOR_RED "No more expressions are possibles" BGC_COLOR_SILVER );
         } else {
             int nn = 0;
             for ( n = 0; n < MAX_EXPRESSIONS; n++ ) {
@@ -3139,7 +3139,7 @@ static void console_do( const char * cmd ) {
                 }
             }
 
-            if ( !nn ) console_printf( COLOR_RED "No expressions availables" COLOR_SILVER );
+            if ( !nn ) console_printf( BGC_COLOR_RED "No expressions availables" BGC_COLOR_SILVER );
         }
 
         return;
@@ -3157,13 +3157,13 @@ static void console_do( const char * cmd ) {
                     free( show_expression[pos] );
                     show_expression[pos] = NULL;
                     show_expression_count--;
-                    console_printf( COLOR_SILVER "OK" );
+                    console_printf( BGC_COLOR_SILVER "OK" );
                     return;
                 }
             }
         }
 
-        console_printf( COLOR_RED "Invalid argument" COLOR_SILVER );
+        console_printf( BGC_COLOR_RED "Invalid argument" BGC_COLOR_SILVER );
 
         return;
     }
@@ -3176,7 +3176,7 @@ static void console_do( const char * cmd ) {
                 show_expression_count--;
             }
         }
-        console_printf( COLOR_SILVER "OK" );
+        console_printf( BGC_COLOR_SILVER "OK" );
         return;
     }
 
@@ -3184,35 +3184,35 @@ static void console_do( const char * cmd ) {
         for ( var = 0 ; var < N_CONSOLE_VARS ; var++ ) {
             switch ( console_vars[var].type ) {
                 case CON_QWORD:
-                    console_printf( COLOR_SILVER "%s = %"PRIu64"\n", console_vars[var].name, *( uint64_t * )console_vars[var].value ) ;
+                    console_printf( BGC_COLOR_SILVER "%s = %"PRIu64"\n", console_vars[var].name, *( uint64_t * )console_vars[var].value ) ;
                     break;
 
                 case CON_QWORD_HEX:
-                    console_printf( COLOR_SILVER "%s = %016Xh\n", console_vars[var].name, *( uint64_t * )console_vars[var].value ) ;
+                    console_printf( BGC_COLOR_SILVER "%s = %016Xh\n", console_vars[var].name, *( uint64_t * )console_vars[var].value ) ;
                     break;
 
                 case CON_DWORD:
-                    console_printf( COLOR_SILVER "%s = %"PRIu32"\n", console_vars[var].name, *( uint32_t * )console_vars[var].value ) ;
+                    console_printf( BGC_COLOR_SILVER "%s = %"PRIu32"\n", console_vars[var].name, *( uint32_t * )console_vars[var].value ) ;
                     break;
 
                 case CON_DWORD_HEX:
-                    console_printf( COLOR_SILVER "%s = %08Xh\n", console_vars[var].name, *( uint32_t * )console_vars[var].value ) ;
+                    console_printf( BGC_COLOR_SILVER "%s = %08Xh\n", console_vars[var].name, *( uint32_t * )console_vars[var].value ) ;
                     break;
 
                 case CON_WORD:
-                    console_printf( COLOR_SILVER "%s = %u\n", console_vars[var].name, *( uint16_t * )console_vars[var].value ) ;
+                    console_printf( BGC_COLOR_SILVER "%s = %u\n", console_vars[var].name, *( uint16_t * )console_vars[var].value ) ;
                     break;
 
                 case CON_WORD_HEX:
-                    console_printf( COLOR_SILVER "%s = %04Xh\n", console_vars[var].name, *( uint16_t * )console_vars[var].value ) ;
+                    console_printf( BGC_COLOR_SILVER "%s = %04Xh\n", console_vars[var].name, *( uint16_t * )console_vars[var].value ) ;
                     break;
 
                 case CON_BYTE:
-                    console_printf( COLOR_SILVER "%s = %u\n", console_vars[var].name, *( uint8_t * )console_vars[var].value ) ;
+                    console_printf( BGC_COLOR_SILVER "%s = %u\n", console_vars[var].name, *( uint8_t * )console_vars[var].value ) ;
                     break;
 
                 case CON_BYTE_HEX:
-                    console_printf( COLOR_SILVER "%s = %02Xh\n", console_vars[var].name, *( uint8_t * )console_vars[var].value ) ;
+                    console_printf( BGC_COLOR_SILVER "%s = %02Xh\n", console_vars[var].name, *( uint8_t * )console_vars[var].value ) ;
                     break;
             }
         }
@@ -3232,7 +3232,7 @@ static void console_do( const char * cmd ) {
                 p = procdef_get_by_name( action );
                 if ( p ) {
                     token_ptr = ptr ;
-                    console_printf( COLOR_SILVER "%s", ptr );
+                    console_printf( BGC_COLOR_SILVER "%s", ptr );
                     INSTANCE * inst = instance_new( p, NULL );
 
                     for ( n = 0; n < p->params; n++ ) {
@@ -3301,7 +3301,7 @@ static void console_do( const char * cmd ) {
                                     case    TYPE_STRING:
                                     default:
                                         instance_destroy( inst );
-                                        console_printf( COLOR_RED "Invalid argument %d" COLOR_SILVER, n );
+                                        console_printf( BGC_COLOR_RED "Invalid argument %d" BGC_COLOR_SILVER, n );
                                         return;
                                 }
                                 break;
@@ -3314,13 +3314,13 @@ static void console_do( const char * cmd ) {
                             case RT_VARIABLE:
                             default:
                                 instance_destroy( inst );
-                                console_printf( COLOR_RED "Invalid argument %d" COLOR_SILVER, n );
+                                console_printf( BGC_COLOR_RED "Invalid argument %d" BGC_COLOR_SILVER, n );
                                 return;
                         }
                     }
-                    console_printf( COLOR_SILVER "Process %s is executed", p->name );
+                    console_printf( BGC_COLOR_SILVER "Process %s is executed", p->name );
                 } else {
-                    console_printf( COLOR_RED "Process %s not found" COLOR_SILVER, action );
+                    console_printf( BGC_COLOR_RED "Process %s not found" BGC_COLOR_SILVER, action );
                 }
                 return;
             }
@@ -3362,7 +3362,7 @@ static void console_do( const char * cmd ) {
         }
 
         if ( oaction ) free( oaction );
-        if ( found ) console_printf( COLOR_SILVER "OK" );
+        if ( found ) console_printf( BGC_COLOR_SILVER "OK" );
         return ;
     }
 
@@ -3392,7 +3392,7 @@ static void console_do( const char * cmd ) {
                 LOCQWORD( libmod_debug, i, STATUS ) = ( LOCQWORD( libmod_debug, i, STATUS ) & ( STATUS_WAITING_MASK | STATUS_PAUSED_MASK ) ) | STATUS_FROZEN ;
                 break;
         }
-        console_printf( COLOR_SILVER "OK" );
+        console_printf( BGC_COLOR_SILVER "OK" );
         return ;
     }
 
@@ -3415,7 +3415,7 @@ static void console_do( const char * cmd ) {
                         if ( result.type != RT_ERROR )
                             *( int64_t * )console_vars[var].value = ( int64_t ) result.int_value ;
                     }
-                    console_printf( COLOR_SILVER "%s = %"PRId64, console_vars[var].name, *( int64_t * )console_vars[var].value ) ;
+                    console_printf( BGC_COLOR_SILVER "%s = %"PRId64, console_vars[var].name, *( int64_t * )console_vars[var].value ) ;
                     return ;
 
                 case CON_QWORD_HEX:
@@ -3425,7 +3425,7 @@ static void console_do( const char * cmd ) {
                         if ( result.type != RT_ERROR )
                             *( int64_t * )console_vars[var].value = ( int64_t ) result.int_value ;
                     }
-                    console_printf( COLOR_SILVER "%s = %016Xh\n", console_vars[var].name, *( int64_t * )console_vars[var].value ) ;
+                    console_printf( BGC_COLOR_SILVER "%s = %016Xh\n", console_vars[var].name, *( int64_t * )console_vars[var].value ) ;
                     return ;
 
                 case CON_DWORD:
@@ -3435,7 +3435,7 @@ static void console_do( const char * cmd ) {
                         if ( result.type != RT_ERROR )
                             *( int32_t * )console_vars[var].value = ( int32_t ) ( result.int_value < 0 ? 0 : result.int_value > 4294967295LL ? 4294967295LL : result.int_value ); ;
                     }
-                    console_printf( COLOR_SILVER "%s = %"PRId32, console_vars[var].name, *( int32_t * )console_vars[var].value ) ;
+                    console_printf( BGC_COLOR_SILVER "%s = %"PRId32, console_vars[var].name, *( int32_t * )console_vars[var].value ) ;
                     return ;
 
                 case CON_DWORD_HEX:
@@ -3445,7 +3445,7 @@ static void console_do( const char * cmd ) {
                         if ( result.type != RT_ERROR )
                             *( int32_t * )console_vars[var].value = ( int32_t ) ( result.int_value < 0 ? 0 : result.int_value > 1674294967295LL ? 4294967295LL : result.int_value ); ;
                     }
-                    console_printf( COLOR_SILVER "%s = %08Xh\n", console_vars[var].name, *( int32_t * )console_vars[var].value ) ;
+                    console_printf( BGC_COLOR_SILVER "%s = %08Xh\n", console_vars[var].name, *( int32_t * )console_vars[var].value ) ;
                     return ;
 
                 case CON_WORD:
@@ -3455,7 +3455,7 @@ static void console_do( const char * cmd ) {
                         if ( result.type != RT_ERROR )
                             *( int16_t * )console_vars[var].value = ( int16_t ) ( result.int_value < 0 ? 0 : result.int_value > 65535 ? 65535 : result.int_value ); ;
                     }
-                    console_printf( COLOR_SILVER "%s = %d", console_vars[var].name, *( int16_t * )console_vars[var].value ) ;
+                    console_printf( BGC_COLOR_SILVER "%s = %d", console_vars[var].name, *( int16_t * )console_vars[var].value ) ;
                     return ;
 
                 case CON_WORD_HEX:
@@ -3465,7 +3465,7 @@ static void console_do( const char * cmd ) {
                         if ( result.type != RT_ERROR )
                             *( int16_t * )console_vars[var].value = ( int16_t ) ( result.int_value < 0 ? 0 : result.int_value > 65535 ? 65535 : result.int_value ); ;
                     }
-                    console_printf( COLOR_SILVER "%s = %04Xh\n", console_vars[var].name, *( int16_t * )console_vars[var].value ) ;
+                    console_printf( BGC_COLOR_SILVER "%s = %04Xh\n", console_vars[var].name, *( int16_t * )console_vars[var].value ) ;
                     return ;
 
                 case CON_BYTE:
@@ -3475,7 +3475,7 @@ static void console_do( const char * cmd ) {
                         if ( result.type != RT_ERROR )
                             *( int8_t * )console_vars[var].value = ( int8_t ) ( result.int_value < 0 ? 0 : result.int_value > 255 ? 255 : result.int_value );
                     }
-                    console_printf( COLOR_SILVER "%s = %d", console_vars[var].name, *( int16_t * )console_vars[var].value ) ;
+                    console_printf( BGC_COLOR_SILVER "%s = %d", console_vars[var].name, *( int16_t * )console_vars[var].value ) ;
                     return ;
 
                 case CON_BYTE_HEX:
@@ -3485,7 +3485,7 @@ static void console_do( const char * cmd ) {
                         if ( result.type != RT_ERROR )
                             *( int8_t * )console_vars[var].value = ( int8_t ) ( result.int_value < 0 ? 0 : result.int_value > 255 ? 255 : result.int_value );
                     }
-                    console_printf( COLOR_SILVER "%s = %02Xh\n", console_vars[var].name, *( int8_t * )console_vars[var].value ) ;
+                    console_printf( BGC_COLOR_SILVER "%s = %02Xh\n", console_vars[var].name, *( int8_t * )console_vars[var].value ) ;
                     return ;
 
             }
@@ -3536,7 +3536,7 @@ static int console_keyboard_handler_cb( SDL_Keysym k ) {
                 }
 
                 if ( k.sym == SDLK_RIGHT ) {
-                    if ( console_columns < scr_width / CHARWIDTH ) console_columns++ ;
+                    if ( console_columns < bgc_gfx_scr_width / CHARWIDTH ) console_columns++ ;
                     return 1;
                 }
 
@@ -3546,7 +3546,7 @@ static int console_keyboard_handler_cb( SDL_Keysym k ) {
                 }
 
                 if ( k.sym == SDLK_DOWN ) {
-                    if ( console_lines < scr_height / CHARHEIGHT ) console_lines++ ;
+                    if ( console_lines < bgc_gfx_scr_height / CHARHEIGHT ) console_lines++ ;
                     return 1;
                 }
             }
@@ -3582,7 +3582,7 @@ static int console_keyboard_handler_cb( SDL_Keysym k ) {
 
                     if ( k.sym == SDLK_F3 ) {
                         int64_t id = LOCINT64( libmod_debug, console_list_current_instance, PROCESS_ID ) ;
-                        console_printf( COLOR_GREEN "%s (%d) LOCALS" COLOR_SILVER "\n\n",
+                        console_printf( BGC_COLOR_GREEN "%s (%d) LOCALS" BGC_COLOR_SILVER "\n\n",
                                 ( dcb.data.NSourceFiles && dcb.proc[console_list_current_instance->proc->type].data.ID ) ? getid_name( dcb.proc[console_list_current_instance->proc->type].data.ID ) : (( console_list_current_instance->proc->type == 0 ) ? "Main" : "proc" ),id );
                         sprintf( cmd, "LOCALS %"PRId64, id ) ;
                         console_do( cmd );
@@ -3591,7 +3591,7 @@ static int console_keyboard_handler_cb( SDL_Keysym k ) {
 
                     if ( k.sym == SDLK_F4 ) {
                         int64_t id = LOCINT64( libmod_debug, console_list_current_instance, PROCESS_ID ) ;
-                        console_printf( COLOR_GREEN "%s (%d) PRIVATES" COLOR_SILVER "\n\n",
+                        console_printf( BGC_COLOR_GREEN "%s (%d) PRIVATES" BGC_COLOR_SILVER "\n\n",
                                 ( dcb.data.NSourceFiles && dcb.proc[console_list_current_instance->proc->type].data.ID ) ? getid_name( dcb.proc[console_list_current_instance->proc->type].data.ID ) : (( console_list_current_instance->proc->type == 0 ) ? "Main" : "proc" ),id );
                         sprintf( cmd, "PRIVATES %"PRId64, id ) ;
                         console_do( cmd );
@@ -3600,7 +3600,7 @@ static int console_keyboard_handler_cb( SDL_Keysym k ) {
 
                     if ( k.sym == SDLK_F5 ) {
                         int64_t id = LOCINT64( libmod_debug, console_list_current_instance, PROCESS_ID ) ;
-                        console_printf( COLOR_GREEN "%s (%d) PUBLICS" COLOR_SILVER "\n\n",
+                        console_printf( BGC_COLOR_GREEN "%s (%d) PUBLICS" BGC_COLOR_SILVER "\n\n",
                                 ( dcb.data.NSourceFiles && dcb.proc[console_list_current_instance->proc->type].data.ID ) ? getid_name( dcb.proc[console_list_current_instance->proc->type].data.ID ) : (( console_list_current_instance->proc->type == 0 ) ? "Main" : "proc" ),id );
                         sprintf( cmd, "PUBLICS %"PRId64, id ) ;
                         console_do( cmd );
@@ -3705,21 +3705,21 @@ static unsigned char ansi_seq[128];
 
 static int cmd_line_start_pos = 0;
 
-static void console_draw( void * what, REGION * clip ) {
+static void console_draw( void * what, bgc_region * clip ) {
     int x, y, line, count ;
 
     if ( break_on_next_proc ) return ;
 
     if ( debug_sysfont == -1 ) create_debug_sysfont();
 
-    int64_t __drawing_blend_mode = drawing_blend_mode;
-    uint8_t __drawing_color_r = drawing_color_r;
-    uint8_t __drawing_color_g = drawing_color_g;
-    uint8_t __drawing_color_b = drawing_color_b;
-    uint8_t __drawing_color_a = drawing_color_a;
+    int64_t __drawing_blend_mode = bgc_gfx_drawing_blend_mode;
+    uint8_t __drawing_color_r = bgc_gfx_drawing_color_r;
+    uint8_t __drawing_color_g = bgc_gfx_drawing_color_g;
+    uint8_t __drawing_color_b = bgc_gfx_drawing_color_b;
+    uint8_t __drawing_color_a = bgc_gfx_drawing_color_a;
 
-    if ( console_columns > scr_width / CHARWIDTH )                      console_columns = scr_width / CHARWIDTH ;
-    if ( console_lines > ( scr_height - CHARHEIGHT * 3 ) / CHARHEIGHT ) console_lines = ( scr_height - CHARHEIGHT * 3 ) / CHARHEIGHT ;
+    if ( console_columns > bgc_gfx_scr_width / CHARWIDTH )                      console_columns = bgc_gfx_scr_width / CHARWIDTH ;
+    if ( console_lines > ( bgc_gfx_scr_height - CHARHEIGHT * 3 ) / CHARHEIGHT ) console_lines = ( bgc_gfx_scr_height - CHARHEIGHT * 3 ) / CHARHEIGHT ;
 
     if ( debugger_show_console ) {
         if ( console_y < console_lines * CHARHEIGHT ) console_y += CHARHEIGHT ;
@@ -3729,9 +3729,9 @@ static void console_draw( void * what, REGION * clip ) {
         if ( console_y < 0 ) console_y = 0 ;
     }
 
-    if ( console_y > 0 ) shader_deactivate();
+    if ( console_y > 0 ) bgc_gfx_shader_deactivate();
 
-    x = ( scr_width - console_columns * CHARWIDTH ) / 2 ;
+    x = ( bgc_gfx_scr_width - console_columns * CHARWIDTH ) / 2 ;
     y = -console_lines * CHARHEIGHT + console_y ;
 
     uint8_t __console_alpha = console_alpha;
@@ -3751,7 +3751,7 @@ static void console_draw( void * what, REGION * clip ) {
             } else {
                 int ln = strlen( res );
                 int rl = ln * CHARWIDTH;
-                int xo = ( scr_width - rl ) / 2;
+                int xo = ( bgc_gfx_scr_width - rl ) / 2;
                 int yo = ( ( console_y < 1 ) ? 2 : console_y + CHARHEIGHT * 2 + 1 ) + CHARHEIGHT * current_show;
 
                 systext_color( 0 ) ;
@@ -3777,8 +3777,8 @@ static void console_draw( void * what, REGION * clip ) {
 
     if ( console_y <= 0 ) return ;
 
-    drawing_blend_mode = 0; drawing_color_r = 0; drawing_color_g = 0; drawing_color_b = 0x20; drawing_color_a = console_alpha;
-    draw_rectangle_filled( NULL, NULL, x, y, console_columns * CHARWIDTH, console_lines * CHARHEIGHT );
+    bgc_gfx_drawing_blend_mode = 0; bgc_gfx_drawing_color_r = 0; bgc_gfx_drawing_color_g = 0; bgc_gfx_drawing_color_b = 0x20; bgc_gfx_drawing_color_a = console_alpha;
+    bgc_gfx_draw_rectangle_filled( NULL, NULL, x, y, console_columns * CHARWIDTH, console_lines * CHARHEIGHT );
 
     int64_t shiftstatus = GLOINT64( libmod_debug, SHIFTSTATUS ) ;
 
@@ -3840,7 +3840,7 @@ static void console_draw( void * what, REGION * clip ) {
     if ( debugger_show_console && trace_sentence != -1 ) {
         if ( dcb.data.Version < 0x0710 ) {
             if ( trace_instance && instance_exists( trace_instance ) && dcb.sourcecount[trace_sentence >> 24] ) {
-                console_printf( COLOR_SILVER "[%s(%"PRIu64"):%"PRId64"]\n" COLOR_YELLOW "%s" COLOR_SILVER "\n\n",
+                console_printf( BGC_COLOR_SILVER "[%s(%"PRIu64"):%"PRId64"]\n" BGC_COLOR_YELLOW "%s" BGC_COLOR_SILVER "\n\n",
                         trace_instance->proc->name,
                         LOCINT64( libmod_debug, trace_instance, PROCESS_ID ),
                         trace_sentence & 0xFFFFFF,
@@ -3848,7 +3848,7 @@ static void console_draw( void * what, REGION * clip ) {
             }
         } else {
             if ( trace_instance && instance_exists( trace_instance ) && dcb.sourcecount[trace_sentence >> 20] ) {
-                console_printf( COLOR_SILVER "[%s(%"PRIu64"):%"PRId64"]\n" COLOR_YELLOW "%s" COLOR_SILVER "\n\n",
+                console_printf( BGC_COLOR_SILVER "[%s(%"PRIu64"):%"PRId64"]\n" BGC_COLOR_YELLOW "%s" BGC_COLOR_SILVER "\n\n",
                         trace_instance->proc->name,
                         LOCINT64( libmod_debug, trace_instance, PROCESS_ID ),
                         trace_sentence & 0xFFFFF,
@@ -3861,8 +3861,8 @@ static void console_draw( void * what, REGION * clip ) {
     }
 
     systext_color( 0xFFFFFF ) ;
-    drawing_blend_mode = 0; drawing_color_r = 0x40; drawing_color_g = 0x40; drawing_color_b = 0x40; drawing_color_a = console_alpha;
-    draw_rectangle_filled( NULL, NULL, x, y, console_columns * CHARWIDTH, CHARHEIGHT );
+    bgc_gfx_drawing_blend_mode = 0; bgc_gfx_drawing_color_r = 0x40; bgc_gfx_drawing_color_g = 0x40; bgc_gfx_drawing_color_b = 0x40; bgc_gfx_drawing_color_a = console_alpha;
+    bgc_gfx_draw_rectangle_filled( NULL, NULL, x, y, console_columns * CHARWIDTH, CHARHEIGHT );
 
     systext_puts( x, y, ">" ) ;
 
@@ -3878,8 +3878,8 @@ static void console_draw( void * what, REGION * clip ) {
     if ( shiftstatus & 3 ) show_list_window();
 
     systext_color( 0x404040 ) ;
-    drawing_blend_mode = 0; drawing_color_r = 0x00; drawing_color_g = 0xC0; drawing_color_b = 0xC0; drawing_color_a = console_alpha;
-    draw_rectangle_filled( NULL, NULL, x, y + CHARHEIGHT, console_columns * CHARWIDTH, CHARHEIGHT );
+    bgc_gfx_drawing_blend_mode = 0; bgc_gfx_drawing_color_r = 0x00; bgc_gfx_drawing_color_g = 0xC0; bgc_gfx_drawing_color_b = 0xC0; bgc_gfx_drawing_color_a = console_alpha;
+    bgc_gfx_draw_rectangle_filled( NULL, NULL, x, y + CHARHEIGHT, console_columns * CHARWIDTH, CHARHEIGHT );
 
     if ( !( shiftstatus & 3 ) )
         systext_puts( x, y + CHARHEIGHT, HOTKEYHELP1 ) ;
@@ -3888,12 +3888,12 @@ static void console_draw( void * what, REGION * clip ) {
     else
         systext_puts( x, y + CHARHEIGHT, HOTKEYHELP2 ) ;
 
-    drawing_blend_mode = __drawing_blend_mode; drawing_color_r = __drawing_color_r; drawing_color_g = __drawing_color_g; drawing_color_b = __drawing_color_b; drawing_color_a = __drawing_color_a;
+    bgc_gfx_drawing_blend_mode = __drawing_blend_mode; bgc_gfx_drawing_color_r = __drawing_color_r; bgc_gfx_drawing_color_g = __drawing_color_g; bgc_gfx_drawing_color_b = __drawing_color_b; bgc_gfx_drawing_color_a = __drawing_color_a;
 }
 
 /* --------------------------------------------------------------------------- */
 
-static int console_info( void * what, REGION * clip, int64_t * z, int64_t * drawme ) {
+static int console_info( void * what, bgc_region * clip, int64_t * z, int64_t * drawme ) {
 
     * drawme = debugger_show_console || show_expression_count || ( console_y > 0 );
 
@@ -3959,7 +3959,7 @@ void m_debug_init() {
         hotkey_add( KMOD_LALT, SDLK_x, force_exit_cb                );
         hotkey_add( 0,              0, console_keyboard_handler_cb  );
 
-        gr_new_object(  INT64_MIN, ( OBJ_INFO * ) console_info, ( OBJ_DRAW * ) console_draw, ( void * ) 0 );
+        bgc_gfx_new_object(  INT64_MIN, ( bgc_obj_info * ) console_info, ( bgc_obj_draw * ) console_draw, ( void * ) 0 );
     }
 }
 

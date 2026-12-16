@@ -1,0 +1,525 @@
+# libmod_misc.wrap.bgdn - envoltorios de libmod_misc copiados tal cual (generado por scripts/bgd3/native/gen_wrappers.py; no editar)
+@include <bgdcore/native_compat.h>
+@include <bgdcore/fmath.h>
+@include <bgdcore/geometry.h>
+@include <bgdcore/math.h>
+@include <bgdcore/paths.h>
+@include <bgdcore/strregex.h>
+@include <bgdcore/timefmt.h>
+@include <bgdcore/timer.h>
+@include <bgdcore/util.h>
+
+@helper bgdn_misc_savetype
+int64_t bgdn_misc_savevars( file * fp, void * data, DCB_VAR * var, int64_t nvars, int64_t dcbformat );
+int64_t bgdn_misc_savetype( file * fp, void * data, DCB_TYPEDEF * var, int64_t dcbformat ) {
+    int64_t n = 0, count = 1, result = 0, partial;
+    const char * str;
+    uint32_t len;
+
+    for ( ;; ) {
+        switch ( var->BaseType[n] ) {
+            case TYPE_DOUBLE:
+            case TYPE_INT:
+            case TYPE_QWORD:
+            case TYPE_POINTER:
+                result += file_writeUint64A( fp, data, count ) * sizeof( uint64_t );
+                break;
+
+            case TYPE_FLOAT:
+            case TYPE_INT32:
+            case TYPE_DWORD:
+                result += file_writeUint32A( fp, data, count ) * sizeof( uint32_t );
+                break;
+
+            case TYPE_SHORT:
+            case TYPE_WORD:
+                result += file_writeUint16A( fp, data, count ) * sizeof( uint16_t );
+                break;
+
+            case TYPE_BYTE:
+            case TYPE_SBYTE:
+            case TYPE_CHAR:
+                result += file_write( fp, data, count );
+                break;
+
+            case TYPE_STRING:
+                if ( dcbformat ) {
+                    result += file_writeUint64A( fp, data, count ) * sizeof( uint64_t );
+                } else {
+                    for ( ; count; count-- ) {
+                        str = string_get( *( bgdn_u64 * )data );
+                        len = strlen( str );
+                        file_writeUint32( fp, (uint32_t *)&len );
+                        file_write( fp, ( void* )str, len );
+                        data = ( uint8_t* )data + sizeof( uint64_t );
+                        result += sizeof( uint64_t );
+                    }
+                }
+                break;
+
+            case TYPE_ARRAY:
+                count *= var->Count[n];
+                n++;
+                continue;
+
+            case TYPE_STRUCT:
+                for ( ; count; count-- ) {
+                    partial = bgdn_misc_savevars( fp, data, dcb.varspace_vars[var->Members], dcb.varspace[var->Members].NVars, dcbformat );
+                    data = (( uint8_t* )data ) + partial;
+                    result += partial;
+                }
+                break;
+
+            default:
+                /* Can't be possible save this struct */
+                return -1;
+                break;
+        }
+        break;
+    }
+    return result;
+}
+@end
+
+@helper bgdn_misc_savevars
+int64_t bgdn_misc_savetype( file * fp, void * data, DCB_TYPEDEF * var, int64_t dcbformat );
+int64_t bgdn_misc_savevars( file * fp, void * data, DCB_VAR * var, int64_t nvars, int64_t dcbformat ) {
+    int64_t result = 0;
+
+    for ( ; nvars > 0; nvars--, var++ ) {
+        int64_t partial = bgdn_misc_savetype( fp, data, &var->Type, dcbformat );
+        data = (( uint8_t* ) data ) + partial;
+        result += partial;
+    }
+    return result;
+}
+@end
+
+@helper bgdn_misc_savetypes
+int64_t bgdn_misc_savetype( file * fp, void * data, DCB_TYPEDEF * var, int64_t dcbformat );
+int64_t bgdn_misc_savetypes( file * fp, void * data, DCB_TYPEDEF * var, int64_t nvars, int64_t dcbformat ) {
+    int64_t result = 0;
+
+    for ( ; nvars > 0; nvars--, var++ ) {
+        int64_t partial = bgdn_misc_savetype( fp, data, var, dcbformat );
+        result += partial;
+        data = (( uint8_t* )data ) + partial;
+    }
+    return result;
+}
+@end
+
+@helper bgdn_misc_loadtype
+int64_t bgdn_misc_loadvars( file * fp, void * data, DCB_VAR * var, int64_t nvars, int64_t dcbformat );
+int64_t bgdn_misc_loadtype( file * fp, void * data, DCB_TYPEDEF * var, int64_t dcbformat ) {
+    int64_t n = 0, count = 1, result = 0, partial;
+    char * str;
+    uint32_t len;
+
+    for ( ;; ) {
+        switch ( var->BaseType[n] ) {
+            /* Not sure about float types */
+            case TYPE_DOUBLE:
+            case TYPE_INT:
+            case TYPE_QWORD:
+            case TYPE_POINTER:
+                result += file_readUint64A( fp, data, count ) * sizeof( uint64_t );
+                break;
+
+            /* Not sure about float types */
+            case TYPE_FLOAT:
+            case TYPE_INT32:
+            case TYPE_DWORD:
+                result += file_readUint32A( fp, data, count ) * sizeof( uint32_t );
+                break;
+
+            case TYPE_SHORT:
+            case TYPE_WORD:
+                result += file_readUint16A( fp, data, count ) * sizeof( uint16_t );
+                break;
+
+            case TYPE_SBYTE:
+            case TYPE_BYTE:
+            case TYPE_CHAR:
+                result += file_read( fp, data, count );
+                break;
+
+            case TYPE_STRING:
+                if ( dcbformat ) {
+                    result += file_readUint64A( fp, data, count ) * sizeof( uint64_t );
+                } else {
+                    for ( ; count; count-- ) {
+                        string_discard( *( bgdn_u64 * )data );
+                        file_readUint32( fp, (uint32_t *)&len );
+                        str = malloc( len + 1 );
+                        if ( !str ) {
+                            fprintf( stderr, "loadtype: out of memory\n" ) ;
+                            return -1;
+                        }
+
+                        if ( len > 0 ) file_read( fp, str, len );
+                        str[len] = 0;
+                        *( bgdn_u64 * )data = string_new( str );
+                        string_use( *( bgdn_u64 * )data );
+                        free( str );
+                        data = ( uint8_t* )data + sizeof( uint64_t );
+                        result += sizeof( uint64_t );
+                    }
+                }
+                break;
+
+            case TYPE_ARRAY:
+                count *= var->Count[n];
+                n++;
+                continue;
+
+            case TYPE_STRUCT:
+                for ( ; count; count-- ) {
+                    partial = bgdn_misc_loadvars( fp, data, dcb.varspace_vars[var->Members], dcb.varspace[var->Members].NVars, dcbformat );
+                    result += partial;
+                    data = ( uint8_t* )data + partial;
+                }
+                break;
+
+            default:
+                /* Can't be possible load this struct */
+                return -1;
+                break;
+        }
+        break;
+    }
+    return result;
+}
+@end
+
+@helper bgdn_misc_loadvars
+int64_t bgdn_misc_loadtype( file * fp, void * data, DCB_TYPEDEF * var, int64_t dcbformat );
+int64_t bgdn_misc_loadvars( file * fp, void * data, DCB_VAR * var, int64_t nvars, int64_t dcbformat ) {
+    int64_t result = 0;
+
+    for ( ; nvars > 0; nvars--, var++ ) {
+        int64_t partial = bgdn_misc_loadtype( fp, data, &var->Type, dcbformat );
+        data = ( uint8_t* )data + partial;
+        result += partial;
+    }
+    return result;
+}
+@end
+
+@helper bgdn_misc_loadtypes
+int64_t bgdn_misc_loadtype( file * fp, void * data, DCB_TYPEDEF * var, int64_t dcbformat );
+int64_t bgdn_misc_loadtypes( file * fp, void * data, DCB_TYPEDEF * var, int64_t nvars, int64_t dcbformat ) {
+    int64_t result = 0;
+
+    for ( ; nvars > 0; nvars--, var++ ) {
+        int64_t partial = bgdn_misc_loadtype( fp, data, var, dcbformat );
+        data = (( uint8_t* )data ) + partial;
+        result += partial;
+    }
+    return result;
+}
+@end
+
+@helper bgdn_misc_GetData
+static double bgdn_misc_GetData( uint8_t *Data, int pos, int64_t * params ) {
+    if ( params[4] == sizeof( uint8_t ) ) return Data[pos*params[1] + params[3]];
+    if ( params[4] == sizeof( uint16_t ) ) return *( uint16_t * )( &Data[pos*params[1] + params[3]] );
+    if ( params[4] == sizeof( uint32_t ) && params[5] == 0 ) return *( uint32_t * )( &Data[pos*params[1] + params[3]] );
+    if ( params[4] == sizeof( uint64_t ) && params[5] == 0 ) return *( uint64_t * )( &Data[pos*params[1] + params[3]] );
+    if ( params[4] == sizeof( float ) && params[5] == 1 ) return *( float * )( &Data[pos*params[1] + params[3]] );
+    if ( params[4] == sizeof( double ) && params[5] == 1 ) return *( double * )( &Data[pos*params[1] + params[3]] );
+    return 1 ;
+}
+@end
+
+@helper bgdn_misc_QuickSort
+static double bgdn_misc_GetData( uint8_t *Data, int pos, int64_t * params );
+static void bgdn_misc_QuickSort( uint8_t *Data, int inf, int sup, int64_t * params ) {
+    register int left, rigth;
+    double middle;
+    uint8_t* x = ( uint8_t* )malloc( params[1] );
+    left = inf;
+    rigth = sup;
+    middle = bgdn_misc_GetData( Data, ( left + rigth ) >> 1, params );
+    do {
+        while ( bgdn_misc_GetData( Data, left, params ) < middle && left < sup ) left++;
+        while ( middle < bgdn_misc_GetData( Data, rigth, params ) && rigth > inf ) rigth--;
+
+        if ( left <= rigth ) {
+            memcpy( x, &Data[left*params[1]], params[1] );
+            memcpy( &Data[left*params[1]], &Data[rigth*params[1]], params[1] );
+            memcpy( &Data[rigth*params[1]], x, params[1] );
+            left++;
+            rigth--;
+        }
+    }
+    while ( left <= rigth );
+
+    if ( inf < rigth ) bgdn_misc_QuickSort( Data, inf, rigth, params );
+    if ( left < sup ) bgdn_misc_QuickSort( Data, left, sup, params );
+
+    free(x);
+}
+@end
+
+@helper bgdn_misc_dcb_typedef_reduce
+static void bgdn_misc_dcb_typedef_reduce( DCB_TYPEDEF * type ) {
+    int i;
+
+    for ( i = 0 ; i < MAX_TYPECHUNKS - 1 ; i++ ) {
+        type->BaseType[i] = type->BaseType[i+1];
+        type->Count[i]    = type->Count[i+1];
+    }
+}
+@end
+
+@helper bgdn_misc_dcb_typedef_size
+static int bgdn_misc_dcb_typedef_size( const DCB_TYPEDEF * type ) {
+    int i = 0;
+    int count = 1;
+
+    while ( type->BaseType[i] == TYPE_ARRAY ) {
+        count *= type->Count[i];
+        i++;
+    }
+    switch ( type->BaseType[i] ) {
+        case TYPE_QWORD:
+        case TYPE_INT:
+        case TYPE_DOUBLE:
+        case TYPE_STRING:
+        case TYPE_POINTER:
+            return 8 * count;
+
+        case TYPE_DWORD:
+        case TYPE_INT32:
+        case TYPE_FLOAT:
+            return 4 * count;
+
+        case TYPE_SHORT:
+        case TYPE_WORD:
+            return 2 * count;
+
+        case TYPE_CHAR:
+        case TYPE_SBYTE:
+        case TYPE_BYTE:
+            return count;
+
+        case TYPE_STRUCT: {
+            unsigned int maxoffset = 0;
+            unsigned int n;
+            DCB_TYPEDEF * maxvar = NULL;
+
+            for ( n = 0 ; n < dcb.varspace[type->Members].NVars ; n++ ) {
+                if ( dcb.varspace_vars[type->Members][n].Offset > maxoffset ) {
+                    maxoffset = dcb.varspace_vars[type->Members][n].Offset;
+                    maxvar    = &dcb.varspace_vars[type->Members][n].Type;
+                }
+            }
+            if ( maxvar == NULL ) {
+                /* Void struct */
+                return 0;
+            }
+
+            return count * maxoffset + bgdn_misc_dcb_typedef_size( maxvar );
+        }
+
+        default:
+            /* Unknow datatype */
+            return 0;
+    }
+}
+@end
+
+@helper bgdn_misc_keyoffset
+static int bgdn_misc_keyoffset = 0;
+@end
+
+@helper bgdn_misc_compare_qword
+static int bgdn_misc_compare_qword( const uint64_t * a, const uint64_t * b ) {
+    return *( bgdn_u64 * )(( uint8_t * )a + bgdn_misc_keyoffset ) - *( bgdn_u64 * )(( uint8_t * )b + bgdn_misc_keyoffset );
+}
+@end
+
+@helper bgdn_misc_compare_int64
+static int bgdn_misc_compare_int64( const int64_t * a, const int64_t * b ) {
+    return *( bgdn_i64 * )(( uint8_t * )a + bgdn_misc_keyoffset ) - *( bgdn_i64 * )(( uint8_t * )b + bgdn_misc_keyoffset );
+}
+@end
+
+@helper bgdn_misc_compare_dword
+static int bgdn_misc_compare_dword( const uint32_t * a, const uint32_t * b ) {
+    return *( bgdn_u32 * )(( uint8_t * )a + bgdn_misc_keyoffset ) - *( bgdn_u32 * )(( uint8_t * )b + bgdn_misc_keyoffset );
+}
+@end
+
+@helper bgdn_misc_compare_int32
+static int bgdn_misc_compare_int32( const int32_t * a, const int32_t * b ) {
+    return *( bgdn_i32 * )(( uint8_t * )a + bgdn_misc_keyoffset ) - *( bgdn_i32 * )(( uint8_t * )b + bgdn_misc_keyoffset );
+}
+@end
+
+@helper bgdn_misc_compare_word
+static int bgdn_misc_compare_word( const uint16_t * a, const uint16_t * b ) {
+    return *( bgdn_u16 * )(( uint8_t * )a + bgdn_misc_keyoffset ) - *( bgdn_u16 * )(( uint8_t * )b + bgdn_misc_keyoffset );
+}
+@end
+
+@helper bgdn_misc_compare_short
+static int bgdn_misc_compare_short( const int16_t * a, const int16_t * b ) {
+    return *( bgdn_i16 * )(( uint8_t * )a + bgdn_misc_keyoffset ) - *( bgdn_i16 * )(( uint8_t * )b + bgdn_misc_keyoffset );
+}
+@end
+
+@helper bgdn_misc_compare_byte
+static int bgdn_misc_compare_byte( const uint8_t * a, const uint8_t * b ) {
+    return *( uint8_t * )(( uint8_t * )a + bgdn_misc_keyoffset ) - *( uint8_t * )(( uint8_t * )b + bgdn_misc_keyoffset );
+}
+@end
+
+@helper bgdn_misc_compare_sbyte
+static int bgdn_misc_compare_sbyte( const int8_t * a, const int8_t * b ) {
+    return *( int8_t * )(( uint8_t * )a + bgdn_misc_keyoffset ) - *( int8_t * )(( uint8_t * )b + bgdn_misc_keyoffset );
+}
+@end
+
+@helper bgdn_misc_compare_string
+static int bgdn_misc_compare_string( const int * a, const int * b ) {
+    return strcmp( string_get( *( bgdn_i64 * )(( uint8_t * )a + bgdn_misc_keyoffset ) ), string_get( *( bgdn_i64 * )(( uint8_t * )b + bgdn_misc_keyoffset ) ) );
+}
+@end
+
+@helper bgdn_misc_compare_double
+static int bgdn_misc_compare_double( const double * a, const double * b ) {
+    return bgdn_dbl( bgdn_ld8( (( uint8_t * )a + bgdn_misc_keyoffset ) ) ) - bgdn_dbl( bgdn_ld8( (( uint8_t * )b + bgdn_misc_keyoffset ) ) );
+}
+@end
+
+@helper bgdn_misc_compare_float
+static int bgdn_misc_compare_float( const float * a, const float * b ) {
+    return bgdn_f( bgdn_ldf( (( uint8_t * )a + bgdn_misc_keyoffset ) ) ) - bgdn_f( bgdn_ldf( (( uint8_t * )b + bgdn_misc_keyoffset ) ) );
+}
+@end
+
+@helper bgdn_misc_sort_variables
+static int bgdn_misc_compare_qword( const uint64_t * a, const uint64_t * b );
+static int bgdn_misc_compare_int64( const int64_t * a, const int64_t * b );
+static int bgdn_misc_compare_dword( const uint32_t * a, const uint32_t * b );
+static int bgdn_misc_compare_int32( const int32_t * a, const int32_t * b );
+static int bgdn_misc_compare_word( const uint16_t * a, const uint16_t * b );
+static int bgdn_misc_compare_short( const int16_t * a, const int16_t * b );
+static int bgdn_misc_compare_byte( const uint8_t * a, const uint8_t * b );
+static int bgdn_misc_compare_sbyte( const int8_t * a, const int8_t * b );
+static int bgdn_misc_compare_string( const int * a, const int * b );
+static int bgdn_misc_compare_double( const double * a, const double * b );
+static int bgdn_misc_compare_float( const float * a, const float * b );
+static int bgdn_misc_sort_variables( void * data, int key_offset, int key_type, int element_size, int elements ) {
+    int ( *compare )( const void *, const void * ) = NULL;
+
+    bgdn_misc_keyoffset = key_offset;
+
+    switch ( key_type ) {
+        case TYPE_QWORD:
+            compare = ( int ( * )( const void*, const void* ) ) bgdn_misc_compare_qword;
+            break;
+
+        case TYPE_INT:
+            compare = ( int ( * )( const void*, const void* ) ) bgdn_misc_compare_int64;
+            break;
+
+        case TYPE_DWORD:
+            compare = ( int ( * )( const void*, const void* ) ) bgdn_misc_compare_dword;
+            break;
+
+        case TYPE_INT32:
+            compare = ( int ( * )( const void*, const void* ) ) bgdn_misc_compare_int32;
+            break;
+
+        case TYPE_WORD:
+            compare = ( int ( * )( const void*, const void* ) ) bgdn_misc_compare_word;
+            break;
+
+        case TYPE_SHORT:
+            compare = ( int ( * )( const void*, const void* ) ) bgdn_misc_compare_short;
+            break;
+
+        case TYPE_BYTE:
+            compare = ( int ( * )( const void*, const void* ) ) bgdn_misc_compare_byte;
+            break;
+
+        case TYPE_SBYTE:
+            compare = ( int ( * )( const void*, const void* ) ) bgdn_misc_compare_sbyte;
+            break;
+
+        case TYPE_CHAR:
+            compare = ( int ( * )( const void*, const void* ) ) bgdn_misc_compare_byte;
+            break;
+
+        case TYPE_STRING:
+            compare = ( int ( * )( const void*, const void* ) ) bgdn_misc_compare_string;
+            break;
+
+        case TYPE_DOUBLE:
+            compare = ( int ( * )( const void*, const void* ) ) bgdn_misc_compare_double;
+            break;
+
+        case TYPE_FLOAT:
+            compare = ( int ( * )( const void*, const void* ) ) bgdn_misc_compare_float;
+            break;
+
+        default:
+            /* key error, invalid datatype */
+            return 0;
+    }
+
+    qsort( data, elements, element_size, compare );
+    return 1;
+}
+@end
+
+@helper bgdn_misc_dcb_typedef_enlarge
+static void bgdn_misc_dcb_typedef_enlarge( DCB_TYPEDEF * type ) {
+    int i;
+
+    for ( i = 0 ; i < MAX_TYPECHUNKS ; i++ ) {
+        if ( i != TYPE_POINTER && i != TYPE_ARRAY )
+            break;
+    }
+    if ( i >= MAX_TYPECHUNKS - 1 ) {
+        /* Datatype too much complex */
+        return;
+    }
+    for ( i = MAX_TYPECHUNKS - 1 ; i > 0 ; i-- ) {
+        type->BaseType[i] = type->BaseType[i-1];
+        type->Count[i]    = type->Count[i-1];
+    }
+    type->BaseType[0] = TYPE_POINTER;
+}
+@end
+
+@helper bgdn_misc_strrev
+static char * bgdn_misc_strrev( char * str ) {
+    char *start = str;
+    char *left = str;
+
+    while ( *str++ )
+        ;
+    str -= 2;
+
+    while ( left < str ) {
+        char ch = *left;
+        *left++ = *str;
+        *str-- = ch;
+    }
+
+    return( start );
+}
+@end
+
+@helper bgdn_misc__P_WAIT
+#define bgdn_misc__P_WAIT     0
+@end
+
+@helper bgdn_misc__P_NOWAIT
+#define bgdn_misc__P_NOWAIT   1
+@end
+

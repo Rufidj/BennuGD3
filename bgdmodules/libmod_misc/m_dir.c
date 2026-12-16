@@ -62,7 +62,7 @@
 #include "libmod_misc.h"
 
 
-#include "SDL.h"
+#include <bgdcore/paths.h>
 
 /* ----------------------------------------------------------------- */
 
@@ -71,7 +71,7 @@
 
 int64_t libmod_misc_dir_cd( INSTANCE * my, int64_t * params ) {
     char * d = dir_current() ;
-    int r = string_new( d ) ;
+    int64_t r = string_new( d ) ;
     string_use( r ) ;
     if ( d ) free( d ) ;
     return r ;
@@ -126,7 +126,7 @@ int64_t __moddir_read(__DIR_ST * dh ) {
     string_discard( GLOQWORD( libmod_misc, FILE_STATECHG ) );
 
     GLOQWORD( libmod_misc, FILE_NAME        ) = string_new( dif->filename ); string_use( GLOQWORD( libmod_misc, FILE_NAME ) );
-    GLOQWORD( libmod_misc, FILE_PATH        ) = string_new( dif->fullpath ); string_use( GLOQWORD( libmod_misc, FILE_PATH ) );
+    GLOQWORD( libmod_misc, FILE_PATH        ) = string_new( dif->path ); string_use( GLOQWORD( libmod_misc, FILE_PATH ) );
 
     GLOQWORD( libmod_misc, FILE_DIRECTORY   ) = dif->attributes & DIR_FI_ATTR_DIRECTORY ? 1 : 0;
     GLOQWORD( libmod_misc, FILE_HIDDEN      ) = dif->attributes & DIR_FI_ATTR_HIDDEN    ? 1 : 0;
@@ -223,18 +223,9 @@ int64_t libmod_misc_dir_read( INSTANCE * my, int64_t * params ) {
 /* ----------------------------------------------------------------- */
 
 int64_t libmod_misc_dir_get_basepath( INSTANCE *my, int64_t *params ) {
-    int64_t code;
-    char *path = SDL_GetBasePath();
-    if ( path ) {
-        code = string_new( path );
-        SDL_free(path);
-    } else {
-#ifdef __SWITCH__
-        code = string_new( "romfs:/" );
-#else
-        code = string_new( appexepath );
-#endif
-    }
+    char *path = bgc_path_base();
+    int64_t code = string_new( path ? path : appexepath );
+    free( path );
     string_use( code );
     return code;
 }
@@ -242,32 +233,10 @@ int64_t libmod_misc_dir_get_basepath( INSTANCE *my, int64_t *params ) {
 /* ----------------------------------------------------------------- */
 
 int64_t libmod_misc_dir_get_prefpath( INSTANCE *my, int64_t *params ) {
-    int64_t code;
-    char *app = ( char * ) string_get( params[ 1 ] );
-    char *path = SDL_GetPrefPath( string_get( params[ 0 ] ), app );
-#ifdef __SWITCH__
-    if ( !path ) {
-        if (app) {
-            size_t length = snprintf( NULL, 0, "sdmc:/switch/%s/", app ) + 1;
-            path = (char *) SDL_calloc( length, sizeof( char ) );
-            if ( path ) {
-                snprintf( path, length, "sdmc:/switch/%s/", app );
-                int result = mkdir(path, 0666);
-                if (result == -1 && errno != EEXIST) {
-                    SDL_free(path);
-                    path = NULL;
-                }
-            }
-        }
-    }
-#endif
-    if ( path ) {
-        code = string_new( path );
-        SDL_free( path );
-    } else {
-        code = string_new( "" );
-    }
+    char *path = bgc_path_pref( string_get( params[ 0 ] ), string_get( params[ 1 ] ) );
+    int64_t code = string_new( path ? path : "" );
 
+    free( path );
     string_use( code );
     string_discard( params[ 0 ] );
     string_discard( params[ 1 ] );

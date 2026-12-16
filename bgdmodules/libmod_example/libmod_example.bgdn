@@ -1,0 +1,32 @@
+# libmod_example.bgdn - native translation of the module template, for `bgd3c -t c` (format: docs/bgd3/NATIVE.md).
+# The .c of the module serves bgd3i; this file tells the compiler what each function becomes in the generated C.
+# Module variables are reached with $glo(name) / $loc(name). Full tutorial with an external library: examples/24-user-module.
+@include <bgdcore/bgdcore.h>
+
+# Same as the handler hook of the .c: it runs once per frame, with priority 100
+@hook 100 bgdn_example_frame()
+
+# FUNCTION     SIGNATURE : C expression ($0.. are the arguments, `me` is the calling process)
+EXAMPLE_ADD    II   : bgdn_example_add( $0, $1 )
+EXAMPLE_BUMP   I    : bgdn_example_bump( me, $0 )
+EXAMPLE_FAIL   I    : ( bgc_rt_error_raise( $0, "EXAMPLE_FAIL: error requested by the program" ), 0 )
+
+@helper bgdn_example_add
+static inline int64_t bgdn_example_add( int64_t a, int64_t b ) {
+    ( *( int64_t * )( bgdn_glo + $glo(example_info.calls) ) )++;
+    return a + b;
+}
+@end
+
+@helper bgdn_example_bump
+static inline int64_t bgdn_example_bump( bgc_instance * proc, int64_t n ) {
+    ( *( int64_t * )( bgdn_glo + $glo(example_info.calls) ) )++;
+    return *( int64_t * )( ( uint8_t * )( proc )->h + $loc(example_counter) ) += n;
+}
+@end
+
+@helper bgdn_example_frame
+static void bgdn_example_frame( void ) {
+    *( int64_t * )( bgdn_glo + $glo(example_info.calls) ) += 1000;
+}
+@end

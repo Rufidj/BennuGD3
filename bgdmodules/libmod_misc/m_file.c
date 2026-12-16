@@ -80,8 +80,10 @@ int64_t libmod_misc_file_fopen( INSTANCE * my, int64_t * params ) {
     static char * ops[] = { "rb0", "r+b0", "wb0", "rb", "wb6" };
     int64_t r;
 
-    if ( params[1] < 0 || params[1] > 4 )
-        params[0] = 0;
+    if ( params[1] < 0 || params[1] > 4 ) {     /* modo invalido: se leia fuera de ops[] */
+        string_discard( params[0] );
+        return 0;
+    }
 
     r = ( int64_t ) ( intptr_t ) file_open( string_get( params[0] ), ops[params[1]] );
     string_discard( params[0] );

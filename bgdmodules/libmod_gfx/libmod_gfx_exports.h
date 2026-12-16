@@ -40,21 +40,217 @@
 /* ----------------------------------------------------------------- */
 
 #include "libmod_gfx.h"
+#include <bgdcore/gfx/render_layout.h>
+#include <bgdcore/gfx/state_layout.h>
+
+#ifdef __BGDC__
+/* bgdc estatico compila las tablas de constantes: necesita las constantes del core */
+#include <SDL.h>
+#ifdef USE_SDL2_GPU
+#include <SDL_gpu.h>
+#endif
+#include <bgdcore/gfx/base.h>
+#include <bgdcore/gfx/bitmap.h>
+#include <bgdcore/gfx/blit.h>
+#include <bgdcore/gfx/blend.h>
+#include <bgdcore/gfx/font.h>
+#include <bgdcore/gfx/text.h>
+#include <bgdcore/gfx/media.h>
+#include <bgdcore/gfx/pathfind.h>
+#include <bgdcore/gfx/shaders.h>
+#include <bgdcore/gfx/video.h>
+#include <bgdcore/gfx/window.h>
+#include <bgdcore/gfx/screen.h>
+#include <bgdcore/gfx/glyph.h>
+#include <bgdcore/gfx/scroll.h>
+#ifndef C_SCREEN
+#define C_SCREEN 0
+#endif
+#endif
 
 /* ----------------------------------------------------------------- */
 
 DLCONSTANT __bgdexport( libmod_gfx, constants_def )[] = {
-    { "G_WIDE"                          , TYPE_INT      , G_WIDE                                },    /* Obsolete */
-    { "G_WIDTH"                         , TYPE_INT      , G_WIDTH                               },
-    { "G_HEIGHT"                        , TYPE_INT      , G_HEIGHT                              },
-    { "G_CENTER_X"                      , TYPE_INT      , G_CENTER_X                            },
-    { "G_X_CENTER"                      , TYPE_INT      , G_X_CENTER                            },
-    { "G_CENTER_Y"                      , TYPE_INT      , G_CENTER_Y                            },
-    { "G_Y_CENTER"                      , TYPE_INT      , G_Y_CENTER                            },
-    { "G_PITCH"                         , TYPE_INT      , G_PITCH                               },
-    { "G_DEPTH"                         , TYPE_INT      , G_DEPTH                               },
 
-    { "B_CLEAR"                         , TYPE_INT      , B_CLEAR                               },
+    { "MODE_WINDOW"                     , TYPE_QWORD    , BGC_MODE_WINDOW                   },
+    { "MODE_FULLSCREEN"                 , TYPE_QWORD    , BGC_MODE_FULLSCREEN               },
+
+    { "MODE_WAITVSYNC"                  , TYPE_QWORD    , BGC_MODE_WAITVSYNC                },
+    { "WAITVSYNC"                       , TYPE_QWORD    , BGC_MODE_WAITVSYNC                },
+
+    { "MODE_GRAB_INPUT"                 , TYPE_QWORD    , BGC_MODE_GRAB_INPUT               },  /* GRAB INPUT */
+    { "MODE_MODAL"                      , TYPE_QWORD    , BGC_MODE_GRAB_INPUT               },  /* GRAB INPUT */
+    { "MODE_OPENGL"                     , TYPE_QWORD    , BGC_MODE_OPENGL                   },
+    { "MODE_VULKAN"                     , TYPE_QWORD    , BGC_MODE_VULKAN                   },
+    { "MODE_FRAMELESS"                  , TYPE_QWORD    , BGC_MODE_FRAMELESS                },  /* FRAMELESS window */
+
+    { "SRA_PRESERVE"                    , TYPE_QWORD    , BGC_SRA_PRESERVE                  },
+    { "SRA_OVERSCAN"                    , TYPE_QWORD    , BGC_SRA_OVERSCAN                  },
+    { "SRA_FIT"                         , TYPE_QWORD    , BGC_SRA_FIT                       },
+
+    /* --- */
+    { "C_SCREEN"                        , TYPE_QWORD    , C_SCREEN                      },
+
+    /* Flags para gr_blit */
+    { "B_HMIRROR"                       , TYPE_QWORD    , BGC_B_HMIRROR                     },
+    { "B_VMIRROR"                       , TYPE_QWORD    , BGC_B_VMIRROR                     },
+    { "B_TRANSLUCENT"                   , TYPE_QWORD    , BGC_B_TRANSLUCENT                 },
+    { "B_ABLEND"                        , TYPE_QWORD    , BGC_B_ABLEND                      },
+    { "B_SBLEND"                        , TYPE_QWORD    , BGC_B_SBLEND                      },
+    { "B_NOCOLORKEY"                    , TYPE_QWORD    , BGC_B_NOCOLORKEY                  },
+
+    { "CPOINT_UNDEFINED"                , TYPE_QWORD    , BGC_CPOINT_UNDEFINED              },
+    { "POINT_UNDEFINED"                 , TYPE_INT      , BGC_POINT_UNDEFINED               },
+
+    { "BLEND_CUSTOM"                    , TYPE_INT      , BGC_BLEND_CUSTOM                  },
+    { "BLEND_DISABLED"                  , TYPE_INT      , BGC_BLEND_DISABLED                },
+    { "BLEND_NONE"                      , TYPE_INT      , BGC_BLEND_NONE                    },
+    { "BLEND_NORMAL"                    , TYPE_INT      , BGC_BLEND_NORMAL                  },
+    { "BLEND_PREMULTIPLIED_ALPHA"       , TYPE_INT      , BGC_BLEND_PREMULTIPLIED_ALPHA     },
+    { "BLEND_MULTIPLY"                  , TYPE_INT      , BGC_BLEND_MULTIPLY                },
+    { "BLEND_ADD"                       , TYPE_INT      , BGC_BLEND_ADD                     },
+    { "BLEND_SUBTRACT"                  , TYPE_INT      , BGC_BLEND_SUBTRACT                },
+    { "BLEND_MOD_ALPHA"                 , TYPE_INT      , BGC_BLEND_MOD_ALPHA               },
+    { "BLEND_SET_ALPHA"                 , TYPE_INT      , BGC_BLEND_SET_ALPHA               },
+    { "BLEND_SET"                       , TYPE_INT      , BGC_BLEND_SET                     },
+    { "BLEND_NORMAL_KEEP_ALPHA"         , TYPE_INT      , BGC_BLEND_NORMAL_KEEP_ALPHA       },
+    { "BLEND_NORMAL_ADD_ALPHA"          , TYPE_INT      , BGC_BLEND_NORMAL_ADD_ALPHA        },
+    { "BLEND_NORMAL_FACTOR_ALPHA"       , TYPE_INT      , BGC_BLEND_NORMAL_FACTOR_ALPHA     },
+    { "BLEND_ALPHA_MASK"                , TYPE_INT      , BGC_BLEND_ALPHA_MASK              },
+
+#ifdef USE_SDL2
+    { "GL_ZERO"                         , TYPE_QWORD    , BGC_GL_ZERO                             },
+    { "GL_ONE"                          , TYPE_QWORD    , BGC_GL_ONE                             },
+    { "GL_SRC_COLOR"                    , TYPE_QWORD    , BGC_GL_SRC_COLOR                        },
+    { "GL_ONE_MINUS_SRC_COLOR"          , TYPE_QWORD    , BGC_GL_ONE_MINUS_SRC_COLOR                        },
+    { "GL_SRC_ALPHA"                    , TYPE_QWORD    , BGC_GL_SRC_ALPHA                        },
+    { "GL_ONE_MINUS_SRC_ALPHA"          , TYPE_QWORD    , BGC_GL_ONE_MINUS_SRC_ALPHA                        },
+    { "GL_DST_ALPHA"                    , TYPE_QWORD    , BGC_GL_DST_ALPHA                        },
+    { "GL_ONE_MINUS_DST_ALPHA"          , TYPE_QWORD    , BGC_GL_ONE_MINUS_DST_ALPHA                        },
+    { "GL_DST_COLOR"                    , TYPE_QWORD    , BGC_GL_DST_COLOR                        },
+    { "GL_ONE_MINUS_DST_COLOR"          , TYPE_QWORD    , BGC_GL_ONE_MINUS_DST_COLOR                        },
+    { "GL_SRC_ALPHA_SATURATE"           , TYPE_QWORD    , BGC_GL_SRC_ALPHA_SATURATE                        },
+    { "GL_CONSTANT_COLOR"               , TYPE_QWORD    , BGC_GL_CONSTANT_COLOR                        },
+    { "GL_ONE_MINUS_CONSTANT_COLOR"     , TYPE_QWORD    , BGC_GL_ONE_MINUS_CONSTANT_COLOR                        },
+    { "GL_CONSTANT_ALPHA"               , TYPE_QWORD    , BGC_GL_CONSTANT_ALPHA                        },
+    { "GL_ONE_MINUS_CONSTANT_ALPHA"     , TYPE_QWORD    , BGC_GL_ONE_MINUS_CONSTANT_ALPHA                        },
+
+    { "GL_FUNC_ADD"                     , TYPE_QWORD    , BGC_GL_FUNC_ADD                        },
+    { "GL_MIN"                          , TYPE_QWORD    , BGC_GL_MIN                        },
+    { "GL_MAX"                          , TYPE_QWORD    , BGC_GL_MAX                        },
+    { "GL_FUNC_SUBTRACT"                , TYPE_QWORD    , BGC_GL_FUNC_SUBTRACT                        },
+    { "GL_FUNC_REVERSE_SUBTRACT"        , TYPE_QWORD    , BGC_GL_FUNC_REVERSE_SUBTRACT                        },
+#endif
+#ifdef USE_SDL2_GPU
+    { "GL_ZERO"                         , TYPE_QWORD    , BGC_GL_ZERO                 },
+    { "GL_ONE"                          , TYPE_QWORD    , BGC_GL_ONE                  },
+    { "GL_SRC_COLOR"                    , TYPE_QWORD    , BGC_GL_SRC_COLOR            },
+    { "GL_ONE_MINUS_SRC_COLOR"          , TYPE_QWORD    , BGC_GL_ONE_MINUS_SRC_COLOR        },
+    { "GL_SRC_ALPHA"                    , TYPE_QWORD    , BGC_GL_SRC_ALPHA            },
+    { "GL_ONE_MINUS_SRC_ALPHA"          , TYPE_QWORD    , BGC_GL_ONE_MINUS_SRC_ALPHA  },
+    { "GL_DST_ALPHA"                    , TYPE_QWORD    , BGC_GL_DST_ALPHA            },
+    { "GL_ONE_MINUS_DST_ALPHA"          , TYPE_QWORD    , BGC_GL_ONE_MINUS_DST_ALPHA  },
+    { "GL_DST_COLOR"                    , TYPE_QWORD    , BGC_GL_DST_COLOR            },
+    { "GL_ONE_MINUS_DST_COLOR"          , TYPE_QWORD    , BGC_GL_ONE_MINUS_DST_COLOR        },
+    { "GL_SRC_ALPHA_SATURATE"           , TYPE_QWORD    , BGC_GL_SRC_ALPHA_SATURATE                        },
+    { "GL_CONSTANT_COLOR"               , TYPE_QWORD    , BGC_GL_CONSTANT_COLOR                        },
+    { "GL_ONE_MINUS_CONSTANT_COLOR"     , TYPE_QWORD    , BGC_GL_ONE_MINUS_CONSTANT_COLOR                        },
+    { "GL_CONSTANT_ALPHA"               , TYPE_QWORD    , BGC_GL_CONSTANT_ALPHA                        },
+    { "GL_ONE_MINUS_CONSTANT_ALPHA"     , TYPE_QWORD    , BGC_GL_ONE_MINUS_CONSTANT_ALPHA                        },
+
+    { "GL_FUNC_ADD"                     , TYPE_QWORD    , BGC_GL_FUNC_ADD                    },
+    { "GL_MIN"                          , TYPE_QWORD    , BGC_GL_MIN                        },
+    { "GL_MAX"                          , TYPE_QWORD    , BGC_GL_MAX                        },
+    { "GL_FUNC_SUBTRACT"                , TYPE_QWORD    , BGC_GL_FUNC_SUBTRACT               },
+    { "GL_FUNC_REVERSE_SUBTRACT"        , TYPE_QWORD    , BGC_GL_FUNC_REVERSE_SUBTRACT       },
+#endif
+
+    { "SHADER_LANGUAGE_NONE"            , TYPE_QWORD    , BGC_SHADER_LANGUAGE_NONE          },
+    { "SHADER_LANGUAGE_ARB_ASSEMBLY"    , TYPE_QWORD    , BGC_SHADER_LANGUAGE_ARB_ASSEMBLY  },
+    { "SHADER_LANGUAGE_GLSL"            , TYPE_QWORD    , BGC_SHADER_LANGUAGE_GLSL          },
+    { "SHADER_LANGUAGE_GLSLES"          , TYPE_QWORD    , BGC_SHADER_LANGUAGE_GLSLES        },
+    { "SHADER_LANGUAGE_HLSL"            , TYPE_QWORD    , BGC_SHADER_LANGUAGE_HLSL          },
+    { "SHADER_LANGUAGE_CG"              , TYPE_QWORD    , BGC_SHADER_LANGUAGE_CG            },
+
+    /* Scroll */
+    { "C_SCROLL"                        , TYPE_QWORD    , BGC_C_SCROLL                      },
+
+    { "C_0"                             , TYPE_QWORD    , 1LL << 0                      },
+    { "C_1"                             , TYPE_QWORD    , 1LL << 1                      },
+    { "C_2"                             , TYPE_QWORD    , 1LL << 2                      },
+    { "C_3"                             , TYPE_QWORD    , 1LL << 3                      },
+    { "C_4"                             , TYPE_QWORD    , 1LL << 4                      },
+    { "C_5"                             , TYPE_QWORD    , 1LL << 5                      },
+    { "C_6"                             , TYPE_QWORD    , 1LL << 6                      },
+    { "C_7"                             , TYPE_QWORD    , 1LL << 7                      },
+    { "C_8"                             , TYPE_QWORD    , 1LL << 8                      },
+    { "C_9"                             , TYPE_QWORD    , 1LL << 9                      },
+    { "C_10"                            , TYPE_QWORD    , 1LL << 10                     },
+    { "C_11"                            , TYPE_QWORD    , 1LL << 11                     },
+    { "C_12"                            , TYPE_QWORD    , 1LL << 12                     },
+    { "C_13"                            , TYPE_QWORD    , 1LL << 13                     },
+    { "C_14"                            , TYPE_QWORD    , 1LL << 14                     },
+    { "C_15"                            , TYPE_QWORD    , 1LL << 15                     },
+    { "C_16"                            , TYPE_QWORD    , 1LL << 16                     },
+    { "C_17"                            , TYPE_QWORD    , 1LL << 17                     },
+    { "C_18"                            , TYPE_QWORD    , 1LL << 18                     },
+    { "C_19"                            , TYPE_QWORD    , 1LL << 19                     },
+    { "C_20"                            , TYPE_QWORD    , 1LL << 20                     },
+    { "C_21"                            , TYPE_QWORD    , 1LL << 21                     },
+    { "C_22"                            , TYPE_QWORD    , 1LL << 22                     },
+    { "C_23"                            , TYPE_QWORD    , 1LL << 23                     },
+    { "C_24"                            , TYPE_QWORD    , 1LL << 24                     },
+    { "C_25"                            , TYPE_QWORD    , 1LL << 25                     },
+    { "C_26"                            , TYPE_QWORD    , 1LL << 26                     },
+    { "C_27"                            , TYPE_QWORD    , 1LL << 27                     },
+    { "C_28"                            , TYPE_QWORD    , 1LL << 28                     },
+    { "C_29"                            , TYPE_QWORD    , 1LL << 29                     },
+    { "C_30"                            , TYPE_QWORD    , 1LL << 30                     },
+    { "C_31"                            , TYPE_QWORD    , 1LL << 31                     },
+    { "C_32"                            , TYPE_QWORD    , 1LL << 32                     },
+    { "C_33"                            , TYPE_QWORD    , 1LL << 33                     },
+    { "C_34"                            , TYPE_QWORD    , 1LL << 34                     },
+    { "C_35"                            , TYPE_QWORD    , 1LL << 35                     },
+    { "C_36"                            , TYPE_QWORD    , 1LL << 36                     },
+    { "C_37"                            , TYPE_QWORD    , 1LL << 37                     },
+    { "C_38"                            , TYPE_QWORD    , 1LL << 38                     },
+    { "C_39"                            , TYPE_QWORD    , 1LL << 39                     },
+    { "C_40"                            , TYPE_QWORD    , 1LL << 40                     },
+    { "C_41"                            , TYPE_QWORD    , 1LL << 41                     },
+    { "C_42"                            , TYPE_QWORD    , 1LL << 42                     },
+    { "C_43"                            , TYPE_QWORD    , 1LL << 43                     },
+    { "C_44"                            , TYPE_QWORD    , 1LL << 44                     },
+    { "C_45"                            , TYPE_QWORD    , 1LL << 45                     },
+    { "C_46"                            , TYPE_QWORD    , 1LL << 46                     },
+    { "C_47"                            , TYPE_QWORD    , 1LL << 47                     },
+    { "C_48"                            , TYPE_QWORD    , 1LL << 48                     },
+    { "C_49"                            , TYPE_QWORD    , 1LL << 49                     },
+    { "C_50"                            , TYPE_QWORD    , 1LL << 50                     },
+    { "C_51"                            , TYPE_QWORD    , 1LL << 51                     },
+    { "C_52"                            , TYPE_QWORD    , 1LL << 52                     },
+    { "C_53"                            , TYPE_QWORD    , 1LL << 53                     },
+    { "C_54"                            , TYPE_QWORD    , 1LL << 54                     },
+    { "C_55"                            , TYPE_QWORD    , 1LL << 55                     },
+    { "C_56"                            , TYPE_QWORD    , 1LL << 56                     },
+    { "C_57"                            , TYPE_QWORD    , 1LL << 57                     },
+    { "C_58"                            , TYPE_QWORD    , 1LL << 58                     },
+    { "C_59"                            , TYPE_QWORD    , 1LL << 59                     },
+    { "C_60"                            , TYPE_QWORD    , 1LL << 60                     },
+    { "C_61"                            , TYPE_QWORD    , 1LL << 61                     },
+    { "C_62"                            , TYPE_QWORD    , 1LL << 62                     },
+    { "C_63"                            , TYPE_QWORD    , 1ULL << 63                    },
+
+    { "G_WIDE"                          , TYPE_INT      , G_WIDE                                },    /* Obsolete */
+    { "G_WIDTH"                         , TYPE_INT      , BGC_G_WIDTH                               },
+    { "G_HEIGHT"                        , TYPE_INT      , BGC_G_HEIGHT                              },
+    { "G_CENTER_X"                      , TYPE_INT      , BGC_G_CENTER_X                            },
+    { "G_X_CENTER"                      , TYPE_INT      , BGC_G_X_CENTER                            },
+    { "G_CENTER_Y"                      , TYPE_INT      , BGC_G_CENTER_Y                            },
+    { "G_Y_CENTER"                      , TYPE_INT      , BGC_G_Y_CENTER                            },
+    { "G_PITCH"                         , TYPE_INT      , BGC_G_PITCH                               },
+    { "G_DEPTH"                         , TYPE_INT      , BGC_G_DEPTH                               },
+
+    { "B_CLEAR"                         , TYPE_INT      , BGC_B_CLEAR                               },
 
     { "Q_NEAREST"                       , TYPE_INT      , Q_NEAREST                             },
     { "Q_LINEAR"                        , TYPE_INT      , Q_LINEAR                              },
@@ -64,133 +260,195 @@ DLCONSTANT __bgdexport( libmod_gfx, constants_def )[] = {
 #else
     { "Q_MIPMAP"                        , TYPE_INT      , -1                                    },
 #endif
-    { "CHARSET_ISO8859"                 , TYPE_INT      , CHARSET_ISO8859                       },
-    { "CHARSET_CP850"                   , TYPE_INT      , CHARSET_CP850                         },
+    { "CHARSET_ISO8859"                 , TYPE_INT      , BGC_CHARSET_ISO8859                       },
+    { "CHARSET_CP850"                   , TYPE_INT      , BGC_CHARSET_CP850                         },
 
-    { "NFB_VARIABLEWIDTH"               , TYPE_INT      , NFB_VARIABLEWIDTH                     },
-    { "NFB_FIXEDWIDTH"                  , TYPE_INT      , NFB_FIXEDWIDTH                        },
-    { "NFB_FIXEDWIDTHCENTER"            , TYPE_INT      , NFB_FIXEDWIDTHCENTER                  },
+    { "NFB_VARIABLEWIDTH"               , TYPE_INT      , BGC_NFB_VARIABLEWIDTH                     },
+    { "NFB_FIXEDWIDTH"                  , TYPE_INT      , BGC_NFB_FIXEDWIDTH                        },
+    { "NFB_FIXEDWIDTHCENTER"            , TYPE_INT      , BGC_NFB_FIXEDWIDTHCENTER                  },
 
     /* Text */
 
-    { "ALL_TEXT"                        , TYPE_INT      , 0                                     },
+    { "ALL_TEXT"                        , TYPE_INT      , BGC_ALL_TEXT                                     },
 
     /* Texts align */
 
-    { "ALIGN_TOP_LEFT"                  , TYPE_INT      , ALIGN_TOP_LEFT                        },
-    { "ALIGN_TOP"                       , TYPE_INT      , ALIGN_TOP                             },
-    { "ALIGN_TOP_RIGHT"                 , TYPE_INT      , ALIGN_TOP_RIGHT                       },
-    { "ALIGN_CENTER_LEFT"               , TYPE_INT      , ALIGN_CENTER_LEFT                     },
-    { "ALIGN_CENTER"                    , TYPE_INT      , ALIGN_CENTER                          },
-    { "ALIGN_CENTER_RIGHT"              , TYPE_INT      , ALIGN_CENTER_RIGHT                    },
-    { "ALIGN_BOTTOM_LEFT"               , TYPE_INT      , ALIGN_BOTTOM_LEFT                     },
-    { "ALIGN_BOTTOM"                    , TYPE_INT      , ALIGN_BOTTOM                          },
-    { "ALIGN_BOTTOM_RIGHT"              , TYPE_INT      , ALIGN_BOTTOM_RIGHT                    },
+    { "ALIGN_TOP_LEFT"                  , TYPE_INT      , BGC_ALIGN_TOP_LEFT                        },
+    { "ALIGN_TOP"                       , TYPE_INT      , BGC_ALIGN_TOP                             },
+    { "ALIGN_TOP_RIGHT"                 , TYPE_INT      , BGC_ALIGN_TOP_RIGHT                       },
+    { "ALIGN_CENTER_LEFT"               , TYPE_INT      , BGC_ALIGN_CENTER_LEFT                     },
+    { "ALIGN_CENTER"                    , TYPE_INT      , BGC_ALIGN_CENTER                          },
+    { "ALIGN_CENTER_RIGHT"              , TYPE_INT      , BGC_ALIGN_CENTER_RIGHT                    },
+    { "ALIGN_BOTTOM_LEFT"               , TYPE_INT      , BGC_ALIGN_BOTTOM_LEFT                     },
+    { "ALIGN_BOTTOM"                    , TYPE_INT      , BGC_ALIGN_BOTTOM                          },
+    { "ALIGN_BOTTOM_RIGHT"              , TYPE_INT      , BGC_ALIGN_BOTTOM_RIGHT                    },
 
     /* Pathfind */
 
-    { "PF_DIAG"                         , TYPE_INT      , PF_DIAG                               }, /* Allow the pathfinding from using diagonal paths. */
+    { "PF_DIAG"                         , TYPE_INT      , BGC_PF_DIAG                               }, /* Allow the pathfinding from using diagonal paths. */
 
-    { "PF_MANHATTAN"                    , TYPE_INT      , PF_HEURISTIC_MANHATTAN                },
-    { "PF_EUCLIDEAN"                    , TYPE_INT      , PF_HEURISTIC_EUCLIDEAN                },
-    { "PF_OCTILE"                       , TYPE_INT      , PF_HEURISTIC_OCTILE                   },
-    { "PF_CHEBYSHEV"                    , TYPE_INT      , PF_HEURISTIC_CHEBYSHEV                },
+    { "PF_MANHATTAN"                    , TYPE_INT      , BGC_PF_MANHATTAN                },
+    { "PF_EUCLIDEAN"                    , TYPE_INT      , BGC_PF_EUCLIDEAN                },
+    { "PF_OCTILE"                       , TYPE_INT      , BGC_PF_OCTILE                   },
+    { "PF_CHEBYSHEV"                    , TYPE_INT      , BGC_PF_CHEBYSHEV                },
 
-    { "TEXT_TEXT"                       , TYPE_INT      , TEXT_TEXT                             },
-    { "TEXT_STRING"                     , TYPE_INT      , TEXT_STRING                           },
-    { "TEXT_INT"                        , TYPE_INT      , TEXT_INT                              },
-    { "TEXT_QWORD"                      , TYPE_INT      , TEXT_QWORD                            },
-    { "TEXT_INT32"                      , TYPE_INT      , TEXT_INT32                            },
-    { "TEXT_DWORD"                      , TYPE_INT      , TEXT_DWORD                            },
-    { "TEXT_SHORT"                      , TYPE_INT      , TEXT_SHORT                            },
-    { "TEXT_WORD"                       , TYPE_INT      , TEXT_WORD                             },
-    { "TEXT_SBYTE"                      , TYPE_INT      , TEXT_SBYTE                            },
-    { "TEXT_BYTE"                       , TYPE_INT      , TEXT_BYTE                             },
-    { "TEXT_CHAR"                       , TYPE_INT      , TEXT_CHAR                             },
-    { "TEXT_DOUBLE"                     , TYPE_INT      , TEXT_DOUBLE                           },
-    { "TEXT_FLOAT"                      , TYPE_INT      , TEXT_FLOAT                            },
-    { "TEXT_POINTER"                    , TYPE_INT      , TEXT_POINTER                          },
-    { "TEXT_CHARARRAY"                  , TYPE_INT      , TEXT_CHARARRAY                        },
+    { "TEXT_TEXT"                       , TYPE_INT      , BGC_TEXT_TEXT                             },
+    { "TEXT_STRING"                     , TYPE_INT      , BGC_TEXT_STRING                           },
+    { "TEXT_INT"                        , TYPE_INT      , BGC_TEXT_INT                              },
+    { "TEXT_QWORD"                      , TYPE_INT      , BGC_TEXT_QWORD                            },
+    { "TEXT_INT32"                      , TYPE_INT      , BGC_TEXT_INT32                            },
+    { "TEXT_DWORD"                      , TYPE_INT      , BGC_TEXT_DWORD                            },
+    { "TEXT_SHORT"                      , TYPE_INT      , BGC_TEXT_SHORT                            },
+    { "TEXT_WORD"                       , TYPE_INT      , BGC_TEXT_WORD                             },
+    { "TEXT_SBYTE"                      , TYPE_INT      , BGC_TEXT_SBYTE                            },
+    { "TEXT_BYTE"                       , TYPE_INT      , BGC_TEXT_BYTE                             },
+    { "TEXT_CHAR"                       , TYPE_INT      , BGC_TEXT_CHAR                             },
+    { "TEXT_DOUBLE"                     , TYPE_INT      , BGC_TEXT_DOUBLE                           },
+    { "TEXT_FLOAT"                      , TYPE_INT      , BGC_TEXT_FLOAT                            },
+    { "TEXT_POINTER"                    , TYPE_INT      , BGC_TEXT_POINTER                          },
+    { "TEXT_CHARARRAY"                  , TYPE_INT      , BGC_TEXT_CHARARRAY                        },
 
-    { "SHAPE_BOX"                       , TYPE_INT      , BITMAP_CB_SHAPE_BOX                   },
-    { "SHAPE_CIRCLE"                    , TYPE_INT      , BITMAP_CB_SHAPE_CIRCLE                },
-    { "GRAPH_SIZE"                      , TYPE_INT      , BITMAP_CB_CIRCLE_GRAPH_SIZE           },
-    { "GRAPH_WIDTH"                     , TYPE_INT      , BITMAP_CB_CIRCLE_GRAPH_WIDTH          },
-    { "GRAPH_HEIGHT"                    , TYPE_INT      , BITMAP_CB_CIRCLE_GRAPH_HEIGHT         },
-    { "GRAPH_MIN_SIZE"                  , TYPE_INT      , BITMAP_CB_CIRCLE_GRAPH_MIN_SIZE       },
-    { "GRAPH_MAX_SIZE"                  , TYPE_INT      , BITMAP_CB_CIRCLE_GRAPH_MAX_SIZE       },
-    { "GRAPH_AVERAGE_SIZE"              , TYPE_INT      , BITMAP_CB_CIRCLE_GRAPH_AVERAGE_SIZE   },
+    { "SHAPE_BOX"                       , TYPE_INT      , BGC_BITMAP_CB_SHAPE_BOX                   },
+    { "SHAPE_CIRCLE"                    , TYPE_INT      , BGC_BITMAP_CB_SHAPE_CIRCLE                },
+    { "GRAPH_SIZE"                      , TYPE_INT      , BGC_BITMAP_CB_CIRCLE_GRAPH_SIZE           },
+    { "GRAPH_WIDTH"                     , TYPE_INT      , BGC_BITMAP_CB_CIRCLE_GRAPH_WIDTH          },
+    { "GRAPH_HEIGHT"                    , TYPE_INT      , BGC_BITMAP_CB_CIRCLE_GRAPH_HEIGHT         },
+    { "GRAPH_MIN_SIZE"                  , TYPE_INT      , BGC_BITMAP_CB_CIRCLE_GRAPH_MIN_SIZE       },
+    { "GRAPH_MAX_SIZE"                  , TYPE_INT      , BGC_BITMAP_CB_CIRCLE_GRAPH_MAX_SIZE       },
+    { "GRAPH_AVERAGE_SIZE"              , TYPE_INT      , BGC_BITMAP_CB_CIRCLE_GRAPH_AVERAGE_SIZE   },
 
     /* MEDIA */
 
-    { "MEDIA_STATUS_ERROR"              , TYPE_INT      , MEDIA_STATUS_ERROR                    },
-    { "MEDIA_STATUS_PLAYING"            , TYPE_INT      , MEDIA_STATUS_PLAYING                  },
-    { "MEDIA_STATUS_PAUSED"             , TYPE_INT      , MEDIA_STATUS_PAUSED                   },
-    { "MEDIA_STATUS_STOPPED"            , TYPE_INT      , MEDIA_STATUS_STOPPED                  },
-    { "MEDIA_STATUS_ENDED"              , TYPE_INT      , MEDIA_STATUS_ENDED                    },
+    { "MEDIA_STATUS_ERROR"              , TYPE_INT      , BGC_MEDIA_STATUS_ERROR                    },
+    { "MEDIA_STATUS_PLAYING"            , TYPE_INT      , BGC_MEDIA_STATUS_PLAYING                  },
+    { "MEDIA_STATUS_PAUSED"             , TYPE_INT      , BGC_MEDIA_STATUS_PAUSED                   },
+    { "MEDIA_STATUS_STOPPED"            , TYPE_INT      , BGC_MEDIA_STATUS_STOPPED                  },
+    { "MEDIA_STATUS_ENDED"              , TYPE_INT      , BGC_MEDIA_STATUS_ENDED                    },
 
-    { "SHADER_IMAGE"                    , TYPE_INT      , SHADER_IMAGE                          },
+    { "SHADER_IMAGE"                    , TYPE_INT      , BGC_SHADER_IMAGE                          },
 #if 0
-    { "ATTRIBUTE_INT"                   , TYPE_INT      , ATTRIBUTE_INT                         },
-    { "ATTRIBUTE_INT_ARRAY"             , TYPE_INT      , ATTRIBUTE_INT_ARRAY                   },
-    { "ATTRIBUTE_UINT"                  , TYPE_INT      , ATTRIBUTE_UINT                        },
-    { "ATTRIBUTE_UINT_ARRAY"            , TYPE_INT      , ATTRIBUTE_UINT_ARRAY                  },
-    { "ATTRIBUTE_FLOAT"                 , TYPE_INT      , ATTRIBUTE_FLOAT                       },
-    { "ATTRIBUTE_FLOAT_ARRAY"           , TYPE_INT      , ATTRIBUTE_FLOAT_ARRAY                 },
+    { "ATTRIBUTE_INT"                   , TYPE_INT      , BGC_ATTRIBUTE_INT                         },
+    { "ATTRIBUTE_INT_ARRAY"             , TYPE_INT      , BGC_ATTRIBUTE_INT_ARRAY                   },
+    { "ATTRIBUTE_UINT"                  , TYPE_INT      , BGC_ATTRIBUTE_UINT                        },
+    { "ATTRIBUTE_UINT_ARRAY"            , TYPE_INT      , BGC_ATTRIBUTE_UINT_ARRAY                  },
+    { "ATTRIBUTE_FLOAT"                 , TYPE_INT      , BGC_ATTRIBUTE_FLOAT                       },
+    { "ATTRIBUTE_FLOAT_ARRAY"           , TYPE_INT      , BGC_ATTRIBUTE_FLOAT_ARRAY                 },
 #endif
-    { "UNIFORM_INT"                     , TYPE_INT      , UNIFORM_INT                           },
-    { "UNIFORM_INT_ARRAY"               , TYPE_INT      , UNIFORM_INT_ARRAY                     },
-    { "UNIFORM_INT2_ARRAY"              , TYPE_INT      , UNIFORM_INT2_ARRAY                    },
-    { "UNIFORM_INT3_ARRAY"              , TYPE_INT      , UNIFORM_INT3_ARRAY                    },
-    { "UNIFORM_INT4_ARRAY"              , TYPE_INT      , UNIFORM_INT4_ARRAY                    },
-    { "UNIFORM_UINT"                    , TYPE_INT      , UNIFORM_UINT                          },
-    { "UNIFORM_UINT_ARRAY"              , TYPE_INT      , UNIFORM_UINT_ARRAY                    },
-    { "UNIFORM_UINT2_ARRAY"             , TYPE_INT      , UNIFORM_UINT2_ARRAY                   },
-    { "UNIFORM_UINT3_ARRAY"             , TYPE_INT      , UNIFORM_UINT3_ARRAY                   },
-    { "UNIFORM_UINT4_ARRAY"             , TYPE_INT      , UNIFORM_UINT4_ARRAY                   },
-    { "UNIFORM_FLOAT"                   , TYPE_INT      , UNIFORM_FLOAT                         },
-    { "UNIFORM_FLOAT_ARRAY"             , TYPE_INT      , UNIFORM_FLOAT_ARRAY                   },
-    { "UNIFORM_FLOAT2_ARRAY"            , TYPE_INT      , UNIFORM_FLOAT2_ARRAY                  },
-    { "UNIFORM_FLOAT3_ARRAY"            , TYPE_INT      , UNIFORM_FLOAT3_ARRAY                  },
-    { "UNIFORM_FLOAT4_ARRAY"            , TYPE_INT      , UNIFORM_FLOAT4_ARRAY                  },
-    { "UNIFORM_MATRIX"                  , TYPE_INT      , UNIFORM_MATRIX                        },
+    { "UNIFORM_INT"                     , TYPE_INT      , BGC_UNIFORM_INT                           },
+    { "UNIFORM_INT_ARRAY"               , TYPE_INT      , BGC_UNIFORM_INT_ARRAY                     },
+    { "UNIFORM_INT2_ARRAY"              , TYPE_INT      , BGC_UNIFORM_INT2_ARRAY                    },
+    { "UNIFORM_INT3_ARRAY"              , TYPE_INT      , BGC_UNIFORM_INT3_ARRAY                    },
+    { "UNIFORM_INT4_ARRAY"              , TYPE_INT      , BGC_UNIFORM_INT4_ARRAY                    },
+    { "UNIFORM_UINT"                    , TYPE_INT      , BGC_UNIFORM_UINT                          },
+    { "UNIFORM_UINT_ARRAY"              , TYPE_INT      , BGC_UNIFORM_UINT_ARRAY                    },
+    { "UNIFORM_UINT2_ARRAY"             , TYPE_INT      , BGC_UNIFORM_UINT2_ARRAY                   },
+    { "UNIFORM_UINT3_ARRAY"             , TYPE_INT      , BGC_UNIFORM_UINT3_ARRAY                   },
+    { "UNIFORM_UINT4_ARRAY"             , TYPE_INT      , BGC_UNIFORM_UINT4_ARRAY                   },
+    { "UNIFORM_FLOAT"                   , TYPE_INT      , BGC_UNIFORM_FLOAT                         },
+    { "UNIFORM_FLOAT_ARRAY"             , TYPE_INT      , BGC_UNIFORM_FLOAT_ARRAY                   },
+    { "UNIFORM_FLOAT2_ARRAY"            , TYPE_INT      , BGC_UNIFORM_FLOAT2_ARRAY                  },
+    { "UNIFORM_FLOAT3_ARRAY"            , TYPE_INT      , BGC_UNIFORM_FLOAT3_ARRAY                  },
+    { "UNIFORM_FLOAT4_ARRAY"            , TYPE_INT      , BGC_UNIFORM_FLOAT4_ARRAY                  },
+    { "UNIFORM_MATRIX"                  , TYPE_INT      , BGC_UNIFORM_MATRIX                        },
 
     /* Display orientation */
 
-    { "ORIENTATION_UNKNOWN"             , TYPE_INT      , SDL_ORIENTATION_UNKNOWN               },
-    { "ORIENTATION_LANDSCAPE"           , TYPE_INT      , SDL_ORIENTATION_LANDSCAPE             },
-    { "ORIENTATION_LANDSCAPE_FLIPPED"   , TYPE_INT      , SDL_ORIENTATION_LANDSCAPE_FLIPPED     },
-    { "ORIENTATION_PORTRAIT"            , TYPE_INT      , SDL_ORIENTATION_PORTRAIT              },
-    { "ORIENTATION_PORTRAIT_FLIPPED"    , TYPE_INT      , SDL_ORIENTATION_PORTRAIT_FLIPPED      },
+    { "ORIENTATION_UNKNOWN"             , TYPE_INT      , BGC_ORIENTATION_UNKNOWN               },
+    { "ORIENTATION_LANDSCAPE"           , TYPE_INT      , BGC_ORIENTATION_LANDSCAPE             },
+    { "ORIENTATION_LANDSCAPE_FLIPPED"   , TYPE_INT      , BGC_ORIENTATION_LANDSCAPE_FLIPPED     },
+    { "ORIENTATION_PORTRAIT"            , TYPE_INT      , BGC_ORIENTATION_PORTRAIT              },
+    { "ORIENTATION_PORTRAIT_FLIPPED"    , TYPE_INT      , BGC_ORIENTATION_PORTRAIT_FLIPPED      },
 
     { NULL                              , 0             , 0                                     }
 } ;
 
 /* --------------------------------------------------------------------------- */
 
-char * __bgdexport( libmod_gfx, locals_def ) =
-    /* f_gproc */
-    "STRUCT __collision_reserved\n"
-    "   INT mode = -1;\n"
-    "   UINT type_scan;\n"
-    "   UINT id_scan;\n"
-    "   UINT * context = NULL;\n"
-    "   UINT id_scroll;\n"
-    "   UINT idx_cboxA;\n"
-    "   UINT idx_cboxB;\n"
+/* --------------------------------------------------------------------------- */
+
+/* --------------------------------------------------------------------------- */
+/* Definicion de variables globales (usada en tiempo de compilacion) */
+
+char * __bgdexport( libmod_gfx, types_def ) =
+    /* m_draw */
+    "TYPE G_POINT\n"
+    "   INT x=0;\n"
+    "   INT y=0;\n"
     "END\n"
 
-    "INT cshape = SHAPE_BOX;\n"
-    "G_RECT cbox = POINT_UNDEFINED, POINT_UNDEFINED, GRAPH_SIZE, GRAPH_SIZE;\n"
-    "STRUCT collision_info\n"
-    "   INT collider_cbox;\n"
-    "   INT collided_id;\n"
-    "   INT collided_cbox;\n"
-    "   INT penetration_x;\n"
-    "   INT penetration_y;\n"
+    "TYPE G_POINTW\n"
+    "   INT32 x=0;\n"
+    "   INT32 y=0;\n"
+    "END\n"
+
+    "TYPE G_POINTF\n"
+    "   FLOAT x=0;\n"
+    "   FLOAT y=0;\n"
+    "END\n"
+
+    "TYPE G_POINTD\n"
+    "   DOUBLE x=0;\n"
+    "   DOUBLE y=0;\n"
+    "END\n"
+
+    "TYPE G_RECT\n"
+    "   INT x=0;\n"
+    "   INT y=0;\n"
+    "   INT w=0;\n"
+    "   INT h=0;\n"
+    "END\n"
+
+    "TYPE G_RECTW\n"
+    "   INT32 x=0;\n"
+    "   INT32 y=0;\n"
+    "   INT32 w=0;\n"
+    "   INT32 h=0;\n"
+    "END\n"
+
+    "TYPE G_RECTF\n"
+    "   FLOAT x=0;\n"
+    "   FLOAT y=0;\n"
+    "   FLOAT w=0;\n"
+    "   FLOAT h=0;\n"
+    "END\n"
+
+    "TYPE G_RECTD\n"
+    "   DOUBLE x=0;\n"
+    "   DOUBLE y=0;\n"
+    "   DOUBLE w=0;\n"
+    "   DOUBLE h=0;\n"
+    "END\n"
+
+    "TYPE G_CUSTOM_BLENDMODE\n"
+    "   INT src_rgb;\n"
+    "   INT dst_rgb;\n"
+    "   INT src_alpha;\n"
+    "   INT dst_alpha;\n"
+    "   INT equation_rgb;\n"
+    "   INT equation_alpha;\n"
     "END\n"
     ;
 
+
+/* ----------------------------------------------------------------- */
+
+/* --------------------------------------------------------------------------- */
+
+char * __bgdexport( libmod_gfx, globals_def ) =
+
+    /* screen ... scroll[] y mouse: salen de las mismas tablas que las structs del core (bgdcore/gfx/state_layout.h) */
+    BGC_GFX_GLOBALS_DCB_TEXT
+
+    ;
+
+/* --------------------------------------------------------------------------- */
+
+char * __bgdexport( libmod_gfx, locals_def ) =
+
+    /* render y colision: salen de la misma tabla que las structs del core (bgdcore/gfx/render_layout.h) */
+    BGC_RENDER_DCB_TEXT
+    BGC_COLLIDER_DCB_TEXT
+    ;
 #endif
 
 /* --------------------------------------------------------------------------- */
@@ -246,6 +504,7 @@ DLSYSFUNCS  __bgdexport( libmod_gfx, functions_exports )[] = {
     /* Video */
     FUNC( "SET_MODE"            , "II"              , TYPE_INT        , libmod_gfx_set_mode             ),
     FUNC( "SET_MODE"            , "III"             , TYPE_INT        , libmod_gfx_set_mode_extended    ),
+    FUNC( "GET_RENDERER"        , ""                , TYPE_STRING     , libmod_gfx_get_renderer         ),
     FUNC( "SET_FPS"             , "II"              , TYPE_INT        , libmod_gfx_set_fps              ),
 
     FUNC( "WINDOW_SET_TITLE"    , "S"               , TYPE_INT        , libmod_gfx_set_title            ),
@@ -490,6 +749,8 @@ DLSYSFUNCS  __bgdexport( libmod_gfx, functions_exports )[] = {
 
     FUNC( "SHADER_CREATE"               , "SS"             , TYPE_POINTER    , libmod_gfx_shader_create                ),
     FUNC( "SHADER_FREE"                 , "P"              , TYPE_INT        , libmod_gfx_shader_free                  ),
+    FUNC( "MAP_SHADER"                  , "P"              , TYPE_INT        , libmod_gfx_map_shader                   ),
+    FUNC( "SHADER_GET_MESSAGE"          , ""               , TYPE_STRING     , libmod_gfx_shader_get_message           ),
 
 #if 0
     FUNC( "SHADER_GETATTRIBUTELOCATION" , "PS"             , TYPE_INT        , libmod_gfx_shader_getattributelocation  ),
@@ -534,8 +795,7 @@ DLSYSFUNCS  __bgdexport( libmod_gfx, functions_exports )[] = {
 /* --------------------------------------------------------------------------- */
 
 char * __bgdexport( libmod_gfx, modules_dependency )[] = {
-    "libbggfx",
-    "libbginput",
+    "libmod_input",
     NULL
 };
 

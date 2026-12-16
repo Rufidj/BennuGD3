@@ -1,0 +1,29 @@
+# libmod_iap.bgdn - manifiesto de traduccion nativa (formato: docs/bgd3/NATIVE.md)
+# Generado por scripts/bgd3/native/gen_bgdn.py; las lineas con plantilla escritas a mano se conservan al regenerar.
+@include <bgdcore/bgdcore.h>
+@include <bgdcore/iap.h>
+
+# --- funciones con firma C (convertidas de los @wrap por typed_wraps.py) ---
+@helper bgdn_iap_initialize
+static inline int64_t bgdn_iap_initialize( void ) { return bgc_iap_initialize(  ); }
+@end
+
+@helper bgdn_iap_purchase
+static inline int64_t bgdn_iap_purchase( const char * p0 ) { return bgc_iap_purchase( p0 ); }
+@end
+
+@helper bgdn_iap_consume
+static inline int64_t bgdn_iap_consume( const char * p0 ) { return bgc_iap_consume( p0 ); }
+@end
+
+@helper bgdn_iap_poll_event
+static inline int64_t bgdn_iap_poll_event( void ) { return bgc_iap_poll_event(  ); }
+@end
+
+IAP_INITIALIZE             -                        : bgdn_iap_initialize(  )
+IAP_PURCHASE               S                        : bgdn_iap_purchase( $s0 )
+IAP_CONSUME                S                        : bgdn_iap_consume( $s0 )
+IAP_GET_PRICE              S                        : bgdn_str_dup( bgc_iap_get_price( $s0 ) )
+IAP_POLL_EVENT             -                        : bgdn_iap_poll_event(  )
+IAP_GET_LAST_PURCHASE_SKU  -                        : bgdn_str_dup( bgc_iap_get_last_purchase_sku() )
+IAP_GET_LAST_PURCHASE_TOKEN -                        : bgdn_str_dup( bgc_iap_get_last_purchase_token() )

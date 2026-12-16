@@ -1,0 +1,71 @@
+# libmod_ads.bgdn - manifiesto de traduccion nativa (formato: docs/bgd3/NATIVE.md)
+# Generado por scripts/bgd3/native/gen_bgdn.py; las lineas con plantilla escritas a mano se conservan al regenerar.
+@include <bgdcore/bgdcore.h>
+@include <bgdcore/ads.h>
+
+# --- funciones con firma C (convertidas de los @wrap por typed_wraps.py) ---
+@helper bgdn_ads_initialize
+static inline int64_t bgdn_ads_initialize( void ) { return bgc_ads_initialize(  ); }
+@end
+
+@helper bgdn_ads_load_interstitial
+static inline int64_t bgdn_ads_load_interstitial( const char * p0 ) { return bgc_ads_load_interstitial( p0 ); }
+@end
+
+@helper bgdn_ads_show_interstitial
+static inline int64_t bgdn_ads_show_interstitial( void ) { return bgc_ads_show_interstitial(  ); }
+@end
+
+@helper bgdn_ads_is_interstitial_loaded
+static inline int64_t bgdn_ads_is_interstitial_loaded( void ) { return bgc_ads_is_interstitial_loaded(  ); }
+@end
+
+@helper bgdn_ads_load_rewarded
+static inline int64_t bgdn_ads_load_rewarded( const char * p0 ) { return bgc_ads_load_rewarded( p0 ); }
+@end
+
+@helper bgdn_ads_show_rewarded
+static inline int64_t bgdn_ads_show_rewarded( void ) { return bgc_ads_show_rewarded(  ); }
+@end
+
+@helper bgdn_ads_is_rewarded_loaded
+static inline int64_t bgdn_ads_is_rewarded_loaded( void ) { return bgc_ads_is_rewarded_loaded(  ); }
+@end
+
+@helper bgdn_ads_show_banner
+static inline int64_t bgdn_ads_show_banner( const char * p0, int64_t p1 ) { return bgc_ads_show_banner( p0, p1 ); }
+@end
+
+@helper bgdn_ads_hide_banner
+static inline int64_t bgdn_ads_hide_banner( void ) { return bgc_ads_hide_banner(  ); }
+@end
+
+@helper bgdn_ads_poll_event
+static inline int64_t bgdn_ads_poll_event( void ) { return bgc_ads_poll_event(  ); }
+@end
+
+@helper bgdn_ads_check_consent
+static inline int64_t bgdn_ads_check_consent( void ) { return bgc_ads_check_consent(  ); }
+@end
+
+@helper bgdn_ads_show_consent_form
+static inline int64_t bgdn_ads_show_consent_form( void ) { return bgc_ads_show_consent_form(  ); }
+@end
+
+@helper bgdn_ads_set_child_directed
+static inline int64_t bgdn_ads_set_child_directed( int64_t p0 ) { return bgc_ads_set_child_directed( p0 ); }
+@end
+
+ADS_INITIALIZE             -                        : bgdn_ads_initialize(  )
+ADS_LOAD_INTERSTITIAL      S                        : bgdn_ads_load_interstitial( $s0 )
+ADS_SHOW_INTERSTITIAL      -                        : bgdn_ads_show_interstitial(  )
+ADS_IS_INTERSTITIAL_LOADED -                        : bgdn_ads_is_interstitial_loaded(  )
+ADS_LOAD_REWARDED          S                        : bgdn_ads_load_rewarded( $s0 )
+ADS_SHOW_REWARDED          -                        : bgdn_ads_show_rewarded(  )
+ADS_IS_REWARDED_LOADED     -                        : bgdn_ads_is_rewarded_loaded(  )
+ADS_SHOW_BANNER            SI                       : bgdn_ads_show_banner( $s0, $1 )
+ADS_HIDE_BANNER            -                        : bgdn_ads_hide_banner(  )
+ADS_POLL_EVENT             -                        : bgdn_ads_poll_event(  )
+ADS_CHECK_CONSENT          -                        : bgdn_ads_check_consent(  )
+ADS_SHOW_CONSENT_FORM      -                        : bgdn_ads_show_consent_form(  )
+ADS_SET_CHILD_DIRECTED     I                        : bgdn_ads_set_child_directed( $0 )

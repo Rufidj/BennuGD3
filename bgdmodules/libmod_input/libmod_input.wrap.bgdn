@@ -1,0 +1,174 @@
+# libmod_input.wrap.bgdn - envoltorios de libmod_input copiados tal cual (generado por scripts/bgd3/native/gen_wrappers.py; no editar)
+@include <bgdcore/native_compat.h>
+@include <bgdcore/gfx/cursor.h>
+@include <bgdcore/input.h>
+@include <bgdcore/platform.h>
+
+@helper bgdn_hk_input_key_init
+void bgdn_hk_input_key_init() {
+    if ( bgc_input_keyboard_init() != 0 ) fprintf( stderr, "libmod_input: no se pudo iniciar el teclado\n" );
+}
+@end
+
+@helper bgdn_hk_input_mouse_init
+void bgdn_hk_input_mouse_init() {
+    bgc_input_mouse_init();
+    bgc_gfx_cursor_register();
+}
+@end
+
+@helper bgdn_hk_input_touch_init
+void bgdn_hk_input_touch_init() {
+    bgc_input_bind_touches( ( bgc_touch_point * ) ( bgdn_glo + $glo(touches) ) );
+    bgc_input_touch_init();
+}
+@end
+
+@helper bgdn_hk_input_joy_init
+void bgdn_hk_input_joy_init() {
+    if ( bgc_input_joy_init() != 0 ) fprintf( stderr, "libmod_input: no se pudo iniciar el joystick\n" );
+}
+@end
+
+@helper bgdn_hk_input_sensors_init
+void bgdn_hk_input_sensors_init() {
+    bgc_input_bind_sensors( ( bgc_sensor_data * ) ( bgdn_glo + $glo(sensors) ) );
+    bgc_input_sensors_init();
+    
+}
+@end
+
+@helper bgdn_input_nhotkeys
+static int bgdn_input_nhotkeys = 0;
+@end
+
+@helper bgdn_hk_input_key_exit
+void bgdn_hk_input_key_exit() {
+    bgc_input_keyboard_exit();
+    bgdn_input_nhotkeys = 0;
+}
+@end
+
+@helper bgdn_hk_input_joy_exit
+void bgdn_hk_input_joy_exit() {
+    bgc_input_joy_exit();
+}
+@end
+
+@helper bgdn_hk_input_sensors_exit
+void bgdn_hk_input_sensors_exit() {
+    bgc_input_sensors_exit();
+    bgc_input_bind_sensors( NULL );
+}
+@end
+
+@helper bgdn_hk_input_process_key_events
+void bgdn_hk_input_process_key_events() {
+    bgc_input_state * st = bgc_input_mutable_state();
+
+    st->keyboard.shift_status = (*(uint64_t *)( bgdn_glo + $glo(keyboard.shift_status) ));
+    st->keyboard.ascii        = (*(uint64_t *)( bgdn_glo + $glo(keyboard.ascii) ));
+    st->keyboard.scancode     = (*(uint64_t *)( bgdn_glo + $glo(keyboard.scan_code) ));
+
+    bgc_input_keyboard_process();
+
+    (*(uint64_t *)( bgdn_glo + $glo(keyboard.shift_status) )) = st->keyboard.shift_status;
+    (*(uint64_t *)( bgdn_glo + $glo(keyboard.ascii) ))       = st->keyboard.ascii;
+    (*(uint64_t *)( bgdn_glo + $glo(keyboard.scan_code) ))    = st->keyboard.scancode;
+}
+@end
+
+@helper bgdn_input_mouse_cursor_sync
+static void bgdn_input_mouse_cursor_sync( void ) {
+    bgc_cursor * c = &bgc_gfx_cursor;
+
+    c->x = ( const int64_t * ) &(*(int64_t *)( bgdn_glo + $glo(mouse.x) ));        /* x/y en vivo: el programa puede escribirlos */
+    c->y = ( const int64_t * ) &(*(int64_t *)( bgdn_glo + $glo(mouse.y) ));
+    c->z = (*(int64_t *)( bgdn_glo + $glo(mouse.z) ));
+    c->file = (*(uint64_t *)( bgdn_glo + $glo(mouse.file) ));
+    c->graph = (*(uint64_t *)( bgdn_glo + $glo(mouse.graph) ));
+    c->angle = (*(int64_t *)( bgdn_glo + $glo(mouse.angle) ));
+    c->flags = (*(uint64_t *)( bgdn_glo + $glo(mouse.flags) ));
+    c->region = (*(int64_t *)( bgdn_glo + $glo(mouse.region) ));
+    c->size = (*(double *)( bgdn_glo + $glo(mouse.size) ));
+    c->size_x = (*(double *)( bgdn_glo + $glo(mouse.size_x) ));
+    c->size_y = (*(double *)( bgdn_glo + $glo(mouse.size_y) ));
+    c->clip.x = (*(int64_t *)( bgdn_glo + $glo(mouse.clip.x) ));
+    c->clip.y = (*(int64_t *)( bgdn_glo + $glo(mouse.clip.y) ));
+    c->clip.w = (*(int64_t *)( bgdn_glo + $glo(mouse.clip.w) ));
+    c->clip.h = (*(int64_t *)( bgdn_glo + $glo(mouse.clip.h) ));
+    c->center.x = (*(int64_t *)( bgdn_glo + $glo(mouse.center.x) ));
+    c->center.y = (*(int64_t *)( bgdn_glo + $glo(mouse.center.y) ));
+    c->alpha = (*(uint8_t *)( bgdn_glo + $glo(mouse.alpha) ));
+    c->color_r = (*(uint8_t *)( bgdn_glo + $glo(mouse.color_r) ));
+    c->color_g = (*(uint8_t *)( bgdn_glo + $glo(mouse.color_g) ));
+    c->color_b = (*(uint8_t *)( bgdn_glo + $glo(mouse.color_b) ));
+    memcpy( &c->blendmode, ( bgdn_glo + $glo(mouse.blendmode) ), sizeof( c->blendmode ) );   /* las globales del DCB no estan alineadas */
+    memcpy( &c->custom_blendmode, ( bgdn_glo + $glo(mouse.custom_blendmode) ), sizeof( c->custom_blendmode ) );
+    memcpy( &c->shader, ( bgdn_glo + $glo(mouse.shader) ), sizeof( c->shader ) );
+    memcpy( &c->shader_params, ( bgdn_glo + $glo(mouse.shader_params) ), sizeof( c->shader_params ) );
+}
+@end
+
+@helper bgdn_hk_input_process_mouse_events
+static void bgdn_input_mouse_cursor_sync( void );
+void bgdn_hk_input_process_mouse_events() {
+    bgc_input_state * st = bgc_input_mutable_state();
+
+#ifdef USE_SDL2_GPU
+    bgc_input_set_view( 0, 0, bgc_gfx_renderer_offset_x, bgc_gfx_renderer_offset_y, bgc_gfx_renderer_scale_factor_width, bgc_gfx_renderer_scale_factor_height );
+#else
+    bgc_input_set_view( 0, 0, 0.0, 0.0, 1.0, 1.0 );    /* SDL_Renderer ya entrega coordenadas logicas (el tactil cambia la vista) */
+#endif
+
+    st->mouse.x      = (*(int64_t *)( bgdn_glo + $glo(mouse.x) ));
+    st->mouse.y      = (*(int64_t *)( bgdn_glo + $glo(mouse.y) ));
+    st->mouse.left   = (*(uint64_t *)( bgdn_glo + $glo(mouse.left) ));
+    st->mouse.middle = (*(uint64_t *)( bgdn_glo + $glo(mouse.middle) ));
+    st->mouse.right  = (*(uint64_t *)( bgdn_glo + $glo(mouse.right) ));
+    st->mouse.x1     = (*(int64_t *)( bgdn_glo + $glo(mouse.x1) ));
+    st->mouse.x2     = (*(int64_t *)( bgdn_glo + $glo(mouse.x2) ));
+
+    bgc_input_mouse_process();
+
+    (*(int64_t *)( bgdn_glo + $glo(mouse.x) ))          = st->mouse.x;
+    (*(int64_t *)( bgdn_glo + $glo(mouse.y) ))          = st->mouse.y;
+    (*(uint64_t *)( bgdn_glo + $glo(mouse.left) ))       = st->mouse.left;
+    (*(uint64_t *)( bgdn_glo + $glo(mouse.middle) ))     = st->mouse.middle;
+    (*(uint64_t *)( bgdn_glo + $glo(mouse.right) ))      = st->mouse.right;
+    (*(int64_t *)( bgdn_glo + $glo(mouse.x1) ))         = st->mouse.x1;
+    (*(int64_t *)( bgdn_glo + $glo(mouse.x2) ))         = st->mouse.x2;
+    (*(uint64_t *)( bgdn_glo + $glo(mouse.wheelup) ))    = st->mouse.wheelup;
+    (*(uint64_t *)( bgdn_glo + $glo(mouse.wheeldown) ))  = st->mouse.wheeldown;
+    (*(uint64_t *)( bgdn_glo + $glo(mouse.wheelright) )) = st->mouse.wheelright;
+    (*(uint64_t *)( bgdn_glo + $glo(mouse.wheelleft) ))  = st->mouse.wheelleft;
+
+    bgdn_input_mouse_cursor_sync();
+}
+@end
+
+@helper bgdn_hk_input_process_touch_events
+void bgdn_hk_input_process_touch_events() {
+    bgc_input_set_view( bgc_gfx_renderer_width, bgc_gfx_renderer_height, bgc_gfx_renderer_offset_x, bgc_gfx_renderer_offset_y,
+                        bgc_gfx_renderer_scale_factor_width, bgc_gfx_renderer_scale_factor_height );
+    bgc_input_touch_process();
+}
+@end
+
+@helper bgdn_hk_input_process_joy_events
+void bgdn_hk_input_process_joy_events() {
+    bgc_input_joy_process();
+}
+@end
+
+@helper bgdn_hk_input_process_sensors_events
+void bgdn_hk_input_process_sensors_events() {
+    bgc_input_sensors_process();
+}
+@end
+
+@hook 4900 bgdn_hk_input_process_key_events()
+@hook 4890 bgdn_hk_input_process_mouse_events()
+@hook 4880 bgdn_hk_input_process_touch_events()
+@hook 4870 bgdn_hk_input_process_joy_events()
+@hook 4860 bgdn_hk_input_process_sensors_events()

@@ -34,15 +34,21 @@
 /* --------------------------------------------------------------------------- */
 
 
-#include "libbgsound.h"
+#include <bgdcore/audio.h>
+
+/* constantes MUS_* del lenguaje: son las de SDL_mixer */
+#ifndef __BGDC__
+#include <SDL.h>
+#endif
+#include <SDL_mixer.h>
 
 enum {
-    SOUND_MODE_MONO           = BG_SOUND_MODE_MONO,
-    SOUND_MODE_STEREO         = BG_SOUND_MODE_STEREO,
-    SOUND_MODE_STEREO_2_1     = BG_SOUND_MODE_STEREO_2_1,
-    SOUND_MODE_SURROUND_4_1   = BG_SOUND_MODE_SURROUND_4_1,
-    SOUND_MODE_SURROUND_5_1   = BG_SOUND_MODE_SURROUND_5_1,
-    SOUND_MODE_SURROUND_7_1   = BG_SOUND_MODE_SURROUND_7_1
+    SOUND_MODE_MONO           = BGC_AUDIO_MODE_MONO,
+    SOUND_MODE_STEREO         = BGC_AUDIO_MODE_STEREO,
+    SOUND_MODE_STEREO_2_1     = BGC_AUDIO_MODE_STEREO_2_1,
+    SOUND_MODE_SURROUND_4_1   = BGC_AUDIO_MODE_SURROUND_4_1,
+    SOUND_MODE_SURROUND_5_1   = BGC_AUDIO_MODE_SURROUND_5_1,
+    SOUND_MODE_SURROUND_7_1   = BGC_AUDIO_MODE_SURROUND_7_1
 };
 
 #define DEFAULT_SOUND_FREQ      44100

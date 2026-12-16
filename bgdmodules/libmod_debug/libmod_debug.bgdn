@@ -1,0 +1,5 @@
+# libmod_debug.bgdn - manifiesto de traduccion nativa (formato: docs/bgd3/NATIVE.md)
+# Generado por scripts/bgd3/native/gen_bgdn.py; las lineas con plantilla escritas a mano se conservan al regenerar.
+@include <bgdcore/bgdcore.h>
+
+TRACE                      I                        : 0     # no hay interprete que trazar

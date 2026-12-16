@@ -33,7 +33,7 @@
 #include "bgdrtm.h"
 #include "bgddl.h"
 
-#include "libbggfx.h"
+#include "bgd_gfx_link.h"
 #include "libmod_gfx.h"
 
 #include "m_pathfind.h"
@@ -42,26 +42,26 @@
 /* Funciones de búsqueda de caminos */
 
 int64_t libmod_gfx_path_new( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) ( intptr_t ) path_new( bitmap_get( ( int ) params[0], ( int ) params[1] ) );
+    return ( int64_t ) ( intptr_t ) bgc_gfx_path_new( bgc_gfx_bitmap_get( ( int ) params[0], ( int ) params[1] ) );
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_path_destroy( INSTANCE * my, int64_t * params ) {
-    path_destroy( ( GRID * ) ( intptr_t ) params[0] );
+    bgc_gfx_path_destroy( ( bgc_grid * ) ( intptr_t ) params[0] );
     return 1;
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_path_find( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) ( intptr_t ) path_find( ( GRID * ) ( intptr_t ) params[0], ( int ) params[1], ( int ) params[2], ( int ) params[3], ( int ) params[4], ( int ) params[5], 1, PF_HEURISTIC_MANHATTAN );
+    return ( int64_t ) ( intptr_t ) bgc_gfx_path_find( ( bgc_grid * ) ( intptr_t ) params[0], ( int ) params[1], ( int ) params[2], ( int ) params[3], ( int ) params[4], ( int ) params[5], 1, BGC_PF_MANHATTAN );
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_path_find2( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) ( intptr_t ) path_find( ( GRID * ) ( intptr_t ) params[0], ( int ) params[1], ( int ) params[2], ( int ) params[3], ( int ) params[4], ( int ) params[5], ( int ) params[6], ( int ) params[7] );
+    return ( int64_t ) ( intptr_t ) bgc_gfx_path_find( ( bgc_grid * ) ( intptr_t ) params[0], ( int ) params[1], ( int ) params[2], ( int ) params[3], ( int ) params[4], ( int ) params[5], ( int ) params[6], ( int ) params[7] );
 }
 
 /* --------------------------------------------------------------------------- */

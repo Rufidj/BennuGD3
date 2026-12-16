@@ -31,7 +31,8 @@
 #include "bgdrtm.h"
 #include "bgddl.h"
 
-#include "libbggfx.h"
+#include "xstrings.h"
+#include "bgd_gfx_link.h"
 #include "libmod_gfx.h"
 
 #include "dlvaracc.h"
@@ -41,7 +42,7 @@
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_define_region( INSTANCE * my, int64_t * params ) {
-    region_define( params[0], params[1], params[2], params[3], params[4] ) ;
+    bgc_gfx_region_define( params[0], params[1], params[2], params[3], params[4] ) ;
     return params[0] ;
 }
 
@@ -50,41 +51,41 @@ int64_t libmod_gfx_define_region( INSTANCE * my, int64_t * params ) {
 int64_t libmod_gfx_out_region( INSTANCE * my, int64_t * params ) {
     INSTANCE * proc = instance_get( params[0] ) ;
     int64_t region = params[1] ;
-    REGION bbox ;
-    GRAPH * gr ;
+    bgc_region bbox ;
+    bgc_graph * gr ;
 
-    if ( region < 0 || region >= MAX_REGIONS || !proc ) return 0 ;
+    if ( region < 0 || region >= BGC_MAX_REGIONS || !proc ) return 0 ;
 
     gr = instance_graph( proc ) ;
     if ( !gr ) return 0 ;
 
     instance_get_bbox( proc, gr, &bbox );
 
-    if ( LOCQWORD( libmod_gfx, proc, CTYPE ) == C_SCROLL ) {
-        scrolldata  * scroll;
+    if ( LOCQWORD( libmod_gfx, proc, CTYPE ) == BGC_C_SCROLL ) {
+        bgc_scrolldata  * scroll;
         int i;
 
         int64_t cnumber = LOCQWORD( libmod_gfx, proc, CNUMBER );
-        if ( !cnumber ) cnumber = 0xFFFFFFFF ;
+        if ( !cnumber ) cnumber = -1;        /* BGD3: todos los scrolls (la mascara de 32 bits y 1 << i con i >= 32 eran comportamiento indefinido) */
 
-        for ( i = 0 ; i < MAX_SCROLLS ; i++ ) {
-            if ( /*scroll &&*/ scrolls[i].active && ( cnumber & ( 1 << i ) ) ) {
-                bbox.x  -= scrolls[i].posx0 ;
-                bbox.y  -= scrolls[i].posy0 ;
-                bbox.x2 -= scrolls[i].posx0 ;
-                bbox.y2 -= scrolls[i].posy0 ;
+        for ( i = 0 ; i < BGC_MAX_SCROLLS ; i++ ) {
+            if ( /*scroll &&*/ bgc_gfx_scrolls[i].active && ( cnumber & ( ( int64_t ) 1 << i ) ) ) {
+                bbox.x  -= bgc_gfx_scrolls[i].posx0 ;
+                bbox.y  -= bgc_gfx_scrolls[i].posy0 ;
+                bbox.x2 -= bgc_gfx_scrolls[i].posx0 ;
+                bbox.y2 -= bgc_gfx_scrolls[i].posy0 ;
                 break;
             }
         }
     }
 
-    return region_is_out( &regions[region], &bbox ) ;
+    return bgc_gfx_region_is_out( &bgc_gfx_regions[region], &bbox ) ;
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_get_screen( INSTANCE * my, int64_t * params ) {
-    GRAPH * capture = g_get_screen();
+    bgc_graph * capture = bgc_gfx_g_get_screen();
     if ( capture ) return capture->code;
     return 0;
 }
@@ -94,19 +95,27 @@ int64_t libmod_gfx_get_screen( INSTANCE * my, int64_t * params ) {
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_set_mode( INSTANCE * my, int64_t * params ) {
-    return gr_set_mode( params[0], params[1], 0 ) ;
+    return bgc_gfx_set_mode( params[0], params[1], 0 ) ;
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_set_mode_extended( INSTANCE * my, int64_t * params ) {
-    return gr_set_mode( params[0], params[1], params[2] ) ;
+    return bgc_gfx_set_mode( params[0], params[1], params[2] ) ;
+}
+
+/* --------------------------------------------------------------------------- */
+
+int64_t libmod_gfx_get_renderer( INSTANCE * my, int64_t * params ) {
+    int64_t str = string_new( bgc_gfx_get_renderer() );
+    string_use( str );
+    return str;
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_set_fps( INSTANCE * my, int64_t * params ) {
-    gr_set_fps( params[0], params[1] ) ;
+    bgc_gfx_set_fps( params[0], params[1] ) ;
     return params[0];
 }
 

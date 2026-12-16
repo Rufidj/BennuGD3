@@ -29,7 +29,7 @@
 #include "bgdrtm.h"
 #include "bgddl.h"
 
-#include "libbggfx.h"
+#include "bgd_gfx_link.h"
 #include "libmod_gfx.h"
 
 #include "xstrings.h"
@@ -43,7 +43,7 @@
 int64_t libmod_gfx_media_load( INSTANCE * my, int64_t * params ) {
     int64_t ret;
     const char * media = string_get( params[0] );
-    ret = ( int64_t ) ( intptr_t ) media_load( media, ( int64_t * ) ( params[1] ), 0 );
+    ret = ( int64_t ) ( intptr_t ) bgc_gfx_media_load( media, ( int64_t * ) ( params[1] ), 0 );
     string_discard( params[0] );
     return ret;
 }
@@ -53,7 +53,7 @@ int64_t libmod_gfx_media_load( INSTANCE * my, int64_t * params ) {
 int64_t libmod_gfx_media_load2( INSTANCE * my, int64_t * params ) {
     int64_t ret;
     const char * media = string_get( params[0] );
-    ret = ( int64_t ) ( intptr_t ) media_load( media, ( int64_t * ) ( params[1] ), params[2] );
+    ret = ( int64_t ) ( intptr_t ) bgc_gfx_media_load( media, ( int64_t * ) ( params[1] ), params[2] );
     string_discard( params[0] );
     return ret;
 }
@@ -61,85 +61,85 @@ int64_t libmod_gfx_media_load2( INSTANCE * my, int64_t * params ) {
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_media_unload( INSTANCE * my, int64_t * params ) {
-    media_unload( ( MEDIA * ) ( params[0] ) );
+    bgc_gfx_media_unload( ( bgc_media * ) ( params[0] ) );
     return 1;
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_media_play( INSTANCE * my, int64_t * params ) {
-    return media_play( ( MEDIA * ) ( params[0] ) );
+    return bgc_gfx_media_play( ( bgc_media * ) ( params[0] ) );
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_media_pause_action( INSTANCE * my, int64_t * params ) {
-    media_pause_action( ( MEDIA * ) ( params[0] ), params[1] );
+    bgc_gfx_media_pause_action( ( bgc_media * ) ( params[0] ), params[1] );
     return 1;
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_media_pause( INSTANCE * my, int64_t * params ) {
-    media_pause( ( MEDIA * ) ( params[0] ) );
+    bgc_gfx_media_pause( ( bgc_media * ) ( params[0] ) );
     return 1;
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_media_resume( INSTANCE * my, int64_t * params ) {
-    media_resume( ( MEDIA * ) ( params[0] ) );
+    bgc_gfx_media_resume( ( bgc_media * ) ( params[0] ) );
     return 1;
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_media_stop( INSTANCE * my, int64_t * params ) {
-    media_stop( ( MEDIA * ) ( params[0] ) );
+    bgc_gfx_media_stop( ( bgc_media * ) ( params[0] ) );
     return 1;
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_media_get_time( INSTANCE * my, int64_t * params ) {
-    return media_get_time( ( MEDIA * ) ( params[0] ) );
+    return bgc_gfx_media_get_time( ( bgc_media * ) ( params[0] ) );
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_media_get_duration( INSTANCE * my, int64_t * params ) {
-    return media_get_duration( ( MEDIA * ) ( params[0] ) );
+    return bgc_gfx_media_get_duration( ( bgc_media * ) ( params[0] ) );
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_media_get_status( INSTANCE * my, int64_t * params ) {
-    return media_get_status( ( MEDIA * ) ( params[0] ) );
+    return bgc_gfx_media_get_status( ( bgc_media * ) ( params[0] ) );
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_media_get_mute( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) media_get_mute(( MEDIA * ) ( params[0] ) );
+    return ( int64_t ) bgc_gfx_media_get_mute(( bgc_media * ) ( params[0] ) );
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_media_set_mute( INSTANCE * my, int64_t * params ) {
-    media_set_mute( ( MEDIA * ) ( params[0] ), params[1] );
+    bgc_gfx_media_set_mute( ( bgc_media * ) ( params[0] ), params[1] );
     return 1;
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_media_get_volume( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) media_get_volume( ( MEDIA * ) ( params[0] ) );
+    return ( int64_t ) bgc_gfx_media_get_volume( ( bgc_media * ) ( params[0] ) );
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_media_set_volume( INSTANCE * my, int64_t * params ) {
-    return ( int64_t ) media_set_volume( ( MEDIA * ) ( params[0] ), params[1] );
+    return ( int64_t ) bgc_gfx_media_set_volume( ( bgc_media * ) ( params[0] ), params[1] );
 }
 
 /* --------------------------------------------------------------------------- */

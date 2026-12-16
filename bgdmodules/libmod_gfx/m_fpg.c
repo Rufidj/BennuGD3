@@ -33,7 +33,7 @@
 
 #include "xstrings.h"
 
-#include "libbggfx.h"
+#include "bgd_gfx_link.h"
 #include "libmod_gfx.h"
 
 #include "file_div.h"
@@ -62,34 +62,34 @@ int64_t libmod_gfx_load_fpg( INSTANCE * my, int64_t * params ) {
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_unload_fpg( INSTANCE * my, int64_t * params ) {
-    grlib_destroy( params[0] ) ;
+    bgc_gfx_grlib_destroy( params[0] ) ;
     return 1 ;
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_fpg_exists( INSTANCE * my, int64_t * params ) {
-    GRLIB * lib = grlib_get( params[0] );
+    bgc_grlib * lib = bgc_gfx_grlib_get( params[0] );
     return lib == NULL ? 0 : 1;
 }
 
 /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_fpg_add( INSTANCE * my, int64_t * params ) {
-    GRAPH * orig = bitmap_get( params[2], params[3] );
-    GRAPH * dest ;
+    bgc_graph * orig = bgc_gfx_bitmap_get( params[2], params[3] );
+    bgc_graph * dest ;
 
     if ( orig == NULL ) return 0;
-    dest = bitmap_clone( orig ) ;
+    dest = bgc_gfx_bitmap_clone( orig ) ;
     dest->code = params[1] ;
 
-    return grlib_add_map( params[0], dest );
+    return bgc_gfx_grlib_add_map( params[0], dest );
 }
 
  /* --------------------------------------------------------------------------- */
 
 int64_t libmod_gfx_fpg_new( INSTANCE * my, int64_t * params ) {
-    return grlib_new();
+    return bgc_gfx_grlib_new();
 }
 
 /* --------------------------------------------------------------------------- */

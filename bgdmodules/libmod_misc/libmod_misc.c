@@ -26,7 +26,7 @@
 
  /* ---------------------------------------------------------------------- */
 
-#include <SDL.h>
+#include <bgdcore/timer.h>
 
 #include "xctype.h"
 #include "bgddl.h"
@@ -93,17 +93,14 @@ HOOK __bgdexport( libmod_misc, handler_hooks )[] = {
 /* --------------------------------------------------------------------------- */
 
 void __bgdexport( libmod_misc, module_initialize )() {
-#ifndef TARGET_DINGUX_A320
-    if ( !SDL_WasInit( SDL_INIT_TIMER ) ) SDL_InitSubSystem( SDL_INIT_TIMER );
-#endif
+    bgc_timers_bind(( int64_t * ) &GLOQWORD( libmod_misc, TIMER ) );
+    bgc_timers_reset();
 }
 
 /* --------------------------------------------------------------------------- */
 
 void __bgdexport( libmod_misc, module_finalize )() {
-#ifndef TARGET_DINGUX_A320
-    if ( SDL_WasInit( SDL_INIT_TIMER ) ) SDL_QuitSubSystem( SDL_INIT_TIMER );
-#endif
+    bgc_timers_bind( NULL );
 }
 
 /* ----------------------------------------------------------------- */
