@@ -37,6 +37,9 @@ build_for_abi() {
 
   echo "=== Compilando para $ABI ($HOST) ==="
 
+  # every library of this ABI must find the ones built for it, never the host ones
+  export PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig"
+
   # SDL2
   cd SDL2-2.32.6
   make distclean 2>/dev/null || true

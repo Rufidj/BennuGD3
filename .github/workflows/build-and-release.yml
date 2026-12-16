@@ -70,7 +70,7 @@ jobs:
       - name: Install packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y mingw-w64 libz-mingw-w64-dev cmake pkg-config zip glslang-tools
+          sudo apt-get install -y mingw-w64 libz-mingw-w64-dev cmake pkg-config zip glslang-tools libvulkan-dev
       - name: Build the mingw dependencies
         run: |
           T=${{ matrix.triplet }}
@@ -115,7 +115,7 @@ jobs:
       - name: Install the NDK and packages
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake pkg-config autoconf automake libtool glslang-tools
+          sudo apt-get install -y cmake pkg-config autoconf automake libtool glslang-tools libvulkan-dev
           echo y | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.0.12077973"
           echo "ANDROID_NDK=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
       - name: Build
