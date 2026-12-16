@@ -1,11 +1,11 @@
 import "libmod_gfx";
 import "libmod_input";
 
-#include "../common/common.h"
+#include "common.h"
 
 process main()
 begin
-    #include "../common/init_video.h"
+    #include "init_video.h"
 
     write(0,160,10,ALIGN_CENTER,"Hello world!");
     write(0,160,190,ALIGN_CENTER,"(press F for switch fullscreen/window)");

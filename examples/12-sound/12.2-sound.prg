@@ -38,6 +38,7 @@ string track_copyright = "";
 string progress_str = "--:-- / --:--";
 
 int repeat_mode = 0; // 0 = no repeat, 1 = repeat all
+int user_stopped = 0; // 1 = stopped by the user (no autoplay)
 
 string tooltip_msg = ""; // Tooltip to show on mouse hover
 
@@ -197,7 +198,7 @@ begin
             current_track = wrap(current_track - 1, 0, total_tracks - 1);
         end
         case ACT_REWIND:
-            if ( music_handle )
+            if ( music_handle && music_get_duration(music_handle) > 0 )
                 double pos = music_get_playback_position(music_handle);
                 double dur = music_get_duration(music_handle);
                 pos = pos - 10.0;
@@ -206,6 +207,7 @@ begin
             end
         end
         case ACT_PLAY:
+            user_stopped = 0;
             if ( music_handle )
                 music_pause();
                 music_resume();
@@ -215,7 +217,7 @@ begin
             end
         end
         case ACT_FORWARD:
-            if ( music_handle )
+            if ( music_handle && music_get_duration(music_handle) > 0 )
                 double pos = music_get_playback_position(music_handle);
                 double dur = music_get_duration(music_handle);
                 pos = pos + 10.0;
@@ -227,6 +229,7 @@ begin
             current_track = wrap(current_track + 1, 0, total_tracks - 1);
         end
         case ACT_STOP:
+            user_stopped = 1;
             music_stop();
         end
         case ACT_PAUSE:
@@ -238,9 +241,11 @@ begin
             let_me_alone();
         end
         case ACT_FADEIN:
+            user_stopped = 0;
             if ( music_handle ) music_fade_in(music_handle, 0, 3000); end
         end
         case ACT_FADEOUT:
+            user_stopped = 1;
             music_fade_off(3000);
         end
         case ACT_MUTE:
@@ -258,6 +263,7 @@ end
 process play_controller()
 private
     int last_track = -1;
+    int was_playing = 0;
 begin
     while(1)
         // Handle Track change
@@ -268,6 +274,8 @@ begin
             music_play(music_handle, 0);
             music_set_volume(music_vol);
             last_track = current_track;
+            user_stopped = 0;
+            was_playing = 0;
 
             playing_msg = "Track " + (current_track + 1) + " / " + total_tracks;
             track_title = music_get_title_tag(); track_title = "Title: " + ( track_title == "" ? music_files[current_track] : music_get_title_tag());
@@ -287,12 +295,12 @@ begin
         end
 
         // Autoplay: advance to next track when finished
-        if ( music_handle && !music_is_playing() )
-            double dur = music_get_duration(music_handle);
-            double pos = music_get_playback_position(music_handle);
-            if ( dur > 0 && pos >= dur - 0.5 )
-                current_track = wrap(current_track + 1, 0, total_tracks - 1);
-            end
+        // (older SDL_mixer versions, as on PS4, give no position/duration: watch the end of playback instead)
+        if ( music_is_playing() )
+            was_playing = 1;
+        elif ( was_playing && !user_stopped )
+            was_playing = 0;
+            current_track = wrap(current_track + 1, 0, total_tracks - 1);
         end
 
         if (music_is_playing())
@@ -566,6 +574,61 @@ begin
     end
 end
 
+// --- Gamepad: left stick / d-pad move the pointer, A (cross on PlayStation) is the left button,
+//     L1/R1 previous/next track, Y (triangle) play/pause, X (square) stop, START/OPTIONS exit ---
+process gamepad()
+private
+    int joy, ax, ay;
+    int a, l, r, y_, x_;
+    int old_a, old_l, old_r, old_y, old_x;
+    int paused = 0;
+    double px, py, dx, dy;
+begin
+    priority = father.priority + 1; // before the buttons read the pointer
+    px = SCR_W / 2; py = SCR_H / 2;
+    while(1)
+        joy = joy_query(JOY_QUERY_FIRST_ATTACHED);
+        if ( joy >= 0 )
+            ax = joy_getaxis(joy, JOY_AXIS_LEFTX); if ( abs(ax) < 8000 ) ax = 0; end
+            ay = joy_getaxis(joy, JOY_AXIS_LEFTY); if ( abs(ay) < 8000 ) ay = 0; end
+            dx = ax / 4096.0 + ( joy_query(joy, JOY_BUTTON_DPAD_RIGHT) - joy_query(joy, JOY_BUTTON_DPAD_LEFT) ) * 5;
+            dy = ay / 4096.0 + ( joy_query(joy, JOY_BUTTON_DPAD_DOWN) - joy_query(joy, JOY_BUTTON_DPAD_UP) ) * 5;
+            a = joy_query(joy, JOY_BUTTON_A);
+            if ( dx != 0 || dy != 0 || a != old_a )
+                // keep a real mouse in charge until the pad is used
+                if ( dx == 0 && dy == 0 ) px = mouse.x; py = mouse.y; end
+                px = px + dx; py = py + dy;
+                if ( px < 0 ) px = 0; end
+                if ( px > SCR_W - 1 ) px = SCR_W - 1; end
+                if ( py < 0 ) py = 0; end
+                if ( py > SCR_H - 1 ) py = SCR_H - 1; end
+                mouse.x = px; mouse.y = py;
+                last_mouse_activity = get_timer();
+            end
+            if ( a != old_a ) mouse.left = a; end
+
+            l = joy_query(joy, JOY_BUTTON_LEFTSHOULDER);
+            r = joy_query(joy, JOY_BUTTON_RIGHTSHOULDER);
+            y_ = joy_query(joy, JOY_BUTTON_Y);
+            x_ = joy_query(joy, JOY_BUTTON_X);
+            if ( l && !old_l ) trigger_action(ACT_PREV); last_mouse_activity = get_timer(); end
+            if ( r && !old_r ) trigger_action(ACT_NEXT); last_mouse_activity = get_timer(); end
+            if ( y_ && !old_y )
+                paused = music_is_paused();
+                if ( !music_is_playing() ) trigger_action(ACT_PLAY);
+                elif ( paused ) music_resume();
+                else music_pause();
+                end
+                last_mouse_activity = get_timer();
+            end
+            if ( x_ && !old_x ) trigger_action(ACT_STOP); last_mouse_activity = get_timer(); end
+            if ( joy_query(joy, JOY_BUTTON_START) ) exit(); end
+            old_a = a; old_l = l; old_r = r; old_y = y_; old_x = x_;
+        end
+        frame;
+    end
+end
+
 // --- Main ---
 
 begin
@@ -639,6 +702,8 @@ begin
 
     // Start play controller with autoplay
     play_controller();
+
+    gamepad();
 
     // Initialize activity timestamp
     last_mouse_activity = get_timer();

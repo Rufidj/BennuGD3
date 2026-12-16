@@ -1,3 +1,9 @@
+GLOBAL
+	int allmen[5];
+	int totmen;
+END
+
+
 PROCESS menu_overhead();
 PRIVATE
 	wrd_set tit1;
@@ -50,8 +56,6 @@ PRIVATE
 	wrd_set do_this;
 	int txt;
 	string outp;
-	int allmen[5];
-	int totmen;
 	int mymen;
 BEGIN
 	file=fpg[0];
@@ -69,11 +73,14 @@ BEGIN
 	txt=write_var(fnt[0],x,y,ALIGN_CENTER,outp);
 	FRAME; FRAME;
 
-	WHILE(allmen[totmen]=get_id(type menu_but))
-		IF(allmen[totmen]==id) mymen=totmen; END
-		totmen++;
-	END
-	totmen--; control=5;
+	//WHILE(allmen[totmen]=get_id(type menu_but))
+	//	//IF(allmen[totmen]==id) mymen=totmen; END
+	//	totmen++;
+	//END
+
+	allmen[level] = id;
+	if (totmen < level) totmen = level; end
+	control=5;
 	kill_menus=false;
 
 	LOOP
@@ -90,12 +97,12 @@ BEGIN
 		IF(selected)
 			graph=13;
 			IF(jkeys_state[ _JKEY_UP ] AND control<0 AND totmen>1)
-				a=mymen+1; IF(a>totmen) a=0; END
+				a=level-1; IF(a<0) a=totmen; END
 				allmen[a].selected=true; selected=false;
 				allmen[a].control=5;
 			END
 			IF(jkeys_state[ _JKEY_DOWN ] AND control<0 AND totmen>1)
-				a=mymen-1; IF(a<0) a=totmen; END
+				a=level+1; IF(a>totmen) a=0; END
 				allmen[a].selected=true; selected=false;
 				allmen[a].control=5;
 			END
@@ -111,8 +118,8 @@ BEGIN
 			END
 		END
 
-		IF(kill_menus) write_delete(txt); BREAK; END
-                         
+		IF(kill_menus) write_delete(txt); totmen = 0; BREAK; END
+
 		FRAME;
 	END
 END
@@ -301,7 +308,7 @@ BEGIN
 		CASE 17: //BACK TO IN GAME MENU
 			kill_menus=true;
 			menu_but(0,14); // IN GAME OPTIONS
-    		menu_but(1,15); // EXIT TO MAIN MENU 
+    		menu_but(1,15); // EXIT TO MAIN MENU
     		menu_but(2,1); // EXIT
 			a=menu_but(3,13); a.selected=true;
 		END

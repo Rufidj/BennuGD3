@@ -1,0 +1,32 @@
+# libmod_vec2.bgdn - describes the vec2 module to `bgd3c -t c` (docs/bgd3/MODULOS_USUARIO.md)
+#
+# Build directives: applied only if the program imports this module. Relative paths are relative to THIS file.
+@source      vec2.c                       # the C of the module is compiled with the program
+@includedir  .                            # vec2.h
+@includedir  extlib/include               # mini.h (external library)
+@libdir[!windows] extlib/lib              # where libmini.a is (for this machine)
+@libdir[windows]  extlib/lib-windows      # libmini.a built with mingw-w64
+@lib         mini                         # -lmini
+@lib[unix]   m                            # libmini uses sqrt (on Windows it is part of libc)
+@define      VEC2_NATIVE=1
+
+# The generated .c includes this header (once)
+@include "vec2.h"
+
+# FUNCTION  SIGNATURE : C expression ($0.. arguments, $s0 = string as const char *)
+VEC2_DOT      DDDD : vec2_dot( $0, $1, $2, $3 )
+VEC2_LENGTH   DD   : vec2_length( $0, $1 )
+VEC2_HASH     S    : vec2_hash( $s0 )
+VEC2_NAME     -    : bgdn_str_dup( vec2_name() )
+VEC2_CALLS    -    : vec2_calls()
+
+# Module variables (declared in libmod_vec2_exports.h): from C they are read with $glo(name) and $loc(name), which the compiler
+# replaces with the offset inside the globals / locals. `me` is the calling process.
+VEC2_HIT      -    : bgdn_vec2_hit( me )
+
+@helper bgdn_vec2_hit
+static inline int64_t bgdn_vec2_hit( bgc_instance * proc ) {
+    *( int64_t * )( bgdn_glo + $glo(vec2_info.calls) ) += 1;
+    return *( int64_t * )( ( uint8_t * )( proc )->h + $loc(vec2_hits) ) += 1;
+}
+@end

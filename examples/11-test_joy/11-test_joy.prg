@@ -105,11 +105,27 @@ begin
     return ax + (value * sz) / (ANALOG_MAX - ANALOG_MIN);
 end
 
+// fixed width number, with sign and one decimal
+function string fixed1(double v)
+private
+    int t;
+    string str;
+begin
+    t = abs(v) * 10.0 + 0.5;
+    if (v < 0.0 && t > 0) str = "-"; else str = "+"; end
+    str = str + (t / 10) + "." + (t % 10);
+    return substr("      " + str, -6, 6);
+end
+
 process main()
 begin
     set_mode( SCRW, SCRH );
 
     int i, ii;
+    int line;
+    float sx, sy, sz;
+    float acc[15][2];      // smoothed values: they are noisy
+    float rot[15][2];
 
     z = 1;
 
@@ -140,6 +156,7 @@ begin
         write( 0, 10, 15, ALIGN_CENTER_LEFT, "CONNECTED " + num_joys);
         write( 0, 10, 35, ALIGN_CENTER_LEFT, "FIRST CONNECTED " + joy_query( JOY_QUERY_FIRST_ATTACHED ) );
 
+        line = 600;
         for ( i = 0; i < 16; i++ )
             if ( joy_is_attached(i) )
 
@@ -194,6 +211,22 @@ begin
                 end
                 axis_proc[i][0].graph = axis_proc[i][0].graph2;
                 axis_proc[i][1].graph = axis_proc[i][1].graph2;
+
+                // Motion sensors of this pad: accelerometer (m/s^2, gravity included) and gyroscope (rad/s)
+                if ( joy_getaccel( i, &sx, &sy, &sz ) == 0 )
+                    acc[i][0] = acc[i][0] * 0.9 + sx * 0.1;
+                    acc[i][1] = acc[i][1] * 0.9 + sy * 0.1;
+                    acc[i][2] = acc[i][2] * 0.9 + sz * 0.1;
+                    write( 0, 10, line, ALIGN_CENTER_LEFT, "JOY " + i + " ACCEL  X " + fixed1(acc[i][0]) + "  Y " + fixed1(acc[i][1]) + "  Z " + fixed1(acc[i][2]) );
+                    line += 20;
+                end
+                if ( joy_getgyro( i, &sx, &sy, &sz ) == 0 )
+                    rot[i][0] = rot[i][0] * 0.9 + sx * 0.1;
+                    rot[i][1] = rot[i][1] * 0.9 + sy * 0.1;
+                    rot[i][2] = rot[i][2] * 0.9 + sz * 0.1;
+                    write( 0, 10, line, ALIGN_CENTER_LEFT, "JOY " + i + " GYRO   X " + fixed1(rot[i][0]) + "  Y " + fixed1(rot[i][1]) + "  Z " + fixed1(rot[i][2]) );
+                    line += 20;
+                end
             else
                 axis_proc[i][0].graph = 0;
                 axis_proc[i][1].graph = 0;

@@ -271,7 +271,7 @@ process main()
 begin
     desktop_get_size(&desktop_width,&desktop_height);
 
-    if ( os_id == os_switch )
+    if ( os_id == os_switch or os_id == os_ps4 )
       p_completa = 1;
     else
       screen.fullscreen=false;

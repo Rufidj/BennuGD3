@@ -64,6 +64,20 @@ end
 
 /* ----------------------------- */
 
+// Delete every drawing and forget the ids: not every test creates new ones (some shapes do not
+// exist in SDL2), and moving a deleted drawing writes on freed memory.
+function clear_draws()
+private
+    int i;
+begin
+    draw_delete(0);
+    for ( i = 0; i < gNumActors; i++ )
+        idActors[ i ] = 0;
+    end
+end
+
+/* ----------------------------- */
+
 function TestPoints()
 private
     int i;
@@ -156,10 +170,12 @@ function TestRectanglesRound()
 private
     int i;
 begin
+#ifndef USE_SDL2
     for ( i = 0; i < gNumActors; i++ )
         drawing_rgba( color[ i ][ 0 ], color[ i ][ 1 ], color[ i ][ 2 ], color[ i ][ 3 ] );
         idActors[ i ] = draw_rectangle_round( actorsCoords[ i ].x, actorsCoords[ i ].y, 32, 32, 6 );
     end
+#endif
 end
 
 /* ----------------------------- */
@@ -168,10 +184,12 @@ function TestFRectanglesRound()
 private
     int i;
 begin
+#ifndef USE_SDL2
     for ( i = 0; i < gNumActors; i++ )
         drawing_rgba( color[ i ][ 0 ], color[ i ][ 1 ], color[ i ][ 2 ], color[ i ][ 3 ] );
         idActors[ i ] = draw_rectangle_round_filled( actorsCoords[ i ].x, actorsCoords[ i ].y, 32, 32, 6 );
     end
+#endif
 end
 
 /* ----------------------------- */
@@ -180,10 +198,12 @@ function TestArcs()
 private
     int i;
 begin
+#ifndef USE_SDL2
     for ( i = 0; i < gNumActors; i++ )
         drawing_rgba( color[ i ][ 0 ], color[ i ][ 1 ], color[ i ][ 2 ], color[ i ][ 3 ] );
         idActors[ i ] = draw_arc( actorsCoords[ i ].x, actorsCoords[ i ].y, actors_radius[ i ], actors_angle[ i ], actors_angle2[ i ] );
     end
+#endif
 end
 
 /* ----------------------------- */
@@ -192,10 +212,12 @@ function TestFArcs()
 private
     int i;
 begin
+#ifndef USE_SDL2
     for ( i = 0; i < gNumActors; i++ )
         drawing_rgba( color[ i ][ 0 ], color[ i ][ 1 ], color[ i ][ 2 ], color[ i ][ 3 ] );
         idActors[ i ] = draw_arc_filled( actorsCoords[ i ].x, actorsCoords[ i ].y, actors_radius[ i ], actors_angle[ i ], actors_angle2[ i ] );
     end
+#endif
 end
 
 /* ----------------------------- */
@@ -204,10 +226,12 @@ function TestEllipses()
 private
     int i;
 begin
+#ifndef USE_SDL2
     for ( i = 0; i < gNumActors; i++ )
         drawing_rgba( color[ i ][ 0 ], color[ i ][ 1 ], color[ i ][ 2 ], color[ i ][ 3 ] );
         idActors[ i ] = draw_ellipse( actorsCoords[ i ].x, actorsCoords[ i ].y, actors_radius[ i ], actors_radius2[ i ], actors_angle[ i ] );
     end
+#endif
 end
 
 /* ----------------------------- */
@@ -216,10 +240,12 @@ function TestFEllipses()
 private
     int i;
 begin
+#ifndef USE_SDL2
     for ( i = 0; i < gNumActors; i++ )
         drawing_rgba( color[ i ][ 0 ], color[ i ][ 1 ], color[ i ][ 2 ], color[ i ][ 3 ] );
         idActors[ i ] = draw_ellipse_filled( actorsCoords[ i ].x, actorsCoords[ i ].y, actors_radius[ i ], actors_radius2[ i ], actors_angle[ i ] );
     end
+#endif
 end
 
 /* ----------------------------- */
@@ -228,10 +254,12 @@ function TestSectors()
 private
     int i;
 begin
+#ifndef USE_SDL2
     for ( i = 0; i < gNumActors; i++ )
         drawing_rgba( color[ i ][ 0 ], color[ i ][ 1 ], color[ i ][ 2 ], color[ i ][ 3 ] );
         idActors[ i ] = draw_sector( actorsCoords[ i ].x, actorsCoords[ i ].y, actors_radius[ i ], actors_radius2[ i ], actors_angle[ i ], actors_angle2[ i ] );
     end
+#endif
 end
 
 /* ----------------------------- */
@@ -240,10 +268,12 @@ function TestFSectors()
 private
     int i;
 begin
+#ifndef USE_SDL2
     for ( i = 0; i < gNumActors; i++ )
         drawing_rgba( color[ i ][ 0 ], color[ i ][ 1 ], color[ i ][ 2 ], color[ i ][ 3 ] );
         idActors[ i ] = draw_sector_filled( actorsCoords[ i ].x, actorsCoords[ i ].y, actors_radius[ i ], actors_radius2[ i ], actors_angle[ i ], actors_angle2[ i ] );
     end
+#endif
 end
 
 /* ----------------------------- */
@@ -252,10 +282,12 @@ function TestTriangles()
 private
     int i;
 begin
+#ifndef USE_SDL2
     for ( i = 0; i < gNumActors; i++ )
         drawing_rgba( color[ i ][ 0 ], color[ i ][ 1 ], color[ i ][ 2 ], color[ i ][ 3 ] );
         idActors[ i ] = draw_triangle( actorsCoords[ i ].x, actorsCoords[ i ].y, actorsCoords[ i ].x + actorsCoords2[ i ].x, actorsCoords[ i ].y + actorsCoords2[ i ].y, actorsCoords[ i ].x + actorsCoords3[ i ].x, actorsCoords[ i ].y + actorsCoords3[ i ].y );
     end
+#endif
 end
 
 /* ----------------------------- */
@@ -264,10 +296,12 @@ function TestFTriangles()
 private
     int i;
 begin
+#ifndef USE_SDL2
     for ( i = 0; i < gNumActors; i++ )
         drawing_rgba( color[ i ][ 0 ], color[ i ][ 1 ], color[ i ][ 2 ], color[ i ][ 3 ] );
         idActors[ i ] = draw_triangle_filled( actorsCoords[ i ].x, actorsCoords[ i ].y, actorsCoords[ i ].x + actorsCoords2[ i ].x, actorsCoords[ i ].y + actorsCoords2[ i ].y, actorsCoords[ i ].x + actorsCoords3[ i ].x, actorsCoords[ i ].y + actorsCoords3[ i ].y  );
     end
+#endif
 end
 
 /* ----------------------------- */
@@ -276,10 +310,12 @@ function TestPolygons()
 private
     int i;
 begin
+#ifndef USE_SDL2
     for ( i = 0; i < gNumActors; i++ )
         drawing_rgba( color[ i ][ 0 ], color[ i ][ 1 ], color[ i ][ 2 ], color[ i ][ 3 ] );
         idActors[ i ] = draw_polygon( pn[ i ], pv[ i ] );
     end
+#endif
 end
 
 /* ----------------------------- */
@@ -288,10 +324,12 @@ function TestFPolygons()
 private
     int i;
 begin
+#ifndef USE_SDL2
     for ( i = 0; i < gNumActors; i++ )
         drawing_rgba( color[ i ][ 0 ], color[ i ][ 1 ], color[ i ][ 2 ], color[ i ][ 3 ] );
         idActors[ i ] = draw_polygon_filled( pn[ i ], pv[ i ] );
     end
+#endif
 end
 
 /* ----------------------------- */
@@ -300,13 +338,21 @@ function TestPolylines()
 private
     int i;
 begin
+#ifndef USE_SDL2
     for ( i = 0; i < gNumActors; i++ )
         drawing_rgba( color[ i ][ 0 ], color[ i ][ 1 ], color[ i ][ 2 ], color[ i ][ 3 ] );
         idActors[ i ] = draw_polyline( pn[ i ], pv[ i ], 1 );
     end
+#endif
 end
 
 /* ----------------------------- */
+
+#ifdef USE_SDL2
+    #define LAST_TEST 6
+#else
+    #define LAST_TEST 19
+#endif
 
 process main()
 private
@@ -360,6 +406,18 @@ begin
 
     write_var( 0, cResX - 40, 10, 0, frame_info.fps );
     write( 0, cResX / 2, cResY - 50, ALIGN_CENTER, "Use the joystick or press one of the keys shown below to switch tests." );
+// only the options of the render backend in use: SDL2 has no thickness and fewer shapes
+#ifdef USE_SDL2
+    write( 0, cResX / 2, cResY - 30, ALIGN_CENTER,
+            "1:Points "
+            "2:Lines "
+            "3:Rectangles "
+            "4:F.Rectangles "
+            "5:Circles "
+            "6:F.Circles "
+            "9:Curves "
+         );
+#else
     write( 0, cResX / 2, cResY - 40, ALIGN_CENTER,
             "1:Points "
             "2:Lines "
@@ -387,6 +445,7 @@ begin
             "z:thickness(-) "
             "x:thickness(+) "
         );
+#endif
 
     write( 0, cResX / 2, cResY - 10, ALIGN_CENTER,
             "v:Enable vsync "
@@ -408,41 +467,46 @@ begin
         test_inc += joy_query( joy, JOY_BUTTON_DPAD_RIGHT) ? 1 : 0;
 
         test += test_inc;
-        if ( test > 19 ) test = 0; end
-        if ( test < 0  ) test = 19; end
+        if ( test > LAST_TEST ) test = 0; end
+        if ( test < 0  ) test = LAST_TEST; end
 
-        if ( key_down( _1 ) || (test_inc && test == 0 )) draw_delete(0); TestPoints(); end
-        if ( key_down( _2 ) || (test_inc && test == 1 )) draw_delete(0); TestLines(); end
-        if ( key_down( _3 ) || (test_inc && test == 2 )) draw_delete(0); TestRectangles(); end
-        if ( key_down( _4 ) || (test_inc && test == 3 )) draw_delete(0); TestFRectangles(); end
-        if ( key_down( _5 ) || (test_inc && test == 4 )) draw_delete(0); TestCircles(); end
-        if ( key_down( _6 ) || (test_inc && test == 5 )) draw_delete(0); TestFCircles(); end
-        if ( key_down( _7 ) || (test_inc && test == 6 )) draw_delete(0); TestRectanglesRound(); end
-        if ( key_down( _8 ) || (test_inc && test == 7 )) draw_delete(0); TestFRectanglesRound(); end
-        if ( key_down( _9 ) || (test_inc && test == 8 )) draw_delete(0); TestCurves(); end
-        if ( key_down( _q ) || (test_inc && test == 9 )) draw_delete(0); TestArcs(); end
-        if ( key_down( _w ) || (test_inc && test == 10 )) draw_delete(0); TestFArcs(); end
-        if ( key_down( _e ) || (test_inc && test == 11 )) draw_delete(0); TestEllipses(); end
-        if ( key_down( _r ) || (test_inc && test == 12 )) draw_delete(0); TestFEllipses(); end
-        if ( key_down( _t ) || (test_inc && test == 13 )) draw_delete(0); TestSectors(); end
-        if ( key_down( _y ) || (test_inc && test == 14 )) draw_delete(0); TestFSectors(); end
-        if ( key_down( _u ) || (test_inc && test == 15 )) draw_delete(0); TestTriangles(); end
-        if ( key_down( _i ) || (test_inc && test == 16 )) draw_delete(0); TestFTriangles(); end
-        if ( key_down( _o ) || (test_inc && test == 17 )) draw_delete(0); TestPolygons(); end
-        if ( key_down( _p ) || (test_inc && test == 18 )) draw_delete(0); TestFPolygons(); end
-        if ( key_down( _a ) || (test_inc && test == 19 )) draw_delete(0); TestPolylines(); end
+        if ( key_down( _1 ) || (test_inc && test == 0 )) clear_draws(); TestPoints(); end
+        if ( key_down( _2 ) || (test_inc && test == 1 )) clear_draws(); TestLines(); end
+        if ( key_down( _3 ) || (test_inc && test == 2 )) clear_draws(); TestRectangles(); end
+        if ( key_down( _4 ) || (test_inc && test == 3 )) clear_draws(); TestFRectangles(); end
+        if ( key_down( _5 ) || (test_inc && test == 4 )) clear_draws(); TestCircles(); end
+        if ( key_down( _6 ) || (test_inc && test == 5 )) clear_draws(); TestFCircles(); end
+#ifdef USE_SDL2
+        if ( key_down( _9 ) || (test_inc && test == 6 )) clear_draws(); TestCurves(); end
+#else
+        if ( key_down( _7 ) || (test_inc && test == 6 )) clear_draws(); TestRectanglesRound(); end
+        if ( key_down( _8 ) || (test_inc && test == 7 )) clear_draws(); TestFRectanglesRound(); end
+        if ( key_down( _9 ) || (test_inc && test == 8 )) clear_draws(); TestCurves(); end
+        if ( key_down( _q ) || (test_inc && test == 9 )) clear_draws(); TestArcs(); end
+        if ( key_down( _w ) || (test_inc && test == 10 )) clear_draws(); TestFArcs(); end
+        if ( key_down( _e ) || (test_inc && test == 11 )) clear_draws(); TestEllipses(); end
+        if ( key_down( _r ) || (test_inc && test == 12 )) clear_draws(); TestFEllipses(); end
+        if ( key_down( _t ) || (test_inc && test == 13 )) clear_draws(); TestSectors(); end
+        if ( key_down( _y ) || (test_inc && test == 14 )) clear_draws(); TestFSectors(); end
+        if ( key_down( _u ) || (test_inc && test == 15 )) clear_draws(); TestTriangles(); end
+        if ( key_down( _i ) || (test_inc && test == 16 )) clear_draws(); TestFTriangles(); end
+        if ( key_down( _o ) || (test_inc && test == 17 )) clear_draws(); TestPolygons(); end
+        if ( key_down( _p ) || (test_inc && test == 18 )) clear_draws(); TestFPolygons(); end
+        if ( key_down( _a ) || (test_inc && test == 19 )) clear_draws(); TestPolylines(); end
+#endif
 
         if ( key_down( _v ) ) if ( keyboard.shift_status & STAT_SHIFT) set_mode(cResX,cResY); else set_mode(cResX,cResY,waitvsync); end end
 
         while( joy_query( joy, JOY_BUTTON_DPAD_LEFT ) || joy_query( joy, JOY_BUTTON_DPAD_RIGHT) ) frame; end
 
+#ifndef USE_SDL2
         if ( key( _z ) || joy_query( joy, JOY_BUTTON_DPAD_DOWN ))
             thickness = clamp(thickness-0.5,1,10);
             draw_set_thickness( thickness );
             for ( i = 0; i < gNumActors; i++ )
                 draw_set_thickness( idActors[ i ], thickness );
             end
-            timer[0] = 0; while( ( key( _x ) || joy_query( joy, JOY_BUTTON_DPAD_DOWN ) ) && timer[0] < 20 ) frame; end;
+            timer[0] = 0; while( ( key( _z ) || joy_query( joy, JOY_BUTTON_DPAD_DOWN ) ) && timer[0] < 20 ) frame; end;
         end
         if ( key( _x ) || joy_query( joy, JOY_BUTTON_DPAD_UP ))
             thickness = clamp(thickness+0.5,1,10);
@@ -452,6 +516,7 @@ begin
             end
             timer[0] = 0; while( ( key( _x ) || joy_query( joy, JOY_BUTTON_DPAD_UP ) ) && timer[0] < 20 ) frame; end;
         end
+#endif
         frame;
     end
 

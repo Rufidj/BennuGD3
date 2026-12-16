@@ -1,0 +1,4 @@
+extlib/lib/
+extlib/lib-windows/
+*.so
+*.o

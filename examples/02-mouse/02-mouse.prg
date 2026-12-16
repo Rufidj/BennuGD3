@@ -2,18 +2,18 @@ import "libmod_gfx";
 import "libmod_input";
 import "libmod_misc";
 
-#include "../common/common.h"
+#include "common.h"
 
 process main()
 begin
     set_mode(SCRW,SCRH);
 
-    #include "../common/init_video.h"
+    #include "init_video.h"
 
 //    mouse.graph = map_load("res/arrow.png");
 //    center_set(0,mouse.graph,0,0);
 
-    mouse.graph = map_load("../common/res/transparent-cursor.png");
+    mouse.graph = map_load("res/transparent-cursor.png");
     center_set(0,mouse.graph,160,60);
     mouse.size = 6;
 
