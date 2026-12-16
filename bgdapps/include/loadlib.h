@@ -50,6 +50,7 @@
 
 #include <stdio.h>
 #include <libgen.h>
+#include "bgddl.h"
 
 /*******************************************************************************
  * COMMON                                                                      *
@@ -78,7 +79,8 @@ static char * dliberror( void ) {
 /* --------------------------------------------------------------------------- */
 
 typedef struct {
-    char * fname;
+    char * fname;           /* modulo pedido: con el se componen los nombres de sus simbolos */
+    char * file;            /* libreria que lo contiene si no es la suya (libbgdmod), o NULL */
     void * hnd;
 } dlibhandle ;
 
@@ -87,6 +89,7 @@ typedef struct {
 static int dlibclose( void * _handle ) {
     dlibhandle * handle = ( dlibhandle * ) _handle;
     dlclose( handle->hnd );
+    free( handle->file );
     free( handle->fname );
     free( handle );
 
@@ -95,7 +98,7 @@ static int dlibclose( void * _handle ) {
 
 /* --------------------------------------------------------------------------- */
 
-static void * dlibopen( const char * fname ) {
+static void * dlibopen_file( const char * fname ) {
     char *f;
     char *_fname = NULL;
 
@@ -166,6 +169,23 @@ static void * dlibopen( const char * fname ) {
         return NULL;
     }
 
+    {   /* ABI: policy declared by the library (libraries without bgd_abi are rejected) */
+#ifdef _WIN32
+        const bgd_abi_info * abi = ( const bgd_abi_info * ) GetProcAddress( ( HMODULE ) hnd, "bgd_abi" );
+#else
+        const bgd_abi_info * abi = ( const bgd_abi_info * ) dlsym( hnd, "bgd_abi" );
+#endif
+        const char * why = bgd_abi_check( abi );
+        if ( why ) {
+            static char abimsg[320];
+            snprintf( abimsg, sizeof( abimsg ), "%s: %s", fname, why );
+            __dliberr = abimsg;
+            dlclose( hnd );
+            if ( _fname ) free( _fname );
+            return NULL;
+        }
+    }
+
     dlibhandle * dlib = (dlibhandle*) malloc( sizeof( dlibhandle ) );
     if ( !dlib ) {
         __dliberr = "Could not load library." ;
@@ -186,10 +206,72 @@ static void * dlibopen( const char * fname ) {
     }
 
     dlib->hnd = hnd;
+    dlib->file = NULL;
 
     if ( _fname ) free( _fname );
 
     return ( ( void * ) dlib );
+}
+
+/* --------------------------------------------------------------------------- */
+
+/* Modulos que van dentro de libbgdmod (ver bgdmodules/unified). Si esa libreria no esta, se cargan sueltos. */
+static int dlib_is_unified( const char * name ) {
+    static const char * unified[] = { "mod_debug", "mod_gfx",
+                                      "mod_input", "mod_misc", "mod_net", "mod_sound", NULL };
+    const char ** u;
+    size_t len;
+
+    if ( !strncmp( name, "lib", 3 ) ) name += 3;
+    len = strcspn( name, "." );
+
+    for ( u = unified; *u; u++ )
+        if ( strlen( *u ) == len && !strncmp( name, *u, len ) ) return 1;
+
+    return 0;
+}
+
+static void * dlibopen( const char * fname ) {
+    const char * base = fname + strlen( fname );
+    while ( base > fname && base[-1] != '\\' && base[-1] != '/' ) base--;
+
+    if ( dlib_is_unified( base ) ) {
+        const char * ext = base + strcspn( base, "." );
+        char * path = malloc( ( base - fname ) + sizeof( "libbgd3mod" ) + strlen( ext ) );
+        if ( path ) {
+            sprintf( path, "%.*slibbgd3mod%s", ( int ) ( base - fname ), fname, ext );
+            dlibhandle * dlib = ( dlibhandle * ) dlibopen_file( path );
+            free( path );
+            if ( dlib ) {
+                char * module = strdup( base );
+                if ( module ) {
+                    dlib->file = dlib->fname;
+                    dlib->fname = module;
+                    return ( void * ) dlib;
+                }
+                dlibclose( dlib );
+            }
+        }
+    }
+
+    /* import "mod_x" / "libmod_x" es un nombre logico: el fichero de BGD3 es libmod3_x (no se cargan los de BGD2) */
+    const char * mod = !strncmp( base, "lib", 3 ) ? base + 3 : base;
+    if ( !strncmp( mod, "mod_", 4 ) ) {
+        char * path = malloc( ( base - fname ) + sizeof( "libmod3_" ) + strlen( mod + 4 ) );
+        if ( !path ) return NULL;
+        sprintf( path, "%.*slibmod3_%s", ( int ) ( base - fname ), fname, mod + 4 );
+        dlibhandle * dlib = ( dlibhandle * ) dlibopen_file( path );
+        free( path );
+        if ( dlib ) {
+            char * module = strdup( base );
+            if ( !module ) { dlibclose( dlib ); return NULL; }
+            dlib->file = dlib->fname;
+            dlib->fname = module;
+        }
+        return ( void * ) dlib;
+    }
+
+    return dlibopen_file( fname );
 }
 
 /* --------------------------------------------------------------------------- */
@@ -228,8 +310,9 @@ static void * dlibaddr( void * _handle, const char * symbol ) {
     }
     if ( f ) ptr = f + 1;
 
-    if ( strcmp( ptr, handle->fname ) ) {
-        if ( strncmp( ptr, "lib", 3 ) || strcmp( ptr + 3, handle->fname ) ) {
+    const char * expected = handle->file ? handle->file : handle->fname;
+    if ( strcmp( ptr, expected ) ) {
+        if ( strncmp( ptr, "lib", 3 ) || strcmp( ptr + 3, expected ) ) {
             __dliberr = "Symbol not found." ;
             return NULL;
         }

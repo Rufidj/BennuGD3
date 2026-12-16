@@ -6,7 +6,8 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/build/${TARGET}/bin/")
 find_package(ZLIB REQUIRED)
 
 if (LIBRARY_BUILD_TYPE STREQUAL "STATIC")
-    file(GLOB MODULE_HEADERS "${CMAKE_SOURCE_DIR}/modules/*")
+    file(GLOB MODULE_HEADERS "${CMAKE_SOURCE_DIR}/bgdmodules/*")
+    list(FILTER MODULE_HEADERS EXCLUDE REGEX "/(unified|libmod_example)$")
 
     find_package(SDL2 REQUIRED)
     find_package(SDL2_mixer REQUIRED)
@@ -15,7 +16,7 @@ if (LIBRARY_BUILD_TYPE STREQUAL "STATIC")
         find_package(SDL_GPU REQUIRED)
     endif()
 
-    include_directories(${SDL2_INCLUDE_DIR} ${SDL2_INCLUDE_DIRS} ${SDL_GPU_INCLUDE_DIR} ${SDLMIXER_INCLUDE_DIRS} ${SDL2_mixer_INCLUDE_DIRS} ${CMAKE_SOURCE_DIR}/core/bgdrtm ${MODULE_HEADERS})
+    include_directories(${SDL2_INCLUDE_DIR} ${SDL2_INCLUDE_DIRS} ${SDL_GPU_INCLUDE_DIR} ${SDLMIXER_INCLUDE_DIRS} ${SDL2_mixer_INCLUDE_DIRS} ${CMAKE_SOURCE_DIR}/bgdapps/bgdrtm ${MODULE_HEADERS})
 
     foreach(module ${MODULE_HEADERS})
         get_filename_component(lib_name ${module} NAME)
@@ -83,16 +84,16 @@ add_definitions(-D__BGDI__ -DVERSION="2.0.0")
 add_definitions($ENV{EXTRA_CFLAGS})
 add_definitions(${SDL2_CFLAGS})
 
-include_directories(${CMAKE_SOURCE_DIR}/core/include ${CMAKE_SOURCE_DIR}/core/bgdi ${CMAKE_SOURCE_DIR}/core/bgdrtm ${INCLUDE_DIRECTORIES})
+include_directories(${CMAKE_SOURCE_DIR}/bgdapps/include ${CMAKE_SOURCE_DIR}/bgdapps/bgdi ${CMAKE_SOURCE_DIR}/bgdapps/bgdrtm ${INCLUDE_DIRECTORIES})
 
 if(NINTENDO_SWITCH)
 file(GLOB SOURCES
-     "${CMAKE_SOURCE_DIR}/core/bgdi/*.cpp"
-     "${CMAKE_SOURCE_DIR}/core/bgdi/*.c"
+     "${CMAKE_SOURCE_DIR}/bgdapps/bgdi/*.cpp"
+     "${CMAKE_SOURCE_DIR}/bgdapps/bgdi/*.c"
      )
 else()
 file(GLOB SOURCES
-     "${CMAKE_SOURCE_DIR}/core/bgdi/*.c"
+     "${CMAKE_SOURCE_DIR}/bgdapps/bgdi/*.c"
      )
 endif()
 

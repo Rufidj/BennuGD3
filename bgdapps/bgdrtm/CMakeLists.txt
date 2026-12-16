@@ -5,19 +5,12 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/build/${TARGET}/bin/")
 
 find_package(ZLIB REQUIRED)
 
-option (USE_CRYPT "Use crypt functions." 0)
-if (USE_CRYPT)
-    find_package(OpenSSL REQUIRED)
-    set(extra_cflags -DUSE_CRYPT=1)
-    set(APPEND extra_libs crypto)
-endif()
-
 if(LINUX AND NOT PS3_PPU)
-    set(APPEND extra_libs dl)
+    list(APPEND extra_libs dl)
 endif()
 
 if(NOT PS3_PPU)
-    set(APPEND extra_libs m)
+    list(APPEND extra_libs m)
 endif()
 
 if(PS3_PPU)
@@ -40,18 +33,19 @@ endif()
 add_definitions(-D__BGDRTM__ -DVERSION="2.0.0" ${extra_cflags})
 add_definitions(${EXTRA_CFLAGS})
 
-include_directories(${CMAKE_SOURCE_DIR}/core/include ${CMAKE_SOURCE_DIR}/core/bgdrtm ${INCLUDE_DIRECTORIES} ${ZLIB_INCLUDE_DIR})
+include_directories(${CMAKE_SOURCE_DIR}/bgdapps/include ${CMAKE_SOURCE_DIR}/bgdapps/bgdrtm ${INCLUDE_DIRECTORIES} ${ZLIB_INCLUDE_DIR})
 
 file(GLOB SOURCES_BGDRTM
-    "${CMAKE_SOURCE_DIR}/core/bgdrtm/*.c"
-    "${CMAKE_SOURCE_DIR}/core/common/*.c"
+    "${CMAKE_SOURCE_DIR}/bgdapps/bgdrtm/*.c"
+    "${CMAKE_SOURCE_DIR}/bgdapps/common/*.c"
     )
+list(REMOVE_ITEM SOURCES_BGDRTM "${CMAKE_SOURCE_DIR}/bgdapps/common/files.c")    # files_bgc.c: sobre libbgdcore
 
 add_library(bgdrtm ${LIBRARY_BUILD_TYPE} ${SOURCES_BGDRTM})
 
 if(ANDROID)
-    target_link_libraries(bgdrtm -lz ${extra_libs} ${SDL2_LIBRARY} ${SDL2_LIBRARIES} -L${CMAKE_SOURCE_DIR}/bin ${OGL_LIB} ${STDLIBSFLAGS} ${ANDROID_PATH_LIB})
+    target_link_libraries(bgdrtm bgdcore -lz ${extra_libs} ${SDL2_LIBRARY} ${SDL2_LIBRARIES} -L${CMAKE_SOURCE_DIR}/bin ${OGL_LIB} ${STDLIBSFLAGS} ${ANDROID_PATH_LIB})
 else()
-    target_link_libraries(bgdrtm -lz ${extra_libs})
+    target_link_libraries(bgdrtm bgdcore -lz ${extra_libs})
 endif()
 

@@ -46,6 +46,8 @@
 //#include <assert.h>
 //#endif
 
+#include <bgdcore/text.h>
+
 #include "files.h"
 #include "xctype.h"
 
@@ -744,451 +746,80 @@ uint64_t string_char( int64_t n, int nchar ) {
 /*          the result                                                      */
 /****************************************************************************/
 
-int64_t string_substr( int64_t code, int first, int len ) {
-    const unsigned char * str = string_get( code );
-    unsigned char * ptr;
-    int rlen;
-    int64_t n;
+/* BGD3: el texto de SUBSTR, FIND, RFIND, UCASE, LCASE, STRIP, FORMAT, CASECMP, PAD y TOK esta en libbgdcore (bgdcore/text.h).
+   Aqui solo se leen las cadenas por su codigo y se guarda el resultado en la tabla de cadenas. */
 
-    if ( !str ) {
-        fprintf( stderr, "ERROR: Runtime error - %s: internal error\n", __FUNCTION__ );
+/* Guarda una cadena reservada con malloc como cadena nueva (la tabla se queda con ella) */
+static int64_t string_adopt( char * text, const char * fn ) {
+    int64_t id;
+
+    if ( !text ) {
+        fprintf( stderr, "ERROR: Runtime error - %s: out of memory\n", fn );
         exit(2);
     }
-
-    rlen = strlen( str );
-
-    if ( first < 0 ) {
-        first = rlen + first;
-        if ( first < 0 ) first = 0;
-    } else
-        if ( first > ( rlen - 1 ) ) return 0;
-
-    if ( len < 0 ) {
-        len = ( rlen - first ) + ( len + 1 );
-        if ( len < 1 ) return 0;
-    }
-
-    if ( first + len > rlen ) len = ( rlen - first );
-
-    ptr = ( unsigned char * ) malloc( len + 1 );
-    if ( !ptr ) {
-        fprintf( stderr, "ERROR: Runtime error - %s: out of memory\n", __FUNCTION__ );
-        exit(2);
-    }
-    memcpy( ptr, str + first, len );
-    ptr[len] = '\0';
-
-    n = string_getid();
-    string_ptr[n] = ptr;
-    string_uct[n] = 0;
-
-    return n;
+    id = string_getid();
+    string_ptr[id] = ( unsigned char * ) text;
+    string_uct[id] = 0;
+    return id;
 }
 
-/*
- *  FUNCTION : string_find
- *
- *  Find a substring. Returns the position of the leftmost character (0
- *  for the leftmost position) or -1 if the string was not found.
- *
- *  PARAMS:
- *              code1                   Code of the string
- *              code2                   Code of the substring
- *              first                   Character to start the search
- *                                      (negative to search backwards)
- *
- *  RETURN VALUE:
- *      Result of the comparison
- */
+static const char * string_get_checked( int64_t code, const char * fn ) {
+    const char * str = ( const char * ) string_get( code );
+
+    if ( !str ) {
+        fprintf( stderr, "ERROR: Runtime error - %s: internal error\n", fn );
+        exit(2);
+    }
+    return str;
+}
+
+int64_t string_substr( int64_t code, int first, int len ) {
+    return string_adopt( bgc_text_substr( string_get_checked( code, __FUNCTION__ ), first, len ), __FUNCTION__ );
+}
 
 int64_t string_find( int64_t code1, int64_t code2, int first ) {
-    unsigned char * str1 = ( unsigned char * ) string_get( code1 );
-    unsigned char * str2 = ( unsigned char * ) string_get( code2 );
-    unsigned char * p = str1, * p1, * p2;
-
-    if ( !str1 || !str2 ) {
-        fprintf( stderr, "ERROR: Runtime error - %s: internal error\n", __FUNCTION__ );
-        exit(2);
-    }
-//    assert( str1 && str2 );
-
-    if ( first < 0 ) {
-        first += strlen( str1 );
-        if ( first < 0 ) return -1;
-        str1 += first;
-    } else {
-        /* Avoid use strlen */
-        while ( first-- && *str1 ) str1++;
-        if ( !*str1 ) return -1;
-    }
-
-    while ( *str1 ) {
-        if ( *str1 == *str2 ) {
-            p1 = str1 + 1;
-            p2 = str2 + 1;
-
-            while ( *p1 && *p2 && *p1 == *p2 )
-            {
-                p1++;
-                p2++;
-            }
-            if ( !*p2 ) return str1 - p;
-        }
-        str1++;
-    }
-
-    return -1;
+    return bgc_text_find( string_get_checked( code1, __FUNCTION__ ), string_get_checked( code2, __FUNCTION__ ), first );
 }
 
-/*
- *  FUNCTION : string_rfind
- *
- *  Reverse find a substring. Returns the position of the leftmost character (0
- *  for the leftmost position) or -1 if the string was not found.
- *
- *  PARAMS:
- *              code1                   Code of the string
- *              code2                   Code of the substring
- *              first                   Character pos to start the search from end
- *                                      (negative to search from begin)
- *
- *  RETURN VALUE:
- *      Result of the comparison
- */
-
-int64_t string_rfind(int64_t code1, int64_t code2, int first) {
-    unsigned char *str1 =  ( unsigned char * ) string_get( code1 );
-    unsigned char *str2 =  ( unsigned char * ) string_get( code2 );
-
-    if ( !str1 || !str2 ) {
-        fprintf( stderr, "ERROR: Runtime error - %s: internal error\n", __FUNCTION__ );
-        exit(2);
-    }
-
-    int64_t len_str1 = strlen( str1 );
-    int64_t len_str2 = strlen( str2 );
-
-    if ( first < 0 ) {
-        first = -( first + 1 );
-    } else if ( first < len_str2 ) {
-        first = len_str1 - len_str2;
-    } else {
-        first = len_str1 - first;
-    }
-
-    if ( first < 0 ) return -1;
-
-    unsigned char *p = str1 + first;
-    unsigned char *p1, *p2;
-
-    while ( p >= str1 ) {
-        if (*p == *str2) {
-            p1 = p + 1;
-            p2 = str2 + 1;
-
-            while (*p1 && *p2 && *p1 == *p2) {
-                p1++;
-                p2++;
-            }
-
-            if (!*p2) return p - str1;
-        }
-        p--;
-    }
-
-    return -1;
+int64_t string_rfind( int64_t code1, int64_t code2, int first ) {
+    return bgc_text_rfind( string_get_checked( code1, __FUNCTION__ ), string_get_checked( code2, __FUNCTION__ ), first );
 }
-
-/*
- *  FUNCTION : string_ucase
- *
- *  Convert an string to upper case. It does not alter the given string, but
- *  creates a new string in the correct case and returns its id.
- *
- *  PARAMS:
- *              code                    Internal code of original string
- *
- *  RETURN VALUE:
- *      Code of the resulting string
- */
 
 int64_t string_ucase( int64_t code ) {
-    const unsigned char * str = string_get( code );
-    unsigned char * base, * ptr;
-    int64_t id;
-
-    if ( !str ) {
-        fprintf( stderr, "ERROR: Runtime error - %s: internal error\n", __FUNCTION__ );
-        exit(2);
-    }
-//    assert( str );
-
-    base = ( unsigned char * ) malloc( strlen( str ) + 1 );
-    if ( !base ) {
-        fprintf( stderr, "ERROR: Runtime error - %s: out of memory\n", __FUNCTION__ );
-        exit(2);
-    }
-//    assert( base );
-
-    for ( ptr = base; *str; ptr++, str++ ) *ptr = TOUPPER( *str );
-    ptr[0] = '\0';
-
-    id = string_getid();
-    string_ptr[id] = base;
-    string_uct[id] = 0;
-
-    return id;
+    return string_adopt( bgc_text_upper( string_get_checked( code, __FUNCTION__ ) ), __FUNCTION__ );
 }
-
-/*
- *  FUNCTION : string_lcase
- *
- *  Convert an string to lower case. It does not alter the given string, but
- *  creates a new string in the correct case and returns its id.
- *
- *  PARAMS:
- *              code                    Internal code of original string
- *
- *  RETURN VALUE:
- *      Code of the resulting string
- */
 
 int64_t string_lcase( int64_t code ) {
-    const unsigned char * str = string_get( code );
-    unsigned char * base, * ptr;
-    int64_t id;
-
-    if ( !str ) {
-        fprintf( stderr, "ERROR: Runtime error - %s: internal error\n", __FUNCTION__ );
-        exit(2);
-    }
-//    assert( str );
-
-    base = ( unsigned char * ) malloc( strlen( str ) + 1 );
-    if ( !base ) {
-        fprintf( stderr, "ERROR: Runtime error - %s: out of memory\n", __FUNCTION__ );
-        exit(2);
-    }
-//    assert( base );
-
-    for ( ptr = base; *str; ptr++, str++ ) *ptr = TOLOWER( *str );
-    ptr[0] = '\0';
-
-    id = string_getid();
-    string_ptr[id] = base;
-    string_uct[id] = 0;
-
-    return id;
+    return string_adopt( bgc_text_lower( string_get_checked( code, __FUNCTION__ ) ), __FUNCTION__ );
 }
-
-/*
- *  FUNCTION : string_strip
- *
- *  Create a copy of a string, without any leading or ending blanks
- *
- *  PARAMS:
- *              code                    Internal code of original string
- *
- *  RETURN VALUE:
- *      Code of the resulting string
- */
 
 int64_t string_strip( int64_t code ) {
-    const unsigned char * str = string_get( code );
-    unsigned char * base, * ptr;
-    int64_t id = string_new( str );
-
-    ptr = base = ( unsigned char * )string_get( id );
-
-    if ( !ptr ) {
-        fprintf( stderr, "ERROR: Runtime error - %s: internal error\n", __FUNCTION__ );
-        exit(2);
-    }
-//    assert( ptr );
-
-    while ( *str == ' ' || *str == '\n' || *str == '\r' || *str == '\t' ) str++;
-    while ( *str ) *ptr++ = *str++;
-    while ( ptr > base && ( ptr[-1] == ' ' || ptr[-1] == '\n' || ptr[-1] == '\r' || ptr[-1] == '\t' ) ) ptr--;
-    *ptr = '\0';
-
-    return id;
+    return string_adopt( bgc_text_strip( string_get_checked( code, __FUNCTION__ ) ), __FUNCTION__ );
 }
-
-/*
- *  FUNCTION : string_format
- *
- *  Format a number using the given characters
- *
- *  PARAMS:
- *              number                  Number to format
- *              spec                    Format specification
- *
- *  RETURN VALUE:
- *      Code of the resulting string
- */
 
 int64_t string_format( double number, int dec, char point, char thousands ) {
-    unsigned char * str = malloc( 384 );
-    unsigned char * s = str, * t, * p = NULL;
-    int c, neg;
-    int64_t id;
-
-    if ( !str ) {
-        fprintf( stderr, "ERROR: Runtime error - %s: out of memory\n", __FUNCTION__ );
-        exit(2);
-    }
-//    assert( str );
-
-    if ( dec == -1 ) s += sprintf( str, "%f", number );
-    else             s += sprintf( str, "%.*f", dec, number );
-
-    neg = (*str == '-') ? 1 : 0;
-
-    if ( dec ) {
-        p = str;
-        while ( *p && *p != '.' ) p++;
-        if ( *p ) *p = point;
-    } else {
-        p = s;
-    }
-
-    /* p = where decimal point is */
-    /* s = where '\0' is */
-
-    if ( thousands ) t = s + (p - (str + neg) - 1 ) / 3;
-    else             t = s;
-
-    c = 0;
-    while ( s >= str ) {
-        if ( isdigit( *s ) && s < p ) {
-            if ( c == 3 ) {
-                *t-- = thousands;
-                c = 0;
-                continue;
-            } else
-                c++;
-        }
-        *t-- = *s--;
-    }
-
-    id = string_getid();
-
-    string_ptr[id] = str;
-    string_uct[id] = 0;
-
-    return id;
+    return string_adopt( bgc_text_format( number, dec, point, thousands ), __FUNCTION__ );
 }
-
-/*
- *  FUNCTION : string_casecmp
- *
- *  Compare two strings (case-insensitive version)
- *
- *  PARAMS:
- *              code1                   Code of the first string
- *              code2                   Code of the second string
- *
- *  RETURN VALUE:
- *      Result of the comparison
- */
 
 int64_t string_casecmp( int64_t code1, int64_t code2 ) {
-    unsigned char * str1 = ( unsigned char * ) string_get( code1 );
-    unsigned char * str2 = ( unsigned char * ) string_get( code2 );
-
-    while ( *str1 || *str2 ) {
-        if ( TOUPPER( *str1 ) != TOUPPER( *str2 ) ) return TOUPPER( *str1 ) - TOUPPER( *str2 );
-
-        str1++;
-        str2++;
-    }
-
-    return 0;
+    return bgc_text_casecmp( ( const char * ) string_get( code1 ), ( const char * ) string_get( code2 ) );
 }
-
-/*
- *  FUNCTION : string_pad
- *
- *  Add spaces to the left or right of a string
- *
- *  PARAMS:
- *              code                    Code of the string
- *              total                   Total length of the final string
- *              align                   0 = align to the right; 1 = align to the left
- *
- *  RETURN VALUE:
- *      Result of the comparison
- */
 
 int64_t string_pad( int64_t code, int total, int align ) {
-    const unsigned char * ptr = string_get( code );
-    int len, spaces = 0;
-    int64_t id;
-    unsigned char * str;
-
-    if ( !ptr ) {
-        fprintf( stderr, "ERROR: Runtime error - %s: internal error\n", __FUNCTION__ );
-        exit(2);
-    }
-//    assert( ptr );
-    len = strlen( ptr );
-    if ( len < total ) spaces = total - len;
-
-    if ( !spaces ) return string_new( ptr );
-
-    str = malloc( total + 1 );
-    if ( !str ) {
-        fprintf( stderr, "ERROR: Runtime error - %s: out of memory\n", __FUNCTION__ );
-        exit(2);
-    }
-//    assert( str );
-
-    if ( !align ) {
-        memset( str, ' ', spaces );
-        strcpy( str + spaces, ptr );
-    } else {
-        strcpy( str, ptr );
-        memset( str + len, ' ', spaces );
-        str[total] = '\0';
-    }
-
-    id = string_getid();
-    string_ptr[id] = str;
-    string_uct[id] = 0;
-
-    return id;
+    return string_adopt( bgc_text_pad( string_get_checked( code, __FUNCTION__ ), total, align ), __FUNCTION__ );
 }
 
-/*
- *  FUNCTION : string_tok
- *
- *  Extract tokens from strings
- *
- *  PARAMS:
- *              code                    Code of the string
- *              delim_code              Set of bytes that delimit the tokens in the parsed string
- *
- *  RETURN VALUE:
- *      String token
- */
-
 int64_t string_tok( int64_t code, int64_t delim_code ) {
-    static unsigned char * str = NULL;
-    char * result;
+    const char * result;
 
     if ( code ) {
-        if ( str ) free( str );
-        str = ( unsigned char * ) string_get( code );
+        const char * str = ( const char * ) string_get( code );
         if ( !str ) return 0;
-        str = strdup( str );
-        if ( !str ) return 0;
-        result = strtok( str, string_get( delim_code ) );
+        result = bgc_text_tok( str, ( const char * ) string_get( delim_code ) );
     } else {
-        result = strtok( NULL, string_get( delim_code ) );
+        result = bgc_text_tok( NULL, ( const char * ) string_get( delim_code ) );
     }
 
     if ( result ) return string_new( result );
-
     return 0;
 }
-

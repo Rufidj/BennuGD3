@@ -31,6 +31,7 @@
 #include <string.h>
 
 #include "bgdc.h"
+#include <bgdcore/header_layout.h>
 
 /* ----------------------------------------------------------------------- */
 /* This module contains the definitions of constants, predefined global    */
@@ -72,6 +73,7 @@ static struct {
     { "OS_IOS"                  , TYPE_QWORD,   OS_IOS              },
     { "OS_SWITCH"               , TYPE_QWORD,   OS_SWITCH           },
     { "OS_PS3"                  , TYPE_QWORD,   OS_PS3              },
+    { "OS_PS4"                  , TYPE_QWORD,   OS_PS4              },
 
     { "MIN_INT64"               , TYPE_INT,     INT64_MIN           },
     { "MAX_INT64"               , TYPE_INT,     INT64_MAX           },
@@ -125,21 +127,8 @@ static char * globals_def =
     "string argv[32];\n"
     "int os_id = -1;\n";
 
-static char * locals_def =
-    "int id;\n"
-    "STRUCT reserved\n"
-        "int process_type;\n"
-        "int frame_percent;\n"
-        "int status = STATUS_RUNNING;\n"
-        "int saved_status = STATUS_RUNNING;\n"
-        "int saved_priority;\n"
-    "END\n"
-
-    "int father;\n"
-    "int son;\n"
-    "int smallbro;\n"
-    "int bigbro;\n"
-    "int priority;\n";
+/* los locals predefinidos salen de la misma tabla que bgc_header (bgdcore/header_layout.h) */
+static char * locals_def = BGC_HEADER_DCB_TEXT;
 
 static struct {
     char * name;

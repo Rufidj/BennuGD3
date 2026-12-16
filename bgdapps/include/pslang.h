@@ -222,10 +222,11 @@
 
 #define MN_EXITHNDLR            (0x6A | MN_1_PARAMS)
 #define MN_ERRHNDLR             (0x6B | MN_1_PARAMS)
-#define MN_RESUME               (0x6C | MN_1_PARAMS)
-#define MN_RESUMEGOTO           (0x6D | MN_1_PARAMS)
+#define MN_RESUME               (0x6C | MN_1_PARAMS)   /* dentro de un handler de error: 0 = IGNORE (sigue tras la sentencia que fallo), 1 = TERMINATE (mata el proceso) */
+#define MN_ERRACT               (0x6D | MN_1_PARAMS)   /* ON ERROR <accion>: 0 = DEFAULT, 1 = IGNORE, 2 = TERMINATE, 3 = EXIT */
 
-/*** Free 6E ****/
+/* Marca de inicio de sentencia: solo se emite si el programa usa ONERROR / ON ERROR (punto de reanudacion de IGNORE) */
+#define MN_STMT                 (0x6E | MN_0_PARAMS)
 
 #define MN_STR2POINTER          (0x6F | MN_1_PARAMS)
 

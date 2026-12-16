@@ -1,7 +1,7 @@
 #!/bin/bash
 
 FAKE_DL_FNAME=include/fake_dl.h
-MODULES_PATH=../modules
+MODULES_PATH=../bgdmodules
 
 credits()
 {
@@ -241,7 +241,8 @@ make_fake_dl()
 }
 
 # without mathi
-SCOPE=$(for i in $(ls ../modules/); do basename $i; done)
+# libmod_example es un modulo de ejemplo que se carga aparte (.so): no entra en la compilacion estatica
+SCOPE=$(for i in $(ls ../bgdmodules/); do case "$i" in libmod_example|unified) ;; *) basename $i ;; esac; done)
 export SCOPE
 
 credits                                                            $FAKE_DL_FNAME

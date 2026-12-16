@@ -38,7 +38,8 @@
  *  VERSION
  */
 
-#define BGDI_VERSION     "BGDI " VERSION " (" __DATE__ " " __TIME__ ")"
+/* version de BGD3 que se muestra al arrancar; VERSION es la que ven los programas y no cambia */
+#define BGDI_VERSION     "BGD3I 3.0.0 (" __DATE__ " " __TIME__ ")"
 
 /*
  *  HEADER FILES

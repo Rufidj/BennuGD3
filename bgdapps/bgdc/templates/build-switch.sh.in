@@ -1,0 +1,18 @@
+#!/bin/sh
+# @PROJECT@ - Nintendo Switch con devkitPro. Genera el .elf y el .nro; titulo, autor e icono se ponen en package.ini (carpeta del juego).
+set -e
+cd "$(dirname "$0")"
+: "${DEVKITPRO:?define DEVKITPRO (instalacion de devkitPro)}"
+BUILDS="@BGDCORE_LIBDIR@/../.."
+BGDCORE_ROOT_SWITCH=${BGDCORE_ROOT_SWITCH:-$BUILDS/aarch64-none-elf}
+SDL_GPU_LIBRARY_SWITCH=${SDL_GPU_LIBRARY_SWITCH-@BGD3_SRC@/vendor/sdl-gpu/build/aarch64-none-elf/SDL_gpu/lib/libSDL2_gpu.a}
+# SDL_GPU_LIBRARY_SWITCH=<libSDL2_gpu.a de Switch> si libbgd3core se compilo con SDL_gpu
+# libbgd3core es estatica: hay que dar lo que ella necesita (portlibs de devkitPro + SDL_gpu de Switch). SWITCH_EXTRA_LIBS lo sustituye.
+PORT=$DEVKITPRO/portlibs/switch/lib
+EXTRA=${SWITCH_EXTRA_LIBS:--L$PORT;-Wl,--start-group;${SDL_GPU_LIBRARY_SWITCH:+$SDL_GPU_LIBRARY_SWITCH;}SDL2_mixer;SDL2_image;SDL2;vorbisidec;GLESv2;EGL;glapi;drm_nouveau;png16;z;mpg123;modplug;stdc++;jpeg;webp;opusfile;opus;ogg;pthread;nx;m;-Wl,--end-group}
+sh ./fresh.sh build-switch
+cmake -S . -B build-switch -DCMAKE_BUILD_TYPE=Release -DNINTENDO_SWITCH=ON \
+      -DCMAKE_TOOLCHAIN_FILE="$DEVKITPRO/cmake/Switch.cmake" \
+      -DBGDCORE_ROOT="$BGDCORE_ROOT_SWITCH" -DBGDCORE_STATIC=ON -DBGDCORE_EXTRA_LIBS="$EXTRA" "$@"
+cmake --build build-switch
+sh ./package.sh switch build-switch

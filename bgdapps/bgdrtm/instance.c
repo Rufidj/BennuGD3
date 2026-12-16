@@ -40,6 +40,8 @@
 #include "bgdrtm.h"
 #include "sysprocs_p.h"
 #include "instance.h"
+#include "bgd_dispatch.h"
+#include <bgdcore/bgdcore.h>
 #include "xstrings.h"
 
 /* ---------------------------------------------------------------------- */
@@ -47,46 +49,27 @@
 /* functions, duplication, etc.                                           */
 /* ---------------------------------------------------------------------- */
 
-#define INSTANCE_MIN_PRIORITY       -32768
-#define INSTANCE_MAX_PRIORITY       32767
-#define INSTANCE_NORMALIZE_PRIORITY 32768 // used for get an array index from 0 to 65535
-
 #define HASH(id)            (uint64_t)((id)&0x0000ffff)
-#define HASH_PRIORITY(id)   (uint64_t)(((id) + INSTANCE_NORMALIZE_PRIORITY) & 0x0000ffff)
 #define HASH_INSTANCE(id)   (uint64_t)(((( uint64_t )( intptr_t )(id)) >> 2 ) & 0x0000ffff)
 #define HASH_SIZE           65536
 
-INSTANCE ** hashed_by_id = NULL;
 INSTANCE ** hashed_by_instance = NULL;
 INSTANCE ** hashed_by_type = NULL;
-INSTANCE ** hashed_by_priority = NULL;
 
 INSTANCE * first_instance = NULL;
 
 /* Priority lists */
 
-static INSTANCE * iterator_by_priority  = NULL;
-static int64_t    iterator_pos          = INSTANCE_MAX_PRIORITY;
 
-static int64_t instance_maxid =  FIRST_INSTANCE_ID;
 
-static int64_t instance_min_actual_prio = INSTANCE_MAX_PRIORITY;
-static int64_t instance_max_actual_prio = INSTANCE_MIN_PRIORITY;
 
 /* ---------------------------------------------------------------------- */
 /* By id                                                                  */
 /* ---------------------------------------------------------------------- */
 
-void instance_add_to_list_by_id( INSTANCE * r, uint64_t id ) {
-    if ( !hashed_by_id ) hashed_by_id = calloc( HASH_SIZE, sizeof( INSTANCE * ) );
-    hashed_by_id[HASH( id )] = r;
-}
 
 /* ---------------------------------------------------------------------- */
 
-void instance_remove_from_list_by_id( INSTANCE * r, uint64_t id ) {
-    hashed_by_id[HASH( id )] = NULL;
-}
 
 /* ---------------------------------------------------------------------- */
 /* By instance                                                            */
@@ -144,52 +127,9 @@ void instance_remove_from_list_by_type( INSTANCE * r, uint64_t itype ) {
 /* By priority                                                            */
 /* ---------------------------------------------------------------------- */
 
-void instance_add_to_list_by_priority( INSTANCE * r, int64_t priority ) {
-    unsigned int hash;
-
-    if ( priority < INSTANCE_MIN_PRIORITY ) priority = LOCINT64( r, PRIORITY ) = INSTANCE_MIN_PRIORITY;
-    if ( priority > INSTANCE_MAX_PRIORITY ) priority = LOCINT64( r, PRIORITY ) = INSTANCE_MAX_PRIORITY;
-
-    hash = HASH_PRIORITY( priority );
-
-    if ( !hashed_by_priority ) hashed_by_priority = calloc( HASH_SIZE, sizeof( INSTANCE * ) );
-
-    r->prev_by_priority = NULL;
-    r->next_by_priority = hashed_by_priority[hash];
-    if ( r->next_by_priority ) r->next_by_priority->prev_by_priority = r;
-    hashed_by_priority[hash] = r;
-    r->last_priority = priority;
-
-    if ( priority < instance_min_actual_prio ) instance_min_actual_prio = priority;
-    if ( priority > instance_max_actual_prio ) instance_max_actual_prio = priority;
-}
 
 /* ---------------------------------------------------------------------- */
 
-void instance_remove_from_list_by_priority( INSTANCE * r ) {
-    unsigned int hash = HASH_PRIORITY( r->last_priority );
-
-    /* Update iterator_by_priority if necessary */
-
-    if ( iterator_by_priority == r ) instance_next_by_priority();
-
-    if ( r->prev_by_priority ) r->prev_by_priority->next_by_priority = r->next_by_priority;
-    if ( r->next_by_priority ) r->next_by_priority->prev_by_priority = r->prev_by_priority;
-
-    if ( hashed_by_priority[hash] == r ) hashed_by_priority[hash] = r->next_by_priority;
-
-    if ( !hashed_by_priority[hash] ) {
-        if ( r->last_priority == instance_min_actual_prio ) {
-            while ( instance_min_actual_prio < instance_max_actual_prio && !hashed_by_priority[ instance_min_actual_prio + INSTANCE_NORMALIZE_PRIORITY ] )
-                    instance_min_actual_prio++;
-        }
-
-        if ( r->last_priority == instance_max_actual_prio ) {
-            while ( instance_max_actual_prio > instance_min_actual_prio && !hashed_by_priority[ instance_max_actual_prio + INSTANCE_NORMALIZE_PRIORITY ] )
-                    instance_max_actual_prio--;
-        }
-    }
-}
 
 /* ---------------------------------------------------------------------- */
 
@@ -207,8 +147,8 @@ void instance_remove_from_list_by_priority( INSTANCE * r ) {
  */
 
 void instance_dirty( INSTANCE * i ) {
-    instance_remove_from_list_by_priority( i );
-    instance_add_to_list_by_priority( i, LOCINT64( i, PRIORITY ) );
+    bgc_instance_reprioritize( BGD_INSTANCE( i ) );
+    i->last_priority = LOCINT64( i, PRIORITY );
 }
 
 /* ---------------------------------------------------------------------- */
@@ -225,42 +165,55 @@ void instance_dirty( INSTANCE * i ) {
  *      Pointer to the found instance or NULL if not found
  */
 
+/* Como la tabla hash por id de BGD2: solo cuentan los 16 bits bajos (hay codigo que lo llama con valores que no son ids) */
 INSTANCE * instance_get( int64_t id ) {
-    if ( !hashed_by_id || !id ) return NULL;
-    return ( hashed_by_id[HASH( id )] );
+    bgc_instance * o;
+    if ( !id ) return NULL;
+    o = bgc_instance_get( BGC_FIRST_INSTANCE_ID + ( id & 0xffff ) );
+    return o ? ( INSTANCE * ) o->user : NULL;
 }
 
-/* ---------------------------------------------------------------------- */
 
-/*
- *  FUNCTION : instance_getid
- *
- *  Allocate and return a free instance identifier code.
- *
- *  PARAMS :
- *      None
- *
- *  RETURN VALUE :
- *      A new, unused instance identifier
- *      -1 if error
- */
+/* Se llama al destruir el objeto, con la instancia aun entera y STATUS_RUNNING: ganchos de los modulos y cadenas */
+static void instance_on_destroy( bgc_instance * o ) {
+    INSTANCE * r = ( INSTANCE * ) o->user;
+    int n;
 
-int64_t instance_getid() {
-    int64_t id = instance_maxid++;
+    if ( instance_destroy_hook_count )
+        for ( n = 0; n < instance_destroy_hook_count; n++ )
+            instance_destroy_hook_list[n]( r );
 
-    if ( !hashed_by_id ) hashed_by_id = calloc( HASH_SIZE, sizeof( INSTANCE * ) );
+    for ( n = 0; n < r->proc->string_count; n++ ) string_discard( PRIQWORD( r, r->proc->strings[n] ) ); /* Private strings */
+    for ( n = 0; n < r->proc->pubstring_count; n++ ) string_discard( PUBQWORD( r, r->proc->pubstrings[n] ) ); /* Public strings */
+    for ( n = 0; n < local_strings; n++ ) string_discard( LOCQWORD( r, localstr[n] ) ); /* Local strings */
+}
 
-    if ( id <= LAST_INSTANCE_ID && !hashed_by_id[ HASH( id ) ] ) return id;
+/* Crea el objeto del core sobre la memoria de locals de la instancia. 0 si no quedan ids. */
+static int instance_create_object( INSTANCE * r, INSTANCE * father, int64_t type, int inherit ) {
+    bgc_instance_desc d;
 
-    for (; instance_maxid <= LAST_INSTANCE_ID; instance_maxid++ ) {
-        if ( !hashed_by_id[HASH( instance_maxid )] ) return instance_maxid++;
-    }
+    if ( !bgc_is_initialized() && bgc_init( NULL ) != 0 ) return 0;
 
-    for ( instance_maxid = FIRST_INSTANCE_ID; instance_maxid < id; instance_maxid++ ) {
-        if ( !hashed_by_id[HASH( instance_maxid )] ) return instance_maxid++;
-    }
+    memset( &d, 0, sizeof d );
+    d.flags       = inherit ? BGC_INSTANCE_INHERIT : 0;
+    d.type        = type;
+    d.father      = father ? BGD_INSTANCE( father ) : NULL;
+    d.header      = ( bgc_header * ) r->locdata;
+    d.user        = r;
+    d.flags      |= BGC_INSTANCE_MANUAL_EXIT;            /* el interprete gestiona la muerte (ONEXIT es bytecode) */
+    d.exec        = bgd_instance_exec;
+    d.on_pre_exec = bgd_instance_pre_exec;
+    d.on_destroy  = instance_on_destroy;
 
-    return -1;
+    r->core_instance = bgc_instance_create( &d );
+    return r->core_instance != NULL;
+}
+
+static void instance_free( INSTANCE * r ) {
+    free( r->locdata );
+    free( r->pubdata );
+    free( r->pridata );
+    free( r );
 }
 
 /* ---------------------------------------------------------------------- */
@@ -286,10 +239,8 @@ int64_t instance_getid() {
 INSTANCE * instance_duplicate( INSTANCE * father ) {
     INSTANCE * r;
     uint64_t itype;
-    int64_t pid;
     int n;
 
-    if ( ( pid = instance_getid() ) == -1 ) return NULL;
 
     r = ( INSTANCE * ) calloc( 1, sizeof( INSTANCE ) );
     assert( r );
@@ -301,6 +252,8 @@ INSTANCE * instance_duplicate( INSTANCE * father ) {
     r->codeptr          = father->codeptr;
     r->exitcode         = father->exitcode;
     r->errorcode        = father->errorcode;
+    r->err_depth        = 0;
+    r->err_resume       = NULL;
     r->proc             = father->proc;
     r->call_level       = father->call_level;
 
@@ -323,22 +276,11 @@ INSTANCE * instance_duplicate( INSTANCE * father ) {
     /* Creates the clone process as if it were called by the parent */
 
     itype = LOCQWORD( father, PROCESS_TYPE );
-    LOCQWORD( r, PROCESS_ID )   = pid;
-    LOCQWORD( r, SON )          = 0;
-    LOCQWORD( r, SMALLBRO )     = 0;
 
-    LOCQWORD( r, FATHER )       = LOCQWORD( father, PROCESS_ID );
-
-    INSTANCE * brother = instance_get( LOCQWORD( father, SON ) );
-    if ( brother ) {
-        LOCQWORD( r, BIGBRO )         = LOCQWORD( brother, PROCESS_ID );
-        LOCQWORD( brother, SMALLBRO ) = pid;
-    } else {
-        LOCQWORD( r, BIGBRO )         = 0;
+    if ( !instance_create_object( r, father, itype, 1 ) ) {
+        instance_free( r );
+        return NULL;
     }
-    LOCQWORD( father, SON )      = pid;
-
-    /* Updates string usage counts */
 
     for ( n = 0; n < r->proc->string_count; n++ ) string_use( PRIQWORD( r, r->proc->strings[n] ) );  /* Strings privadas */
     for ( n = 0; n < r->proc->pubstring_count; n++ ) string_use( PUBQWORD( r, r->proc->pubstrings[n] ) ); /* Strings publicas */
@@ -349,10 +291,9 @@ INSTANCE * instance_duplicate( INSTANCE * father ) {
     if ( first_instance ) first_instance->prev = r;
     first_instance = r;
 
-    instance_add_to_list_by_id( r, pid );
     instance_add_to_list_by_instance( r );
     instance_add_to_list_by_type( r, itype );
-    instance_add_to_list_by_priority( r, LOCINT64( father, PRIORITY ) ); // Use father for avoid scan-build warning, can use 'r'
+    r->last_priority = LOCINT64( r, PRIORITY );
 
     /* The called_by pointer should be set only when the caller
      * is waiting for this process to return */
@@ -394,10 +335,8 @@ INSTANCE * instance_duplicate( INSTANCE * father ) {
 
 INSTANCE * instance_new( PROCDEF * proc, INSTANCE * father ) {
     INSTANCE * r;
-    int64_t pid;
     int n;
 
-    if ( ( pid = instance_getid() ) == -1 ) return NULL;
 
     r = ( INSTANCE * ) calloc( 1, sizeof( INSTANCE ) );
     assert( r );
@@ -409,6 +348,8 @@ INSTANCE * instance_new( PROCDEF * proc, INSTANCE * father ) {
     r->codeptr          = proc->code;
     r->exitcode         = proc->exitcode;
     r->errorcode        = proc->errorcode;
+    r->err_depth        = 0;
+    r->err_resume       = NULL;
     r->proc             = proc;
     r->call_level       = 0;
 
@@ -428,28 +369,11 @@ INSTANCE * instance_new( PROCDEF * proc, INSTANCE * father ) {
 
     /* Initializes hierarchy data */
 
-    LOCQWORD( r, PROCESS_TYPE ) = proc->type;
-    LOCQWORD( r, PROCESS_ID )   = pid;
-    LOCQWORD( r, SON )          = 0;
-    LOCQWORD( r, SMALLBRO )     = 0;
-
-    if ( father ) {
-        LOCQWORD( r, FATHER )     = LOCQWORD( father, PROCESS_ID );
-
-        INSTANCE * brother = instance_get( LOCQWORD( father, SON ) );
-        if ( brother ) {
-            LOCQWORD( r, BIGBRO )         = LOCQWORD( brother, PROCESS_ID );
-            LOCQWORD( brother, SMALLBRO ) = pid;
-        } else {
-            LOCQWORD( r, BIGBRO )         = 0;
-        }
-        LOCQWORD( father, SON )    = pid;
-    } else {
-        LOCQWORD( r, FATHER )     = 0;
-        LOCQWORD( r, BIGBRO )     = 0;
+    if ( !instance_create_object( r, father, proc->type, 0 ) ) {
+        instance_free( r );
+        return NULL;
     }
 
-    /* Counts uses of string variables */
     for ( n = 0; n < proc->string_count; n++ ) string_use( PRIQWORD( r, proc->strings[n] ) );  /* Private strings */
     for ( n = 0; n < proc->pubstring_count; n++ ) string_use( PUBQWORD( r, proc->pubstrings[n] ) ); /* Public strings */
     for ( n = 0; n < local_strings; n++ ) string_use( LOCQWORD( r, localstr[n] ) ); /* Local strings */
@@ -459,10 +383,9 @@ INSTANCE * instance_new( PROCDEF * proc, INSTANCE * father ) {
     if ( first_instance ) first_instance->prev = r;
     first_instance = r;
 
-    instance_add_to_list_by_id( r, pid );
     instance_add_to_list_by_instance( r );
     instance_add_to_list_by_type( r, proc->type );
-    instance_add_to_list_by_priority( r, 0 );
+    r->last_priority = 0;
 
     /* The called_by pointer should be set only when the caller
      * is waiting for this process to return */
@@ -527,53 +450,21 @@ INSTANCE * instance_getsmallbro( INSTANCE * i ) {
  */
 
 void instance_destroy( INSTANCE * r ) {
-    INSTANCE * father, * bigbro, * smallbro;
-    int n;
+    /* El core fuerza STATUS_RUNNING, llama a instance_on_destroy y reengancha padre y hermanos */
+    bgc_instance_destroy( BGD_INSTANCE( r ) );
 
-    LOCQWORD( r, STATUS ) = STATUS_RUNNING;
-
-    if ( instance_destroy_hook_count )
-        for ( n = 0; n < instance_destroy_hook_count; n++ )
-            instance_destroy_hook_list[n]( r );
-
-    /* Update the reference count of string-type variables */
-
-    for ( n = 0; n < r->proc->string_count; n++ ) string_discard( PRIQWORD( r, r->proc->strings[n] ) ); /* Private strings */
-    for ( n = 0; n < r->proc->pubstring_count; n++ ) string_discard( PUBQWORD( r, r->proc->pubstrings[n] ) ); /* Public strings */
-    for ( n = 0; n < local_strings; n++ ) string_discard( LOCQWORD( r, localstr[n] ) ); /* Local strings */
-
-    /* Update hierarchy tree */
-
-    bigbro = instance_get( LOCQWORD( r, BIGBRO ) ); /* Do I have an older brother? */
-    if ( bigbro ) LOCQWORD( bigbro, SMALLBRO ) = LOCQWORD( r, SMALLBRO ); /* The younger brother of my older brother is my younger brother */
-
-    smallbro = instance_get( LOCQWORD( r, SMALLBRO ) ); /* Do I have a younger brother? */
-    if ( smallbro ) LOCQWORD( smallbro, BIGBRO ) = LOCQWORD( r, BIGBRO ); /* The older brother of my younger brother is my older brother */
-
-    father = instance_get( LOCQWORD( r, FATHER ) ); /* Do I have a father? */
-    if ( father && instance_get( LOCQWORD( father, SON ) ) == r ) LOCQWORD( father, SON ) = LOCQWORD( r, BIGBRO ); /* If I have a father and I am the youngest son, my older brother becomes the youngest son of my father */
-
-    /* Remove the instance from the list */
+    /* Remove the instance from the lists */
 
     if ( r->prev ) r->prev->next = r->next;
     if ( r->next ) r->next->prev = r->prev;
 
     if ( first_instance == r ) first_instance = r->next;
 
-    /* Remove the instance from all hash lists */
-
-    instance_remove_from_list_by_id( r, LOCQWORD( r, PROCESS_ID ) );
     instance_remove_from_list_by_instance( r );
     instance_remove_from_list_by_type( r, LOCQWORD( r, PROCESS_TYPE ) );
-    instance_remove_from_list_by_priority( r );
 
     free( r->stack );
-
-    free( r->locdata );
-    free( r->pubdata );
-    free( r->pridata );
-
-    free( r );
+    instance_free( r );
 }
 
 /* ---------------------------------------------------------------------- */
@@ -627,40 +518,6 @@ int instance_exists( INSTANCE * r ) {
     return 0;
 }
 
-/* ---------------------------------------------------------------------- */
-
-/*
- *  FUNCTION : instance_next_by_priority
- *
- *  Gets the next instance pointer until no more instances are
- *  returned. Instances are returned sorted by priority.
- *
- *  PARAMS :
- *      None
- *
- *  RETURN VALUE :
- *      Pointer to the next priority on the list or NULL
- *      if there is no more instances. The next call in this
- *      case will return a pointer to the first instance
- *      (the one with the lower priority)
- */
-
-INSTANCE * instance_next_by_priority() {
-    INSTANCE * r = iterator_by_priority;
-
-    if ( iterator_by_priority ) iterator_by_priority = iterator_by_priority->next_by_priority;
-
-    if ( !iterator_by_priority ) {
-        if ( !hashed_by_priority ) return NULL;
-
-        if ( iterator_pos < instance_min_actual_prio || iterator_pos > instance_max_actual_prio )
-            iterator_pos = instance_max_actual_prio + 1;
-
-        while ( --iterator_pos >= instance_min_actual_prio && !( iterator_by_priority = hashed_by_priority[ iterator_pos + INSTANCE_NORMALIZE_PRIORITY ] ) );
-    }
-
-    return ( r );
-}
 
 /* ---------------------------------------------------------------------- */
 
@@ -709,8 +566,5 @@ INSTANCE * instance_get_by_type( uint64_t itype, INSTANCE ** context ) {
 
 /* ---------------------------------------------------------------------- */
 
-void instance_reset_iterator_by_priority() {
-    iterator_by_priority = hashed_by_priority[ ( iterator_pos = instance_max_actual_prio ) + INSTANCE_NORMALIZE_PRIORITY ];
-}
 
 /* ---------------------------------------------------------------------- */

@@ -828,7 +828,7 @@ int dcb_load_lib( const char * filename ) {
     ARRANGE_QWORD( &dcb.data.OSourceFiles );
     ARRANGE_QWORD( &dcb.data.OSysProcsCodes );
 
-    if ( memcmp( dcb.data.Header, DCL_MAGIC, sizeof( DCL_MAGIC ) - 1 ) != 0 ) return 0 ;
+    if ( memcmp( dcb.data.Header, DCL_MAGIC, sizeof( DCL_MAGIC ) - 1 ) != 0 && memcmp( dcb.data.Header, DCL_MAGIC_BGD2, sizeof( DCL_MAGIC_BGD2 ) - 1 ) != 0 ) return 0 ;
     if ( dcb.data.Version < 0x0710 ) return -1 ;
 
     /* Load identifiers */

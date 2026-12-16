@@ -74,7 +74,7 @@ int64_t identifier_uint64,      identifier_int64,       identifier_double,
         identifier_for,         identifier_while,       identifier_frame,       identifier_clone,       identifier_yield,
 
         identifier_onexit,      identifier_onerror,     identifier_on,
-        identifier_exit,        identifier_error,       identifier_resume,      identifier_stm_next,
+        identifier_exit,        identifier_error,
 
         identifier_jmp,         identifier_call,
 
@@ -199,8 +199,6 @@ void compile_init() {
     identifier_on           = identifier_add( "ON" );
     identifier_exit         = identifier_add( "EXIT" );
     identifier_error        = identifier_add( "ERROR" );
-    identifier_resume       = identifier_add( "RESUME" );
-    identifier_stm_next     = identifier_add( "NEXT" );
 
     identifier_jmp          = identifier_add( "JMP" );
     identifier_add_as( "GOTO", identifier_jmp );
@@ -341,8 +339,12 @@ void compile_message( int notoken, int errl, const char *fmt, va_list ap ) {
 
 /* ---------------------------------------------------------------------- */
 
+int compile_verbose = 0; /* -v */
+int compile_quiet = 0; /* > 0 while code is compiled only to find out types: it is compiled again afterwards */
+
 void compile_warning(int notoken, const char *fmt, ...) {
     va_list ap;
+    if ( compile_quiet ) return;
     va_start(ap, fmt);
     compile_message( notoken, 0, fmt, ap );
     va_end(ap);
@@ -839,6 +841,8 @@ void compile_process() {
            Local variables have priority over the explicitly declared
            parameter type. */
 
+        if ( local_name_is_readonly( token.code ) ) compile_error( MSG_READONLY_NAME );
+
         var = varspace_search( &local, token.code );
 
         if ( var ) {
@@ -1099,6 +1103,7 @@ void compile_process() {
 /* ---------------------------------------------------------------------- */
 
 void compile_program() {
+    readonly_names_enforced = 1;
     token_next();
     if ( token.type == IDENTIFIER && token.code == identifier_program ) {
         token_next();

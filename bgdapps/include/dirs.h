@@ -75,7 +75,7 @@ enum {
 /* ------------------------------------------------------------------------------------ */
 
 typedef struct __DIR_FILEINFO_ST {
-    char fullpath[__MAX_PATH];
+    char path[__MAX_PATH];     /* directorio de la entrada, con barra final (BGDScript: fileinfo.path) */
     char filename[__MAX_PATH];
     long attributes;
     long size;

@@ -1,0 +1,8 @@
+#!/bin/sh
+# @PROJECT@ - AppImage (Linux x86_64); necesita appimagetool. Argumentos extra van a cmake: ./build-appimage.sh -DBGDCORE_ROOT=/opt/bgd3
+set -e
+cd "$(dirname "$0")"
+sh ./fresh.sh build
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release "$@"
+cmake --build build
+sh ./package.sh appimage build "@BGDCORE_LIBDIR@"

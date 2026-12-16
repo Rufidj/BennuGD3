@@ -1,0 +1,17 @@
+#!/bin/sh
+# @PROJECT@ - Windows desde Linux con mingw-w64 (ARCH=x86_64 por defecto, o ARCH=i686).
+# libbgd3core: la de BGD3 para ese ARCH, o BGDCORE_ROOT_WINDOWS=<prefijo con include/ y lib/ (o bin/)>.
+# BGD_CONSOLE=1 deja la ventana de consola (say) en el ejecutable.
+set -e
+cd "$(dirname "$0")"
+ARCH=${ARCH:-x86_64}
+BUILDS="@BGDCORE_LIBDIR@/../.."
+ROOT=${BGDCORE_ROOT_WINDOWS:-$BUILDS/$ARCH-w64-mingw32}
+case $ROOT in *-w64-mingw32) ROOT=$(dirname "$ROOT")/$ARCH-w64-mingw32 ;; esac
+LINK=-mwindows; [ -z "$BGD_CONSOLE" ] || LINK=
+sh ./fresh.sh build-windows-$ARCH
+cmake -S . -B build-windows-$ARCH -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain-mingw-w64-$ARCH.cmake \
+      -DBGDCORE_ROOT="$ROOT" -DCMAKE_EXE_LINKER_FLAGS="$LINK" "$@"
+cmake --build build-windows-$ARCH
+sh ./package.sh windows build-windows-$ARCH "$ROOT"

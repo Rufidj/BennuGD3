@@ -167,7 +167,8 @@ struct {
     { "EXITHNDLR"                   , MN_EXITHNDLR              , 1 },
     { "ERRHNDLR"                    , MN_ERRHNDLR               , 1 },
     { "RESUME"                      , MN_RESUME                 , 1 },
-    { "RESUMEGOTO"                  , MN_RESUMEGOTO             , 1 },
+    { "ERRACT"                      , MN_ERRACT                 , 1 },
+    { "STMT"                        , MN_STMT                   , 0 },
 
     { "REPEAT"                      , MN_REPEAT                 , 1 },
     { "BREAK"                       , MN_BREAK                  , 1 },

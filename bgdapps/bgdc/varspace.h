@@ -56,6 +56,9 @@ extern VARSPACE * varspace_new();
 extern void       varspace_alloc(VARSPACE * n, int64_t count);
 extern void       varspace_init(VARSPACE * n);
 extern void       varspace_add(VARSPACE * n, VARIABLE v);
+extern int        varspace_is_readonly(VARIABLE * v);   /* local predefinido de solo lectura (header_layout.h) */
+extern int        readonly_names_enforced;              /* 1 al empezar a compilar el programa del usuario (no la cabecera) */
+extern int        local_name_is_readonly(int64_t code); /* por identificador, sin buscar en el varspace */
 extern VARIABLE * varspace_search(VARSPACE * n, int64_t code);
 extern void       varspace_dump(VARSPACE * n, int64_t indent);
 extern void       varspace_destroy(VARSPACE * n);

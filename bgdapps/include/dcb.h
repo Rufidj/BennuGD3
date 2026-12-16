@@ -61,10 +61,14 @@
 
 #define DCB_VERSION 0x0801
 
-#define DCL_MAGIC       "dcl\x0d\x0a\x1f\x00\x00"
-#define DCB_MAGIC       "dcb\x0d\x0a\x1f\x00\x00"
+/* BGD3 escribe marcas propias, para que BGD2 rechace sus ficheros, y sigue leyendo las de BGD2 */
+#define DCL_MAGIC       "dl3\x0d\x0a\x1f\x00\x00"
+#define DCB_MAGIC       "dc3\x0d\x0a\x1f\x00\x00"
+#define DCL_MAGIC_BGD2  "dcl\x0d\x0a\x1f\x00\x00"
+#define DCB_MAGIC_BGD2  "dcb\x0d\x0a\x1f\x00\x00"
 
-#define DCB_STUB_MAGIC  "DCB Stub\x1a\x0d\x0a"
+#define DCB_STUB_MAGIC      "DC3 Stub\x1a\x0d\x0a"
+#define DCB_STUB_MAGIC_BGD2 "DCB Stub\x1a\x0d\x0a"
 
 typedef struct {
     uint8_t     Name[60];

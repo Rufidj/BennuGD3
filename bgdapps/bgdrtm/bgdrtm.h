@@ -44,6 +44,9 @@
 
 /* --------------------------------------------------------------------------- */
 
+/* ABI de libbgdrtm: bgdi/bgdc lo comparan con su BGD_INTERNAL_ABI al arrancar (evita cargar una libbgdrtm de otra version) */
+extern const int bgdrtm_abi_version;
+
 extern void * globaldata;
 extern void * localdata;
 extern int64_t local_size;

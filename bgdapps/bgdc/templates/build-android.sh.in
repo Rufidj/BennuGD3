@@ -1,0 +1,40 @@
+#!/bin/sh
+# @PROJECT@ - Android con el NDK (probado en emulador x86_64, API 36). Genera libmain.so; mira android/README.txt para empaquetarla en el APK.
+set -e
+cd "$(dirname "$0")"
+: "${ANDROID_NDK:?define ANDROID_NDK (carpeta del NDK)}"
+# package.ini del juego (o <nombre>.package.ini): datos de la app y claves. Las variables BGD_* ya definidas mandan.
+DATA="@ASSETS_DIR@"
+INI=
+for f in "$DATA/@PROJECT@.package.ini" "$DATA/package.ini"; do if [ -f "$f" ]; then INI=$f; break; fi; done
+ini() { [ -z "$INI" ] || sed -n "s/^$1=//p" "$INI" | tr -d '\r' | head -1; }
+rel() { case $1 in ""|/*) echo "$1" ;; *) echo "$DATA/$1" ;; esac; }
+export BGD_APP_NAME="${BGD_APP_NAME:-$(ini title)}" BGD_VERSION="${BGD_VERSION:-$(ini version)}"
+export BGD_VERSION_CODE="${BGD_VERSION_CODE:-$(ini android_version_code)}" BGD_ANDROID_PACKAGE="${BGD_ANDROID_PACKAGE:-$(ini android_package)}"
+export BGD_ICON="${BGD_ICON:-$(rel "$(ini android_icon)")}" BGD_ADMOB_APP_ID="${BGD_ADMOB_APP_ID:-$(ini android_admob_app_id)}"
+export BGD_KEYALIAS="${BGD_KEYALIAS:-$(ini android_keyalias)}" BGD_KEYSTORE_NEW=
+# Depuracion salvo que se pida publicar (bgd3c --release, o BGD_RELEASE=1). La clave es del usuario: la que diga package.ini o
+# BGD_KEYSTORE; si no, ~/.config/bgd3/android.keystore, que se crea la primera vez
+if [ -n "$BGD_RELEASE" ]; then
+    BGD_KEYSTORE="${BGD_KEYSTORE:-$(rel "$(ini android_keystore)")}"
+    if [ -z "$BGD_KEYSTORE" ]; then BGD_KEYSTORE="${XDG_CONFIG_HOME:-$HOME/.config}/bgd3/android.keystore"; BGD_KEYSTORE_NEW=1; fi
+else BGD_KEYSTORE=; fi
+export BGD_KEYSTORE
+# las arquitecturas de los telefonos (32 y 64 bits) y de los emuladores
+ABIS=${ANDROID_ABI:-$(ini android_abis)}
+ABIS=${ABIS:-arm64-v8a,armeabi-v7a,x86_64}
+BUILDS="@BGDCORE_LIBDIR@/../.."
+FIRST=
+for ABI in $(echo "$ABIS" | tr ',' ' '); do
+    case $ABI in arm64-v8a) TR=aarch64-linux-android ;; armeabi-v7a) TR=armv7a-linux-androideabi ;; x86_64) TR=x86_64-linux-android ;; x86) TR=i686-linux-android ;; *) echo "ABI desconocido: $ABI" >&2; exit 1 ;; esac
+    ROOT=${BGDCORE_ROOT_ANDROID:-$BUILDS/$TR}
+    case $ROOT in *-linux-android*) ROOT=$(dirname "$ROOT")/$TR ;; esac
+    sh ./fresh.sh build-android-$ABI
+    cmake -S . -B build-android-$ABI -DCMAKE_BUILD_TYPE=Release \
+          -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK/build/cmake/android.toolchain.cmake" \
+          -DANDROID_ABI="$ABI" -DANDROID_PLATFORM=${ANDROID_PLATFORM:-android-21} \
+          -DBGDCORE_ROOT="$ROOT" "$@"
+    cmake --build build-android-$ABI
+    FIRST=${FIRST:-$ABI}
+done
+sh ./package.sh android build-android-$FIRST "$ABIS"

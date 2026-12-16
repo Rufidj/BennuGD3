@@ -31,7 +31,7 @@
 
 #include "messages_common.h"
 
-#define MSG_USAGE                               "Usage: %s [options] <data code block file>[.dcb]\n\n"
+#define MSG_USAGE                               "Usage: %s [options] <data code block file>[.dcb3]\n\n"
 #define MSG_OPTIONS                             "   -d       Activate DEBUG mode (several -d for increment debug level)\n" \
                                                 "   -i dir   Adds the directory to the PATH\n\n"
 

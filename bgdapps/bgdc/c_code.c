@@ -37,6 +37,13 @@ extern int autodeclare;
 
 int reduce_arrays = 1;
 
+/* Marca de sentencia: informacion de depuracion (-g) y, si el programa usa ONERROR / ON ERROR, punto de reanudacion de IGNORE */
+extern int bgdc_onerror_used;
+#define STMT_MARK() do { \
+        if ( dcb_options & DCB_DEBUG ) codeblock_add( code, MN_SENTENCE, line_count + ( current_file << 20 ) ); \
+        if ( bgdc_onerror_used ) codeblock_add( code, MN_STMT, 0 ); \
+    } while ( 0 )
+
 /* ---------------------------------------------------------------------- */
 /* Returns the code that needs to be appended to a mnemonic to produce    */
 /* a variant of it suitable for the specific data type                    */
@@ -486,6 +493,7 @@ expresion_result compile_sublvalue( VARSPACE * from, int base_offset, VARSPACE *
 
     res.type       = var->type;
     res.lvalue     = 1;
+    res.readonly   = ( here == &local && varspace_is_readonly( var ) );
     res.asignation = 0;
     res.constant   = 0;
     res.call       = 0;
@@ -785,6 +793,13 @@ uint64_t compile_sizeof( VARSPACE * here, int64_t * content_size, int64_t * cont
  *      The converted type result
  */
 
+/* Implicit real to integer conversion: with -v, warn, unless it is a constant with no decimals (nothing is lost) */
+static void warn_truncation( expresion_result * res, const char * from ) {
+    if ( !compile_verbose ) return;
+    if ( res->constant && res->fvalue == ( double )( int64_t )res->fvalue ) return;
+    compile_warning( 1, "implicit conversion (%s to INTEGER), decimals are lost", from );
+}
+
 expresion_result convert_result_type( expresion_result res, BASETYPE t ) {
     /* Type conversions */
     if ( t == TYPE_STRING && typedef_base( res.type ) == TYPE_POINTER ) {
@@ -819,12 +834,14 @@ expresion_result convert_result_type( expresion_result res, BASETYPE t ) {
     }
     else
     if ( t < TYPE_CHAR && typedef_is_double( res.type ) ) {
+        warn_truncation( &res, "DOUBLE" );
         res.type = typedef_new( t );
         res.value = ( int64_t )res.fvalue;
         codeblock_add( code, MN_DOUBLE2INT | mntype( res.type, 0 ), 0 );
     }
     else
     if ( t < TYPE_CHAR && typedef_is_float( res.type ) ) {
+        warn_truncation( &res, "FLOAT" );
         res.type = typedef_new( t );
         res.value = ( int64_t )res.fvalue;
         codeblock_add( code, MN_FLOAT2INT | mntype( res.type, 0 ), 0 );
@@ -1094,6 +1111,7 @@ SYSPROC * compile_bestproc( SYSPROC ** procs ) {
     int params = 0;
     char is_real[32] = { 0 };       /* que argumentos son double/float */
 
+    compile_quiet++;
     for (;;) {
         token_next();
         if ( token.type == IDENTIFIER && token.code == identifier_rightp ) { /* ")" */
@@ -1114,6 +1132,7 @@ SYSPROC * compile_bestproc( SYSPROC ** procs ) {
         }
     }
 
+    compile_quiet--;
     codeblock_setpos( code, code_pos_code );
     token_set_pos( token_save );
 
@@ -1916,6 +1935,8 @@ expresion_result compile_value() {
         if ( token.code == identifier_offset || token.code == identifier_bandoffset ) { /* "OFFSET" or "&" */
             res = compile_factor() ; /* To allow &a.b */
             if ( !res.lvalue ) compile_error( MSG_NOT_AN_LVALUE );
+            /* &id / OFFSET id se permiten (p.ej. write_int(..., &id) solo lee), pero avisan: por el puntero se podria escribir */
+            if ( res.readonly ) compile_warning( 0, MSG_READONLY_ADDRESS );
 
             res.lvalue = 0;
             res.type   = typedef_pointer( res.type );
@@ -2229,6 +2250,7 @@ expresion_result compile_factor() {
         } else if ( token.type == IDENTIFIER && token.code == identifier_plusplus ) { /* "++" */
             part = compile_factor();
             if ( !part.lvalue ) compile_error( MSG_VARIABLE_REQUIRED );
+            if ( part.readonly ) compile_error( MSG_READONLY_VARIABLE );
             if ( typedef_is_string( part.type ) ) compile_error( MSG_INCOMP_TYPE );
             if ( typedef_is_pointer( part.type ) ) codeblock_add( code, MN_INC, typedef_size( typedef_reduce( part.type ) ) );
             else                                   codeblock_add( code, mntype( part.type, 0 ) | MN_INC, 1 );
@@ -2240,6 +2262,7 @@ expresion_result compile_factor() {
         } else if ( token.type == IDENTIFIER && token.code == identifier_minusminus ) { /* "--" */
             part = compile_factor();
             if ( !part.lvalue ) compile_error( MSG_VARIABLE_REQUIRED );
+            if ( part.readonly ) compile_error( MSG_READONLY_VARIABLE );
             if ( typedef_is_string( part.type ) ) compile_error( MSG_INCOMP_TYPE );
             if ( typedef_is_pointer( part.type ) ) codeblock_add( code, MN_DEC, typedef_size( typedef_reduce( part.type ) ) );
             else                                   codeblock_add( code, mntype( part.type, 0 ) | MN_DEC, 1 );
@@ -2289,6 +2312,7 @@ expresion_result compile_factor() {
                 continue;
             } else if ( token.code == identifier_plusplus ) { /* Postfix ++ operator */
                 if ( !part.lvalue ) compile_error( MSG_VARIABLE_REQUIRED );
+                if ( part.readonly ) compile_error( MSG_READONLY_VARIABLE );
                 if ( typedef_is_string( part.type ) ) compile_error( MSG_INCOMP_TYPE );
                 if ( typedef_is_pointer( part.type ) ) codeblock_add( code, MN_POSTINC, typedef_size( typedef_reduce( part.type ) ) );
                 else                                   codeblock_add( code, mntype( part.type, 0 ) | MN_POSTINC, 1 );
@@ -2297,6 +2321,7 @@ expresion_result compile_factor() {
                 continue;
             } else if ( token.code == identifier_minusminus ) { /* Postfix -- operator */
                 if ( !part.lvalue ) compile_error( MSG_VARIABLE_REQUIRED );
+                if ( part.readonly ) compile_error( MSG_READONLY_VARIABLE );
                 if ( typedef_is_string( part.type ) ) compile_error( MSG_INCOMP_TYPE );
                 if ( typedef_is_pointer( part.type ) ) codeblock_add( code, MN_POSTDEC, typedef_size( typedef_reduce( part.type ) ) );
                 else                                   codeblock_add( code, mntype( part.type, 0 ) | MN_POSTDEC, 1 );
@@ -3079,6 +3104,7 @@ expresion_result compile_subexpresion() {
 
             if ( typedef_is_pointer( base.type ) ) { /* Assignments to pointers */
                 if ( !base.lvalue ) compile_error( MSG_VARIABLE_REQUIRED );
+                if ( base.readonly ) compile_error( MSG_READONLY_VARIABLE );
 
                 right = compile_expresion( 0, 0, 0, TYPE_UNDEFINED );
 
@@ -3146,6 +3172,7 @@ expresion_result compile_subexpresion() {
 
             if ( typedef_base( base.type ) == TYPE_CHAR ) { /* Assignments to chars */
                 if ( !base.lvalue ) compile_error( MSG_VARIABLE_REQUIRED );
+                if ( base.readonly ) compile_error( MSG_READONLY_VARIABLE );
 
                 right = compile_expresion( 0, 0, 0, TYPE_UNDEFINED );
 
@@ -3176,6 +3203,7 @@ expresion_result compile_subexpresion() {
 
             if ( typedef_is_string( base.type ) ) { /* Assignments to strings */
                 if ( !base.lvalue ) compile_error( MSG_VARIABLE_REQUIRED );
+                if ( base.readonly ) compile_error( MSG_READONLY_VARIABLE );
 
                 right = compile_expresion( 0, 0, 0, TYPE_UNDEFINED );
 
@@ -3220,6 +3248,7 @@ expresion_result compile_subexpresion() {
             op = ( token.code == identifier_plusequal ? MN_VARADD : MN_VARSUB );
             pointer_type = typedef_reduce( base.type );
             if ( !base.lvalue ) compile_error( MSG_VARIABLE_REQUIRED );
+            if ( base.readonly ) compile_error( MSG_READONLY_VARIABLE );
 
             right = compile_expresion( 0, 0, 0, TYPE_UNDEFINED );
 
@@ -3273,6 +3302,7 @@ expresion_result compile_subexpresion() {
 
             if ( typedef_is_string( base.type ) ) {
                 if ( !base.lvalue ) compile_error( MSG_VARIABLE_REQUIRED );
+                if ( base.readonly ) compile_error( MSG_READONLY_VARIABLE );
                 right = compile_expresion( 0, 0, 0, TYPE_UNDEFINED );
                 if ( typedef_is_integer( right.type ) ) {
                     compile_warning( 1, "implicit conversion (INTEGER to STRING)" );
@@ -3379,6 +3409,7 @@ expresion_result compile_subexpresion() {
             if ( op != identifier_equal && typedef_is_array( base.type ) ) compile_error( MSG_EXPECTED, "[" );
 
             if ( !base.lvalue ) compile_error( MSG_VARIABLE_REQUIRED );
+            if ( base.readonly ) compile_error( MSG_READONLY_VARIABLE );
             right = compile_expresion( 0, 0, 0, typedef_base( base.type ) );
 
             /* Array copy */
@@ -3554,7 +3585,7 @@ void compile_block( PROCDEF * p ) {
             token_set_pos( tokp );
 
             if ( !is_process ) {
-                if ( dcb_options & DCB_DEBUG ) codeblock_add( code, MN_SENTENCE, line_count + ( current_file << 20 ) );
+                STMT_MARK();
                 token_back();
                 /* It is allowed to declare a variable as private that has been declared as global; it's a local variable, not the global one */
                 VARSPACE * v[] = {&local, p->pubvars, NULL};
@@ -3582,7 +3613,7 @@ void compile_block( PROCDEF * p ) {
                 continue;
 
             if ( token.code == identifier_continue ) { /* "CONTINUE" */
-                if ( dcb_options & DCB_DEBUG ) codeblock_add( code, MN_SENTENCE, line_count + ( current_file << 20 ) );
+                STMT_MARK();
 
                 if ( !code->loop_active ) compile_error( MSG_NO_LOOP );
 
@@ -3592,7 +3623,7 @@ void compile_block( PROCDEF * p ) {
             }
 
             if ( token.code == identifier_break ) { /* "BREAK" */
-                if ( dcb_options & DCB_DEBUG ) codeblock_add( code, MN_SENTENCE, line_count + ( current_file << 20 ) );
+                STMT_MARK();
 
                 if ( !code->loop_active ) compile_error( MSG_NO_LOOP );
 
@@ -3605,7 +3636,7 @@ void compile_block( PROCDEF * p ) {
                 if ( typedef_base( proc->type ) != TYPE_INT && typedef_base( proc->type ) != TYPE_QWORD )
                     if ( !( proc->flags & PROC_FUNCTION ) ) compile_error( MSG_FRAME_REQUIRES_INT );
 
-                if ( dcb_options & DCB_DEBUG ) codeblock_add( code, MN_SENTENCE, line_count + ( current_file << 20 ) );
+                STMT_MARK();
 
                 token_next();
                 if ( token.type != IDENTIFIER || token.code != identifier_semicolon ) { /* ";" */
@@ -3622,7 +3653,7 @@ void compile_block( PROCDEF * p ) {
             }
 
             if ( token.code == identifier_debug ) { /* "DEBUG" */
-                if ( dcb_options & DCB_DEBUG ) codeblock_add( code, MN_SENTENCE, line_count + ( current_file << 20 ) );
+                STMT_MARK();
 
                 codeblock_add( code, MN_DEBUG, 0 );
                 compile_sentence_end();
@@ -3630,7 +3661,7 @@ void compile_block( PROCDEF * p ) {
             }
 
             if ( token.code == identifier_return ) { /* "RETURN" */
-                if ( dcb_options & DCB_DEBUG ) codeblock_add( code, MN_SENTENCE, line_count + ( current_file << 20 ) );
+                STMT_MARK();
 
                 token_next();
                 if ( token.type != IDENTIFIER || token.code != identifier_semicolon ) { /* ";" */
@@ -3645,7 +3676,7 @@ void compile_block( PROCDEF * p ) {
             }
 
             if ( token.code == identifier_clone ) { /* "CLONE" */
-                if ( dcb_options & DCB_DEBUG ) codeblock_add( code, MN_SENTENCE, line_count + ( current_file << 20 ) );
+                STMT_MARK();
 
                 et1 = codeblock_label_add( code, -1 );
                 codeblock_add( code, MN_CLONE, et1 );
@@ -3656,7 +3687,7 @@ void compile_block( PROCDEF * p ) {
             }
 
             if ( token.code == identifier_begin ) { /* "BEGIN .. END" */
-                if ( dcb_options & DCB_DEBUG ) codeblock_add( code, MN_SENTENCE, line_count + ( current_file << 20 ) );
+                STMT_MARK();
                 compile_block( p );
                 continue;
             }
@@ -3665,7 +3696,7 @@ void compile_block( PROCDEF * p ) {
                 /* Label at the end of a IF/ELSEIF/ELSEIF/ELSE chain */
                 int end_of_chain = -1;
 
-                if ( dcb_options & DCB_DEBUG ) codeblock_add( code, MN_SENTENCE, line_count + ( current_file << 20 ) );
+                STMT_MARK();
 
                 for (;;) {
                     token_next();
@@ -3694,7 +3725,7 @@ void compile_block( PROCDEF * p ) {
                         if ( token.code == identifier_else ) compile_error( MSG_ELSE_WOUT_IF );
                         break;
                     } else if ( token.type == IDENTIFIER && token.code == identifier_elseif ) { /* "ELSEIF" */
-                        if ( dcb_options & DCB_DEBUG ) codeblock_add( code, MN_SENTENCE, line_count + ( current_file << 20 ) );
+                        STMT_MARK();
                         if ( end_of_chain == -1 ) end_of_chain = codeblock_label_add( code, -1 );
                         codeblock_add( code, MN_JUMP, end_of_chain );
                         codeblock_label_set( code, et1, code->current );
@@ -3711,7 +3742,7 @@ void compile_block( PROCDEF * p ) {
             if ( token.code == identifier_for ) { /* "FOR" */
                 int need_decrement_level = 0;
 
-                if ( dcb_options & DCB_DEBUG ) codeblock_add( code, MN_SENTENCE, line_count + ( current_file << 20 ) );
+                STMT_MARK();
 
                 loop = codeblock_loop_add( code );
                 et1 = codeblock_label_add( code, -1 );
@@ -3750,7 +3781,7 @@ void compile_block( PROCDEF * p ) {
                 /* Conditions */
                 token_next();
                 if ( token.type != IDENTIFIER || token.code != identifier_semicolon ) { /* ";" */
-                    if ( dcb_options & DCB_DEBUG ) codeblock_add( code, MN_SENTENCE, line_count + ( current_file << 20 ) );
+                    STMT_MARK();
                     token_back();
                     do {
                         compile_expresion( 0, 0, 0, TYPE_UNDEFINED /*TYPE_QWORD*/ );
@@ -3769,7 +3800,7 @@ void compile_block( PROCDEF * p ) {
 
                 token_next();
                 if ( token.type != IDENTIFIER || token.code != identifier_rightp ) { /* ")" */
-                    if ( dcb_options & DCB_DEBUG ) codeblock_add( code, MN_SENTENCE, line_count + ( current_file << 20 ) );
+                    STMT_MARK();
                     token_back();
                     do {
                         compile_expresion( 0, 0, 0, TYPE_UNDEFINED /*TYPE_QWORD*/ );
@@ -3791,7 +3822,7 @@ void compile_block( PROCDEF * p ) {
                 compile_block( p );
                 code->loop_active = last_loop;
 
-                if ( dcb_options & DCB_DEBUG ) codeblock_add( code, MN_SENTENCE, line_count + ( current_file << 20 ) );
+                STMT_MARK();
 
                 codeblock_add( code, MN_REPEAT, loop );
                 codeblock_loop_end( code, loop, code->current );
@@ -3804,7 +3835,7 @@ void compile_block( PROCDEF * p ) {
                 BASETYPE switch_type = TYPE_UNDEFINED;
                 expresion_result switch_exp;
 
-                if ( dcb_options & DCB_DEBUG ) codeblock_add( code, MN_SENTENCE, line_count + ( current_file << 20 ) );
+                STMT_MARK();
 
                 token_next();
                 if ( token.type != IDENTIFIER || token.code != identifier_leftp ) /* "(" */
@@ -3836,7 +3867,7 @@ void compile_block( PROCDEF * p ) {
                 for (;;) {
                     token_next();
                     if ( token.type == IDENTIFIER && token.code == identifier_case ) { /* "CASE" */
-                        if ( dcb_options & DCB_DEBUG ) codeblock_add( code, MN_SENTENCE, line_count + ( current_file << 20 ) );
+                        STMT_MARK();
 
                         for (;;) {
                             token_next();
@@ -3876,7 +3907,7 @@ void compile_block( PROCDEF * p ) {
                         codeblock_add( code, MN_JUMP, et1 );
                         codeblock_label_set( code, et2, code->current );
                     } else if ( token.type == IDENTIFIER && token.code == identifier_default ) { /* "DEFAULT" */
-                        if ( dcb_options & DCB_DEBUG ) codeblock_add( code, MN_SENTENCE, line_count + ( current_file << 20 ) );
+                        STMT_MARK();
 
                         token_next();
 
@@ -3900,14 +3931,14 @@ void compile_block( PROCDEF * p ) {
                 loop = codeblock_loop_add( code );
                 codeblock_loop_start( code, loop, code->current );
 
-                if ( dcb_options & DCB_DEBUG ) codeblock_add( code, MN_SENTENCE, line_count + ( current_file << 20 ) );
+                STMT_MARK();
 
                 last_loop = code->loop_active;
                 code->loop_active = loop;
                 compile_block( p );
                 code->loop_active = last_loop;
 
-                if ( dcb_options & DCB_DEBUG ) codeblock_add( code, MN_SENTENCE, line_count + ( current_file << 20 ) );
+                STMT_MARK();
 
                 codeblock_add( code, MN_REPEAT, loop );
                 codeblock_loop_end( code, loop, code->current );
@@ -3929,7 +3960,7 @@ void compile_block( PROCDEF * p ) {
 
                 loop = codeblock_loop_add( code );
 
-                if ( dcb_options & DCB_DEBUG ) codeblock_add( code, MN_SENTENCE, line_count + ( current_file << 20 ) );
+                STMT_MARK();
 
                 var_pos = codeblock_pos( code );
 
@@ -3944,6 +3975,7 @@ void compile_block( PROCDEF * p ) {
                 var_end = codeblock_pos( code );
 
                 if ( !res.lvalue ) compile_error( MSG_VARIABLE_REQUIRED );
+                if ( res.readonly ) compile_error( MSG_READONLY_VARIABLE );
                 if ( !typedef_is_numeric( res.type ) ) compile_error( MSG_NUMBER_REQUIRED );
 
                 /* Compile the assignation of first value */
@@ -4021,7 +4053,7 @@ void compile_block( PROCDEF * p ) {
                 if ( token.type != IDENTIFIER || token.code != identifier_semicolon ) /* ";" */
                     compile_error( MSG_EXPECTED, ";" );
 
-                if ( dcb_options & DCB_DEBUG ) codeblock_add( code, MN_SENTENCE, line_count + ( current_file << 20 ) );
+                STMT_MARK();
 
                 /* Compile the loop block contents */
 
@@ -4080,7 +4112,7 @@ void compile_block( PROCDEF * p ) {
                 codeblock_add( code, MN_JUMP, et2 );
                 codeblock_label_set( code, et1, code->current );
 
-                if ( dcb_options & DCB_DEBUG ) codeblock_add( code, MN_SENTENCE, line_count + ( current_file << 20 ) );
+                STMT_MARK();
 
                 last_loop = code->loop_active;
                 code->loop_active = loop;
@@ -4089,7 +4121,7 @@ void compile_block( PROCDEF * p ) {
 
                 codeblock_label_set( code, et2, code->current );
 
-                if ( dcb_options & DCB_DEBUG ) codeblock_add( code, MN_SENTENCE, line_count + ( current_file << 20 ) );
+                STMT_MARK();
 
                 if ( token.type != IDENTIFIER || token.code != identifier_until ) /* "UNTIL" */
                     compile_error( MSG_EXPECTED, "UNTIL" );
@@ -4121,7 +4153,7 @@ void compile_block( PROCDEF * p ) {
                     loop = codeblock_loop_add( code );
                     codeblock_loop_start( code, loop, code->current );
 
-                    if ( dcb_options & DCB_DEBUG ) codeblock_add( code, MN_SENTENCE, line_count + ( current_file << 20 ) );
+                    STMT_MARK();
 
                     compile_expresion( 0, 0, 0, TYPE_QWORD );
                     token_next();
@@ -4131,7 +4163,7 @@ void compile_block( PROCDEF * p ) {
                     loop = codeblock_loop_add( code );
                     codeblock_loop_start( code, loop, code->current );
 
-                    if ( dcb_options & DCB_DEBUG ) codeblock_add( code, MN_SENTENCE, line_count + ( current_file << 20 ) );
+                    STMT_MARK();
 
                     compile_expresion( 0, 0, 0, TYPE_QWORD );
                     token_next();
@@ -4146,7 +4178,7 @@ void compile_block( PROCDEF * p ) {
                 compile_block( p );
                 code->loop_active = last_loop;
 
-                if ( dcb_options & DCB_DEBUG ) codeblock_add( code, MN_SENTENCE, line_count + ( current_file << 20 ) );
+                STMT_MARK();
 
                 codeblock_add( code, MN_REPEAT, loop );
                 codeblock_loop_end( code, loop, code->current );
@@ -4154,7 +4186,7 @@ void compile_block( PROCDEF * p ) {
             }
 
             if ( token.code == identifier_jmp ) { /* JMP */
-                if ( dcb_options & DCB_DEBUG ) codeblock_add( code, MN_SENTENCE, line_count + ( current_file << 20 ) );
+                STMT_MARK();
 
                 token_next();
 
@@ -4170,8 +4202,22 @@ void compile_block( PROCDEF * p ) {
                 continue;
             }
 
+            {   /* IGNORE; / TERMINATE;  (handler de error): sigue tras la sentencia que fallo / mata el proceso */
+                const char * w = ( const char * ) identifier_name( token.code );
+                int ign = !strcasecmp( w, "IGNORE" ), term = !strcasecmp( w, "TERMINATE" );
+                if ( ign || term ) {
+                    token_next();
+                    if ( token.type == IDENTIFIER && token.code == identifier_semicolon ) {
+                        STMT_MARK();
+                        codeblock_add( code, MN_RESUME, term ? 1 : 0 );
+                        continue;
+                    }
+                    token_back();
+                }
+            }
+
             if ( token.code == identifier_call ) { /* CALL */
-                if ( dcb_options & DCB_DEBUG ) codeblock_add( code, MN_SENTENCE, line_count + ( current_file << 20 ) );
+                STMT_MARK();
 
                 token_next();
 
@@ -4190,7 +4236,7 @@ void compile_block( PROCDEF * p ) {
             if ( token.code == identifier_on ) { /* ON EXIT/ON ERROR */
                 int64_t on_req = 0;
 
-                if ( dcb_options & DCB_DEBUG ) codeblock_add( code, MN_SENTENCE, line_count + ( current_file << 20 ) );
+                STMT_MARK();
 
                 token_next();
 
@@ -4199,6 +4245,21 @@ void compile_block( PROCDEF * p ) {
                 on_req = token.code;
 
                 token_next();
+                if ( on_req == identifier_error && token.type == IDENTIFIER ) {
+                    /* ON ERROR IGNORE | TERMINATE | EXIT | DEFAULT; (palabras contextuales: no estan reservadas) */
+                    const char * w = ( const char * ) identifier_name( token.code );
+                    int act = -1;
+                    if ( !strcasecmp( w, "IGNORE" ) )         act = 1;
+                    else if ( !strcasecmp( w, "TERMINATE" ) ) act = 2;
+                    else if ( token.code == identifier_exit ) act = 3;
+                    else if ( token.code == identifier_default ) act = 0;
+                    if ( act >= 0 ) {
+                        codeblock_add( code, MN_ERRACT, act );
+                        token_next();
+                        if ( token.type != IDENTIFIER || token.code != identifier_semicolon ) compile_error( MSG_EXPECTED, ";" );
+                        continue;
+                    }
+                }
                 if ( token.type != IDENTIFIER || token.code != identifier_jmp ) compile_error( MSG_GOTO_EXP );
 
                 token_next();
@@ -4244,7 +4305,7 @@ void compile_block( PROCDEF * p ) {
 
         if ( token.type != IDENTIFIER ) /* || token.code < reserved_words) */ compile_error( MSG_INVALID_SENTENCE );
 
-        if ( dcb_options & DCB_DEBUG ) codeblock_add( code, MN_SENTENCE, line_count + ( current_file << 20 ) );
+        STMT_MARK();
 
         token_back();
 

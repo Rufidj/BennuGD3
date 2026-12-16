@@ -50,14 +50,22 @@
                                                 "   -l lang         Specify locale settings\n" \
                                                 "   -s stub         Generate a stubbed executable from the given stub\n" \
                                                 "   -g              Stores debugging information at the DCB\n" \
+                                                "   -v              Verbose: also warn when an implicit conversion loses decimals\n" \
                                                 "   -z              Generate a compressed DCB\n" \
-                                                "   -D macro=text   Set a macro\n" \
+                                                                                                "   -D macro=text   Set a macro\n" \
                                                 "   -p|--pedantic   Don't use automatic declare\n" \
                                                 "   --libmode       Build a library\n" \
                                                 "   -L library      Include a library\n" \
                                                 "   -C options      Specify compiler options\n" \
                                                 "                   Where options are:\n" \
-                                                "                       a    Enable automatic declare functions\n\n"
+                                                "                       a    Enable automatic declare functions\n" \
+                                                "   -t target       dcb (default), c (C source), or a platform: build its package in out/\n" \
+                                                "                   (linux, appimage, windows, macos, android, switch, ps3, ps4)\n" \
+                                                "   --out dir       Where -t <platform> leaves the package (default: out/ next to the source)\n" \
+                                                "   --project dir   Generate a buildable C project in dir (implies -t c)\n" \
+                                                "   --platform p    Project platform: linux (default), appimage, windows, macos, android, switch, ps3, ps4, all\n" \
+                                                "   --bgdcore dir   Where libbgd3core is (install prefix or BGD3 build dir)\n" \
+                                                "   --data dir      Copy dir next to the generated executable\n\n"
 
 #define MSG_COMPILE_ERROR                       "%s%s:%" PRId64 ": error: %s"
 #define MSG_COMPILE_WARNING                     "%s%s:%" PRId64 ": warning: %s"
@@ -88,6 +96,9 @@
 #define MSG_IDENTIFIER_EXP                      "Identifier expected"
 #define MSG_NOT_AN_LVALUE                       "Can't get the address of an inmediate value"
 #define MSG_NOT_A_POINTER                       "Pointer required"
+#define MSG_READONLY_VARIABLE                   "Variable is read-only"
+#define MSG_READONLY_ADDRESS                    "Address of a read-only variable: do not write through this pointer"
+#define MSG_READONLY_NAME                       "Predefined read-only variable cannot be redeclared"
 #define MSG_VARIABLE_REQUIRED                   "Variable required"
 #define MSG_POINTER_VARIABLE_REQUIRED           "Pointer variable required"
 #define MSG_STRUCT_REQUIRED                     "Struct required"

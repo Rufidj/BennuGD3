@@ -1,0 +1,8 @@
+#!/bin/sh
+# @PROJECT@ - Linux. Argumentos extra van a cmake: ./build-linux.sh -DBGDCORE_ROOT=/opt/bgd3
+set -e
+cd "$(dirname "$0")"
+sh ./fresh.sh build
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release "$@"
+cmake --build build
+sh ./package.sh linux build "@BGDCORE_LIBDIR@"

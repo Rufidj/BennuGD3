@@ -1,0 +1,31 @@
+@PROJECT@ - como compilar este proyecto (generado por bgd3c @BGDC_VERSION@, plataforma pedida: @PLATFORM@)
+
+Contenido:
+  @CFILE@              el programa traducido a C (no editar: se regenera con `bgd3c -t c`)
+  CMakeLists.txt       proyecto de CMake (todas las plataformas)
+  Makefile             lo mismo con make, sin CMake
+  build-<plataforma>.sh   atajos con las opciones de cada plataforma (solo las que pediste con --platform)
+  cmake/               ficheros de toolchain (Windows con mingw-w64)
+
+Modulos de terceros usados: @USER_MODULES@ (@NUM_DIRECTIVES@ directivas de construccion)
+
+1) CMake (lo normal)
+     cmake -S . -B build
+     cmake --build build
+     ./build/@PROJECT@
+   libbgd3core: el proyecto la busca donde estaba cuando se genero. Si la moviste o es de otra plataforma:
+     cmake -S . -B build -DBGDCORE_ROOT=<prefijo con include/ y lib/>
+     cmake -S . -B build -DBGDCORE_INCLUDE_DIRS="<inc>;<inc con config.h>" -DBGDCORE_LIBRARY=<ruta de libbgd3core>
+   Los ficheros del juego (fpg, wav...): se copian solo los de resources-auto.list (cadenas del programa que son ficheros + resources.list - resources-ignore.list);
+   -DASSETS_DIR=<carpeta> cambia la carpeta de origen. Si cambian los nombres, volver a generar el proyecto con bgd3c.
+
+2) make
+     make
+     make PLATFORM=windows CC=x86_64-w64-mingw32-gcc BGDCORE_LIBDIR=<...> BGDCORE_INCLUDES=-I<...>
+
+3) gcc a mano (para esta maquina)
+     @GCC_CMD@
+   El programa se ejecuta desde la carpeta del juego (las rutas fpg/ wav/ ... son relativas).
+
+Otras plataformas: Windows (mingw-w64): ./build-windows.sh; Android: android/README.txt; Switch: ./build-switch.sh; PS3: ./build-ps3.sh; macOS: ./build-macos.sh.
+Estado de cada plataforma: docs/bgd3/CROSS.md del arbol de BGD3.

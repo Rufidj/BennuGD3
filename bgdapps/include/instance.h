@@ -48,7 +48,6 @@ extern int64_t local_size ;
 extern INSTANCE * first_instance ;
 extern INSTANCE * last_instance ;
 
-extern int64_t instance_getid() ;
 extern INSTANCE * instance_get( int64_t id ) ;
 extern INSTANCE * instance_get_by_type( uint64_t type, INSTANCE ** context ) ;
 extern INSTANCE * instance_getfather( INSTANCE * i ) ;
@@ -64,10 +63,8 @@ extern void instance_posupdate( INSTANCE * i ) ;
 extern int instance_poschanged( INSTANCE * i ) ;
 extern int instance_exists( INSTANCE * i ) ;
 
-extern INSTANCE * instance_next_by_priority();
 extern void instance_dirty( INSTANCE * i ) ;
 
-extern void instance_reset_iterator_by_priority() ;
 
 /* The following functions are the entry points of the interpreter. */
 

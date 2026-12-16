@@ -50,6 +50,8 @@ extern DCB_SYSPROC_CODE2 * sysproc_code_ref;
 #include "sysprocs.h"
 #include "sysprocs_p.h"
 
+const int bgdrtm_abi_version = BGD_INTERNAL_ABI;
+
 /* ---------------------------------------------------------------------- */
 
 HOOK * handler_hook_list = NULL;
@@ -518,9 +520,11 @@ void sysproc_init() {
 
         if ( !library ) library  = dlibopen( filename );
 
+        /* Una libreria que no esta se ignora (los .dcb de BGD2 listan libreras que en BGD3 ya no existen): si el programa
+           llega a usar algo de ella falla en ese momento con "Unknown system process". libbgdcore va siempre enlazada. */
         if ( !library ) {
-            printf( "%s %s\n", filename, dliberror() );
-            exit( 0 );
+            fprintf( stderr, "WARNING: %s not found, ignored (%s)\n", filename, dliberror() );
+            continue;
         }
 
         modules_hnd[ nmodules++ ] = library;
@@ -590,6 +594,12 @@ void sysproc_init() {
     /* System Procs FixUp */
 
     sysprocs_fixup();
+
+    /* ParamTypes (from dcb_load) is only needed by the two fixups */
+    for ( n = 0; n < dcb.data.NSysProcsCodes; n++ ) {
+        free( sysproc_code_ref[n].ParamTypes );
+        sysproc_code_ref[n].ParamTypes = NULL;
+    }
 
     proc = sysprocs;
     while ( proc->func ) {

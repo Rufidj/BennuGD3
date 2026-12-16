@@ -189,6 +189,24 @@ unsigned char *source_data[MAX_SOURCES];        /* Includes */
 
 /* ---------------------------------------------------------------------- */
 
+/* El programa usa ONERROR / ON ERROR: el compilador marca el inicio de cada sentencia (MN_STMT) para poder reanudar con IGNORE */
+int bgdc_onerror_used = 0;
+static void scan_onerror( const unsigned char * s ) {
+    int prev_word = 0;                                   /* el caracter anterior es parte de un identificador */
+    for ( ; *s; s++ ) {
+        int w = isalnum( *s ) || *s == '_';
+        if ( !prev_word && ( *s | 32 ) == 'o' ) {
+            if ( !strncasecmp( ( const char * ) s, "ONERROR", 7 ) && !( isalnum( s[7] ) || s[7] == '_' ) ) { bgdc_onerror_used = 1; return; }
+            if ( !strncasecmp( ( const char * ) s, "ON", 2 ) && isspace( s[2] ) ) {
+                const unsigned char * q = s + 2;
+                while ( isspace( *q ) ) q++;
+                if ( !strncasecmp( ( const char * ) q, "ERROR", 5 ) && !( isalnum( q[5] ) || q[5] == '_' ) ) { bgdc_onerror_used = 1; return; }
+            }
+        }
+        prev_word = w;
+    }
+}
+
 int load_file( unsigned char * filename ) {
     int n;
 
@@ -207,6 +225,7 @@ int load_file( unsigned char * filename ) {
         if ( size == 0 ) compile_error( MSG_FILE_EMPTY, filename );
         if ( !file_read( fp, source_data[n_files], size ) ) compile_error( MSG_READ_ERROR, filename );
         source_data[n_files][size] = 0;
+        scan_onerror( source_data[n_files] );
         file_close( fp );
         n = n_files++;
     }

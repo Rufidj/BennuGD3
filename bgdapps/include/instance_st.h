@@ -100,6 +100,15 @@ typedef struct _instance {
 
     int64_t breakpoint;
 
+
+    /* BGD3: objeto de libbgdcore de la instancia (bgc_instance *); su cabecera es locdata */
+
+    void * core_instance;
+
+    /* ONERROR: errores seguidos sin avanzar (bucle de errores) y punto de reanudacion de IGNORE */
+    int64_t err_depth;
+    int64_t * err_resume;
+
 } INSTANCE;
 
 /* Macros for accessing local or private instance data. */

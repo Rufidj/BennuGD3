@@ -1,0 +1,52 @@
+# @PROJECT@ - compilacion con make, sin CMake (generado por bgd3c @BGDC_VERSION@ con `bgd3c -t c --project`).
+# Modulos de terceros usados por el programa: @USER_MODULES@
+#
+#   make                                       compila el programa para esta maquina
+#   make PLATFORM=windows CC=x86_64-w64-mingw32-gcc BGDCORE_LIBDIR=<libbgd3core para windows> BGDCORE_INCLUDES=-I<...>
+#   make -n                                    muestra la orden de compilacion
+# La orden equivalente a mano, con gcc, esta en README-build.txt.
+
+NAME   := @PROJECT@
+SRC    := @CFILE@
+
+BGDCORE_INCLUDES ?= @MK_INCLUDES@
+BGDCORE_LIBDIR   ?= @BGDCORE_LIBDIR@
+
+CC      ?= cc
+CFLAGS  ?= -O2
+# el entero de BGD da la vuelta al desbordar: sin -fwrapv el desbordamiento con signo del C generado seria comportamiento indefinido
+override CFLAGS += -fwrapv -fno-delete-null-pointer-checks
+
+ifeq ($(OS),Windows_NT)
+  PLATFORM ?= windows
+else
+  UNAME_S := $(shell uname -s)
+  ifeq ($(UNAME_S),Darwin)
+    PLATFORM ?= macos
+  else ifneq (,$(findstring BSD,$(UNAME_S)))
+    PLATFORM ?= bsd
+  else
+    PLATFORM ?= linux
+  endif
+endif
+
+ifeq ($(PLATFORM),windows)
+  EXE := .exe
+else
+  RPATH := -Wl,-rpath,$(BGDCORE_LIBDIR)
+endif
+
+CPPFLAGS += $(BGDCORE_INCLUDES)
+LDFLAGS  += -L$(BGDCORE_LIBDIR) $(RPATH)
+LDLIBS   += -lbgd3core -lm
+USER_SRCS :=
+
+# --- directivas de los modulos de terceros
+@MAKE_USER@
+$(NAME)$(EXE): $(SRC) $(USER_SRCS)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(SRC) $(USER_SRCS) -o $@ $(LDFLAGS) $(LDLIBS)
+
+clean:
+	rm -f $(NAME) $(NAME).exe
+
+.PHONY: clean

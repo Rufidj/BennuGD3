@@ -27,6 +27,8 @@
  */
 
 #include <stdio.h>
+#include <stdint.h>
+#include <inttypes.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -40,11 +42,11 @@
 
 static identifier * identifier_hash[64];
 static int64_t      identifier_code = 1;
-int                 identifier_count = 0;
+int64_t             identifier_count = 0;     /* int64_t, as declared in dcbw.c */
 
 int identifier_hash_value(const char * string) {
 	const char * ptr = string;
-    int t = 0;
+    unsigned int t = 0;                      /* unsigned: shifting a signed int would overflow */
 
 /*	while (*ptr) t = (t << 1) | *ptr++; */
 	while (*ptr) t = (t << 3) | ( (*ptr++) & 0x07 ); /* Improved hashing dispersion */
@@ -76,7 +78,7 @@ void identifier_init() {
 void identifier_dump() {
 	identifier * ptr;
     int i;
-	printf("\n---- %d identifiers ----\n\n", identifier_count);
+	printf("\n---- %" PRId64 " identifiers ----\n\n", identifier_count);
 	for (i = 0; i < 64; i++) {
 		ptr = identifier_hash[i];
 		int ii = 0;

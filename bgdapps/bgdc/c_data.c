@@ -39,6 +39,23 @@
 #include "xctype.h"
 #include "levelstack.h"
 
+int compile_struct_data( VARSPACE * n, segment * data, int size, int sub, int is_inline );
+
+/* Valores iniciales de un tipo ya declarado. compile_struct_data anota las cadenas en el varspace que recibe, con offsets
+ * del segmento de datos: en la definicion de un tipo (offsets relativos) no pueden quedar. */
+static void compile_type_data( VARSPACE * type, segment * data, int size, int sub, int is_inline ) {
+    int64_t keep = type->stringvar_count;
+    compile_struct_data( type, data, size, sub, is_inline );
+    type->stringvar_count = keep;
+}
+
+/* anota en n las cadenas de `count` estructuras seguidas que empiezan en offset */
+static void varspace_struct_strings( VARSPACE * n, VARSPACE * members, int64_t offset, int64_t count ) {
+    for ( int64_t e = 0; e < count; e++, offset += members->size )
+        for ( int i = 0; i < members->stringvar_count; i++ ) varspace_varstring( n, members->stringvars[i] + offset );
+}
+
+
 /* ---------------------------------------------------------------------- */
 /* This module contains the functions that compile data definitions:      */
 /* variable declarations and their initialization.                        */
@@ -376,7 +393,7 @@ int compile_struct_data( VARSPACE * n, segment * data, int size, int sub, int is
 
                 /* Special case: array of structs */
                 if ( base == TYPE_STRUCT ) {
-                    compile_struct_data( next_type.varspace, data, elements, 1, is_inline );
+                    compile_type_data( next_type.varspace, data, elements, 1, is_inline );
                 } else {
                     token_next();
 
@@ -428,7 +445,7 @@ int compile_struct_data( VARSPACE * n, segment * data, int size, int sub, int is
             else
             /* Next variable is another struct */
             if ( typedef_is_struct( next_type ) ) {
-                compile_struct_data( next_type.varspace, data, 1, 1, is_inline );
+                compile_type_data( next_type.varspace, data, 1, 1, is_inline );
             }
             else
             /* Next variable is a single type */
@@ -828,6 +845,8 @@ int compile_varspace( VARSPACE * n, segment * data, int additive, int copies, VA
             }
 
             if ( constants_search( token.code ) ) compile_error( MSG_CONSTANT_REDECLARED_AS_VARIABLE );
+
+            if ( readonly_names_enforced && local_name_is_readonly( token.code ) ) compile_error( MSG_READONLY_NAME );
         }
 
         if ( collision )
@@ -968,7 +987,9 @@ int compile_varspace( VARSPACE * n, segment * data, int additive, int copies, VA
                     for ( i = 0 ; i < total_count ; i++ ) segment_add_from( data, segm );
                     int64_t current_offset = data->current;
                     data->current = var->offset;
-                    compile_struct_data( type.varspace, data, typedef_count( type ), 0, is_inline );
+                    compile_type_data( type.varspace, data, typedef_count( type ), 0, is_inline );
+                    /* cada elemento aporta sus cadenas, igual que sin valores iniciales */
+                    varspace_struct_strings( n, type.varspace, var->offset, total_count ? total_count : ( data->current - current_offset ) / type.varspace->size );
 
                     if ( variable_already_exists ) { /* variable already exists */
                         data->current = current_offset;
@@ -1013,7 +1034,7 @@ int compile_varspace( VARSPACE * n, segment * data, int additive, int copies, VA
                     /* Error if the variable is an array and does not have a specified dimension or initialization values */
                     if ( total_count == 0 ) compile_error( MSG_EXPECTED, "=" );
 
-                    int string_offset = 0;
+                    int string_offset = (int) data->current;        /* offset de la variable: los de la estructura son relativos a ella */
 
                     for ( i = 0; i < total_count; i++ ) {
                         segment_add_from( data, segm );
@@ -1067,7 +1088,8 @@ int compile_varspace( VARSPACE * n, segment * data, int additive, int copies, VA
                     int64_t current_offset = data->current; /* 2nd current_offset */
                     data->current = var->offset;
                     if ( !additive ) data->current += base_offset;
-                    compile_struct_data( type.varspace, data, 1, 0, is_inline );
+                    if ( typedef_is_struct( type ) ) varspace_struct_strings( n, type.varspace, data->current, 1 );
+                    compile_type_data( type.varspace, data, 1, 0, is_inline );
                     data->current = current_offset;
                 }
                 else
@@ -1126,7 +1148,7 @@ int compile_varspace( VARSPACE * n, segment * data, int additive, int copies, VA
                 {
                     if ( typedef_is_struct( type ) )
                         for ( i = 0 ; i < type.varspace->stringvar_count ; i++ )
-                            varspace_varstring( n, type.varspace->stringvars[i] + n->size );
+                            varspace_varstring( n, type.varspace->stringvars[i] + data->current );
                     segment_add_from( data, segm );
                     token_back();
                 }

@@ -56,14 +56,18 @@
 #endif
 
 #include "bgdi.h"
+#ifdef PS3_PPU
+#include <bgdcore/file.h>
+#endif
 #include "bgdrtm.h"
+#include "bgddl.h"
 #include "xstrings.h"
 #include "dirs.h"
 #include "messages.h"
 
 /* ---------------------------------------------------------------------- */
 
-static char * dcb_exts[] = { ".dcb", ".dat", ".bin", NULL };
+static char * dcb_exts[] = { ".dcb3", ".dcb", ".dat", ".bin", NULL };
 
 #if !defined( __SWITCH__ ) && !defined( PS3_PPU ) && !defined( __ANDROID__ )
 static int standalone  = 0;  /* 1 only if this is an standalone interpreter   */
@@ -244,6 +248,11 @@ int file_has_extension(const char *path) {
 
 int main( int argc, char *argv[] ) {
 
+    if ( bgdrtm_abi_version != BGD_INTERNAL_ABI ) {
+        fprintf( stderr, "ERROR: libbgdrtm has ABI %d, this program needs %d (wrong library version loaded; check LD_LIBRARY_PATH)\n", bgdrtm_abi_version, BGD_INTERNAL_ABI );
+        exit( 1 );
+    }
+
 #ifdef __SWITCH__
 //    consoleInit(NULL);
     romfsInit();
@@ -293,6 +302,7 @@ int main( int argc, char *argv[] ) {
 
 #ifdef PS3_PPU
     bgd_working_directory = strdup(appexepath); // alloc as big as necessary
+    bgc_file_set_working_directory( appexepath );   /* el core resuelve contra ella las rutas relativas */
 #else
     char * path = malloc(__MAX_PATH+1);
     path[0] = '\0';
@@ -302,7 +312,7 @@ int main( int argc, char *argv[] ) {
 #endif
 
 #if !defined( __SWITCH__ ) && !defined( PS3_PPU ) && !defined( __ANDROID__ )
-    standalone = strncmpi( appexename, "bgdi", 4 );
+    standalone = strncmpi( appexename, "bgd3i", 5 );
     if ( standalone ) {
         /* Hand-made interpreter: search for DCB at EOF */
         fp = file_open( appexefullpath, "rb0" );
@@ -310,10 +320,11 @@ int main( int argc, char *argv[] ) {
             file_seek( fp, -( int )sizeof( dcb_signature ), SEEK_END );
             file_read( fp, &dcb_signature, sizeof( dcb_signature ) );
 
-            if ( strcmp( dcb_signature.magic, DCB_STUB_MAGIC ) == 0 ) {
+            if ( strcmp( dcb_signature.magic, DCB_STUB_MAGIC ) == 0 || strcmp( dcb_signature.magic, DCB_STUB_MAGIC_BGD2 ) == 0 ) {
                 ARRANGE_QWORD( &dcb_signature.dcb_offset );
                 embedded = 1;
             }
+            if ( !embedded ) { file_close( fp ); fp = NULL; }     /* BGD3: no hay DCB incrustado: no dejar el ejecutable abierto */
         }
 
         filename = appexefullpath;
@@ -354,7 +365,7 @@ int main( int argc, char *argv[] ) {
 
         if ( !filename ) {
             printf( BGDI_VERSION "\n"
-                    "Bennu Game Development Interpreter\n\n"
+                    "BennuGD 3 Interpreter\n\n"
                     MSG_COPYRIGHT "\n" );
 
             printf( MSG_USAGE
@@ -373,7 +384,12 @@ int main( int argc, char *argv[] ) {
     /* Init application title for windowed modes */
 
 #if defined ( __SWITCH__ ) || defined ( PS3_PPU ) || defined( __ANDROID__ )
-    filename = "game.dcb";
+    filename = "game.dcb3";
+    {   /* los paquetes hechos para BGD2 traen game.dcb */
+        file * probe = file_open( filename, "rb0" );
+        if ( probe ) file_close( probe );
+        else filename = "game.dcb";
+    }
 #endif
 
     strcpy( dcbname, filename );
@@ -427,6 +443,7 @@ int main( int argc, char *argv[] ) {
 #if !defined ( __SWITCH__ ) && !defined ( PS3_PPU ) && !defined( __ANDROID__ )
     } else {
         dcb_load_from( fp, ( const char * ) dcbname, dcb_signature.dcb_offset );
+        file_close( fp ); fp = NULL;
     }
 #endif
     /* If the dcb is not in debug mode */

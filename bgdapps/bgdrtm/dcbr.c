@@ -186,7 +186,11 @@ int dcb_load( const char * filename ) {
         exit( 1 );
     }
 
-    return dcb_load_from( fp, filename, 0 );
+    {
+        int loaded = dcb_load_from( fp, filename, 0 );
+        file_close( fp );
+        return loaded;
+    }
 }
 
 /* ---------------------------------------------------------------------- */
@@ -366,7 +370,7 @@ int dcb_load_from( file * fp, const char * filename, int offset ) {
     ARRANGE_QWORD( &dcb.data.OSourceFiles );
     ARRANGE_QWORD( &dcb.data.OSysProcsCodes );
 
-    if ( memcmp( dcb.data.Header, DCB_MAGIC, sizeof( DCB_MAGIC ) - 1 ) != 0 || dcb.data.Version < DCB_VERSION ) return 0;
+    if ( ( memcmp( dcb.data.Header, DCB_MAGIC, sizeof( DCB_MAGIC ) - 1 ) != 0 && memcmp( dcb.data.Header, DCB_MAGIC_BGD2, sizeof( DCB_MAGIC_BGD2 ) - 1 ) != 0 ) || dcb.data.Version < DCB_VERSION ) return 0;
 
     globaldata = calloc( dcb.data.SGlobal + 8, 1 );
     localdata  = calloc( dcb.data.SLocal + 8, 1 );

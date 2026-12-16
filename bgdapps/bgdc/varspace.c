@@ -31,6 +31,7 @@
 #include <string.h>
 
 #include "bgdc.h"
+#include <bgdcore/header_layout.h>
 
 /* ---------------------------------------------------------------------- */
 /* This module contains utility functions for creating and populating     */
@@ -235,6 +236,22 @@ void varspace_add( VARSPACE * n, VARIABLE v ) {
  *  RETURN VALUE :
  *      Pointer to the variable found or NULL if none
  */
+
+int readonly_names_enforced = 0;
+
+int local_name_is_readonly( int64_t code ) {
+    static const char * const names[] = { BGC_HEADER_READONLY_NAMES };
+    const char * name = identifier_name( code );
+    size_t i;
+    if ( !name ) return 0;
+    for ( i = 0; i < sizeof names / sizeof names[0]; i++ ) if ( !strcasecmp( name, names[i] ) ) return 1;
+    return 0;
+}
+
+int varspace_is_readonly( VARIABLE * v ) {
+    /* solo la cabecera predefinida (offsets < 96): un local que declare el programa con ese nombre no existe, ya es error */
+    return v && v->offset < 96 && local_name_is_readonly( v->code );
+}
 
 VARIABLE * varspace_search( VARSPACE * n, int64_t code ) {
     int i;

@@ -42,6 +42,7 @@ typedef struct _expresion_result {
     int asignation;
     int call;
     int lvalue;
+    int readonly;   /* variable predefinida de solo lectura (id, father, son, smallbro, bigbro) */
     int constant;
     TYPEDEF type;
 
@@ -53,6 +54,8 @@ typedef struct _expresion_result {
 
 extern void compile_error(const char * error, ...);
 extern void compile_warning(int, const char * error, ...);
+extern int compile_quiet;
+extern int compile_verbose;
 
 /* Compilation of upper sections */
 extern void compile_init();
@@ -100,7 +103,7 @@ extern int64_t
     identifier_frame,       identifier_clone,       identifier_yield,
     identifier_onexit,      identifier_onerror,
     identifier_jmp,         identifier_call,
-    identifier_on,          identifier_exit,        identifier_error,       identifier_resume,      identifier_stm_next,
+    identifier_on,          identifier_exit,        identifier_error,
     identifier_sizeof,      identifier_bandoffset,
     identifier_offset,      identifier_pointer,     identifier_type,
     identifier_and,         identifier_or ,         identifier_xor,         identifier_not,

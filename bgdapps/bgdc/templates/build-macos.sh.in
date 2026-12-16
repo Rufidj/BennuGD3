@@ -1,0 +1,18 @@
+#!/bin/sh
+# @PROJECT@ - macOS.
+#   En un Mac:               ./build-macos.sh                (ARCHS="arm64;x86_64" para binario universal)
+#   Desde Linux (osxcross):  OSXCROSS=/opt/osxcross ./build-macos.sh   (SDK 10.10, x86_64; como el build.sh de BGD2)
+# Hace falta libbgd3core para macOS: BGDCORE_ROOT_MACOS=<prefijo o carpeta de build>.
+set -e
+cd "$(dirname "$0")"
+BUILDS="@BGDCORE_LIBDIR@/../.."
+ROOT=${BGDCORE_ROOT_MACOS:-$BUILDS/x86_64-apple-darwin14}
+[ "$(uname)" = Darwin ] || OSXCROSS=${OSXCROSS:-/opt/osxcross}
+if [ -n "${OSXCROSS:-}" ]; then
+    SDK=${OSXCROSS_SDK:-$OSXCROSS/target/SDK/MacOSX10.10.sdk}
+    CROSS="-DCMAKE_SYSTEM_NAME=Darwin -DCMAKE_C_COMPILER=$OSXCROSS/target/bin/o64-clang -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_SYSROOT=$SDK -DCMAKE_OSX_DEPLOYMENT_TARGET=10.10"
+fi
+sh ./fresh.sh build-macos
+cmake -S . -B build-macos -DCMAKE_BUILD_TYPE=Release ${CROSS:-} ${ARCHS:+-DCMAKE_OSX_ARCHITECTURES="$ARCHS"} -DBGDCORE_ROOT="$ROOT" "$@"
+cmake --build build-macos
+sh ./package.sh macos build-macos "$ROOT"

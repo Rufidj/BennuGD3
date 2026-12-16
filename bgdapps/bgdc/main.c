@@ -29,6 +29,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
 
 #include <time.h>
 
@@ -56,8 +57,58 @@ extern int load_file( char * filename );
 extern void import_files( char * filename );
 extern void add_simple_define( unsigned char * macro, unsigned char *text );
 extern int dcb_options;
+#ifdef _WIN32
+#include <direct.h>
+#define MKDIR_P( p ) _mkdir( p )
+#else
+#include <sys/stat.h>
+#define MKDIR_P( p ) mkdir( p, 0777 )
+#endif
+extern int c_backend_save( const char * filename );
+#include "c_project.h"
+static int target_c = 0;
+static int target_pkg = 0;   /* -t <plataforma>: proyecto, compilacion y distribuible de una vez */
+static const char * out_dir = NULL;
+static const char * project_dir = NULL, * project_platform = "linux", * project_bgdcore = NULL, * project_data = NULL;
 
 extern int dcb_load_lib( const char * filename );
+
+/* --------------------------------------------------------------------------- */
+
+#ifndef _WIN32
+static void sh_quote( char * out, size_t len, const char * s ) {
+    size_t o = 0;
+    out[o++] = '\'';
+    for ( ; *s && o + 6 < len; s++ ) {
+        if ( *s == '\'' ) { memcpy( out + o, "'\\''", 4 ); o += 4; }
+        else out[o++] = *s;
+    }
+    out[o++] = '\'';
+    out[o] = 0;
+}
+#endif
+
+/* -t <plataforma>: compila el proyecto recien escrito; su package.sh deja el distribuible en <out>/<plataforma>/ */
+static int build_package( const char * dir, const char * out, const char * platform ) {
+#ifdef _WIN32
+    ( void ) dir; ( void ) out;
+    fprintf( stderr, "bgd3c: -t %s solo en Linux y macOS; usa --project y compila a mano\n", platform );
+    return 0;
+#else
+    char qdir[__MAX_PATH * 2], qout[__MAX_PATH * 2], cmd[__MAX_PATH * 8];
+    sh_quote( qdir, sizeof( qdir ), dir );
+    sh_quote( qout, sizeof( qout ), out );
+    fflush( stdout );   /* que los avisos del compilador salgan antes */
+    fprintf( stderr, "bgd3c: compilando para %s...\n", platform );
+    snprintf( cmd, sizeof( cmd ), "cd %s && BGDN_OUT=%s ./build-%s.sh > build.log 2>&1 || { grep -m10 'rror' build.log >&2; tail -5 build.log >&2; exit 1; }", qdir, qout, platform );
+    if ( system( cmd ) != 0 ) {
+        fprintf( stderr, "bgd3c: fallo la compilacion para %s (detalle en %s/build.log)\n", platform, dir );
+        return 0;
+    }
+    fprintf( stderr, "bgd3c: paquete en %s/%s/\n", out, platform );
+    return 1;
+#endif
+}
 
 /* --------------------------------------------------------------------------- */
 
@@ -131,7 +182,7 @@ int main( int argc, char *argv[] ) {
     }
 
     printf( BGDC_VERSION "\n"
-            "Bennu Game Development Compiler\n\n"
+            "BennuGD 3 Compiler\n\n"
             MSG_COPYRIGHT "\n" );
 
     /* Default lang to EN */
@@ -203,6 +254,25 @@ int main( int argc, char *argv[] ) {
                 continue;
             }
 
+            /* -t android: por defecto APK de depuracion; con --release, APK y AAB firmados con la clave del usuario */
+            if ( !strcmp( argv[i], "--release" ) ) {
+#ifndef _WIN32
+                setenv( "BGD_RELEASE", "1", 1 );
+#endif
+                continue;
+            }
+
+            /* proyecto de C (docs/bgd3/PROYECTO_C.md): --project <carpeta> [--platform linux|windows|macos|android|switch|ps3|ps4|all] [--bgdcore <raiz>] [--data <carpeta>] */
+            if ( !strcmp( argv[i], "--project" ) || !strcmp( argv[i], "--platform" ) || !strcmp( argv[i], "--bgdcore" ) || !strcmp( argv[i], "--data" ) || !strcmp( argv[i], "--out" ) ) {
+                if ( !argv[i + 1] ) { fprintf( stderr, "ERROR: %s necesita un valor\n", argv[i] ); return 1; }
+                if ( !strcmp( argv[i], "--project" ) ) { project_dir = argv[++i]; target_c = 1; }
+                else if ( !strcmp( argv[i], "--platform" ) ) project_platform = argv[++i];
+                else if ( !strcmp( argv[i], "--bgdcore" ) ) project_bgdcore = argv[++i];
+                else if ( !strcmp( argv[i], "--out" ) ) out_dir = argv[++i];
+                else project_data = argv[++i];
+                continue;
+            }
+
             j = 1;
             while ( argv[i][j] ) {
                 if ( argv[i][j] == 'd' ) {
@@ -221,6 +291,20 @@ int main( int argc, char *argv[] ) {
                     }
                     break;
                 }
+
+                if ( argv[i][j] == 't' ) {
+                    /* -t c: salida en C (docs/bgd3/NATIVE.md); -t dcb: la normal */
+                    const char * tg = argv[i][j + 1] ? &argv[i][j + 1] : ( argv[i + 1] ? argv[++i] : "" );
+                    if ( !strcmp( tg, "c" ) ) target_c = 1;
+                    else if ( strcmp( tg, "dcb" ) ) {
+                        static const char * plats[] = { "linux", "windows", "macos", "android", "switch", "ps3", "ps4", "appimage" };
+                        for ( int p = 0; p < 8; p++ ) if ( !strcmp( tg, plats[p] ) ) { target_c = 1; target_pkg = 1; project_platform = plats[p]; }
+                        if ( !target_pkg ) { fprintf( stderr, "ERROR: -t: destino desconocido '%s' (dcb, c, linux, appimage, windows, macos, android, switch, ps3, ps4)\n", tg ); return 1; }
+                    }
+                    break;
+                }
+
+                if ( argv[i][j] == 'v' ) compile_verbose = 1;
 
                 if ( argv[i][j] == 'a' ) autoinclude = 1;
 
@@ -385,7 +469,7 @@ int main( int argc, char *argv[] ) {
             load_file( sourcefile );
 
             if ( !dcbname[0] ) {
-                strcpy( dcbname, basepathname ); strcat( dcbname, !libmode ? ".dcb" : ".dcl" );
+                strcpy( dcbname, basepathname ); strcat( dcbname, !libmode ? ".dcb3" : ".dcl" );
             }
         }
     }
@@ -398,7 +482,78 @@ int main( int argc, char *argv[] ) {
         return 1;
     }
 
+    /* PS3, y PS4 por software, no tienen SDL_gpu: el programa elige su rama con #ifdef USE_SDL2 */
+    {
+        const char * r = getenv( "PS4_RENDERER" );
+        if ( ( project_dir || target_pkg ) && ( !strcmp( project_platform, "ps3" ) || ( !strcmp( project_platform, "ps4" ) && r && !strcmp( r, "software" ) ) ) )
+            add_simple_define( ( unsigned char * ) "USE_SDL2", ( unsigned char * ) "1" );
+    }
+
     compile_program();
+
+    if ( target_c ) {
+        size_t l = strlen( dcbname );
+        if ( l > 5 && !strcmp( dcbname + l - 5, ".dcb3" ) ) strcpy( dcbname + l - 5, ".c" );
+        else if ( l > 4 && !strcmp( dcbname + l - 4, ".dcb" ) ) strcpy( dcbname + l - 4, ".c" );
+        else if ( l > 4 && !strcmp( dcbname + l - 4, ".dcl" ) ) strcpy( dcbname + l - 4, ".c" );
+        static char pkg_dir[__MAX_PATH * 2], pkg_out[__MAX_PATH * 2];
+        if ( target_pkg ) {   /* carpeta del fuente: ahi queda out/, y el trabajo intermedio en .bgd3c-<plataforma> */
+            char src[__MAX_PATH * 2];
+            snprintf( src, sizeof( src ), "%s", basepathname );
+            char * q = strrchr( src, '/' ); if ( q ) q[1] = 0; else strcpy( src, "./" );
+#ifndef _WIN32
+            { char * r = realpath( src, NULL ); if ( r ) { snprintf( src, sizeof( src ), "%s/", r ); free( r ); } }
+#endif
+            if ( !project_dir ) { snprintf( pkg_dir, sizeof( pkg_dir ), "%s.bgd3c-%s", src, project_platform ); project_dir = pkg_dir; }
+            if ( !out_dir ) snprintf( pkg_out, sizeof( pkg_out ), "%sout", src );
+            else {
+                MKDIR_P( out_dir );
+#ifndef _WIN32
+                char * r = realpath( out_dir, NULL ); snprintf( pkg_out, sizeof( pkg_out ), "%s", r ? r : out_dir ); free( r );
+#endif
+            }
+#ifndef _WIN32
+            if ( project_bgdcore ) {   /* --bgdcore manda sobre las variables de entorno */
+                char var[64] = "BGDCORE_ROOT_"; size_t n = strlen( var );
+                for ( const char * p = project_platform; *p; p++ ) var[n++] = toupper( ( unsigned char ) *p );
+                var[n] = 0;
+                char * r = realpath( project_bgdcore, NULL ); setenv( var, r ? r : project_bgdcore, 1 ); free( r );
+            }
+#endif
+        }
+        if ( project_dir ) {
+            /* el .c va dentro del proyecto, con el nombre del programa */
+            char base[__MAX_PATH], cpath[__MAX_PATH * 2];
+            const char * b = strrchr( basepathname, '/' ); const char * b2 = strrchr( basepathname, '\\' ); if ( b2 > b ) b = b2;
+            strncpy( base, b ? b + 1 : basepathname, sizeof( base ) - 1 ); base[sizeof( base ) - 1] = 0;
+            snprintf( cpath, sizeof( cpath ), "%s/%s.c", project_dir, base );
+            { /* la carpeta tiene que existir antes de abrir el .c */
+                char tmpd[__MAX_PATH * 2]; snprintf( tmpd, sizeof( tmpd ), "%s", project_dir );
+                for ( char * q = tmpd + 1; *q; q++ ) if ( *q == '/' || *q == '\\' ) { char c = *q; *q = 0; MKDIR_P( tmpd ); *q = c; }
+                MKDIR_P( tmpd );
+            }
+            int ok = c_backend_save( cpath );
+            char datadir[__MAX_PATH * 2], full[__MAX_PATH * 2];   /* sin --data: la carpeta del fuente */
+            snprintf( datadir, sizeof( datadir ), "%s", project_data ? project_data : basepathname );
+            if ( !project_data ) { char * q = strrchr( datadir, '/' ), * w = strrchr( datadir, '\\' ); if ( w > q ) q = w; if ( q ) *q = 0; else strcpy( datadir, "." ); }
+#ifdef _WIN32
+            if ( !_fullpath( full, datadir, sizeof( full ) ) ) strcpy( full, datadir );
+#else
+            { char * r = realpath( datadir, NULL ); snprintf( full, sizeof( full ), "%s", r ? r : datadir ); free( r ); }
+#endif
+            if ( ok ) ok = c_project_write( project_dir, base, project_platform, project_bgdcore, full );
+            free_imports();
+            if ( ok && target_pkg ) ok = build_package( project_dir, pkg_out, project_platform );
+            return ok ? 0 : 1;
+        }
+        int ok = c_backend_save( dcbname );
+        if ( ok ) {
+            const c_dir * dl; int nd = c_backend_directives( &dl );
+            if ( nd > 0 ) fprintf( stderr, "bgd3c: aviso: el programa usa modulos de terceros con directivas de construccion (@source, @lib...): usa --project <carpeta> para generar el CMake/Makefile que las aplica\n" );
+        }
+        free_imports();
+        return ok ? 0 : 1;
+    }
 
     if ( stubname[0] != 0 ) {
         if ( !file_exists( stubname ) ) {

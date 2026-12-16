@@ -1,0 +1,9 @@
+@PROJECT@ - Android (probado en emulador x86_64, API 36)
+
+El CMakeLists.txt de esta carpeta, con el toolchain del NDK, produce libmain.so: la biblioteca que carga SDLActivity.
+El `main` del programa C se renombra a SDL_main (-Dmain=SDL_main), que es lo que SDL2 espera en Android.
+
+1. Compila libbgd3core para Android (mismo ABI) y SDL2 con el NDK (build.sh android de BGD2 / build-android-deps.sh).
+2. ./build-android.sh   (ANDROID_NDK; BGD_RELEASE=1 para APK y AAB firmados). Deja el paquete en out/android/.
+   Los datos de la app y la clave salen del package.ini del juego (docs/bgd3/PROYECTO_C.md).
+Las directivas @lib[android] ... de los modulos de terceros se aplican con BGDN_PLATFORM=android.

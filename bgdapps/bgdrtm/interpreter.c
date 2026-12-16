@@ -39,6 +39,9 @@
 #include "sysprocs_p.h"
 #include "pslang.h"
 #include "instance.h"
+#include "bgd_dispatch.h"
+#include <bgdcore/bgdcore.h>
+#include <bgdcore/rterror.h>
 #include "offsets.h"
 #include "xstrings.h"
 
@@ -65,96 +68,90 @@ INSTANCE * trace_instance = NULL;
 
 /* Errors checks */
 
-#define FATAL_ERROR_CHECK(cond, ...) \
+/* Error de ejecucion. Si el proceso tiene un handler (ONERROR: / ON ERROR ...) se salta a el (error_dispatch, mas abajo) en vez de salir;
+   si no, o si los errores se encadenan sin avanzar (8 seguidos), es fatal como siempre. */
+#define RT_ERROR_CHECK(cond, code, ...) \
     if ( cond ) { \
+        if ( r->errorcode != 0 && r->errorcode != -1 && r->err_depth < 8 ) { \
+            char rt_msg[256]; \
+            snprintf( rt_msg, sizeof rt_msg, __VA_ARGS__ ); \
+            bgc_rt_error_set( code, rt_msg ); \
+            goto error_dispatch; \
+        } \
         fprintf( stderr, __VA_ARGS__ ); \
         exit( 0 ); \
     }
 
-#define FATAL_ERROR_DIV_BY_ZERO_CHECK(cond)     FATAL_ERROR_CHECK( cond, "ERROR: Runtime error in %s(%" PRId64 ") - Division by zero\n", r->proc->name, LOCQWORD( r, PROCESS_ID ) )
+/* Error de ejecucion que dejo pendiente una funcion de modulo o del core (bgc_rt_error_raise): se trata justo despues de la llamada, igual que
+   los de arriba (handler del proceso o fatal). Lo que no pase por aqui lo recoge bgc_run_frame_hooks al acabar el frame. */
+#define RT_MODULE_ERROR_CHECK() \
+    if ( bgc_rt_error_pending() ) { \
+        char rt_mmsg[256]; \
+        int64_t rt_mcode = bgc_rt_error_code(); \
+        snprintf( rt_mmsg, sizeof rt_mmsg, "ERROR: Runtime error in %s(%" PRId64 ") - %s\n", r->proc->name, LOCQWORD( r, PROCESS_ID ), bgc_rt_error_message() ); \
+        bgc_rt_error_clear_pending(); \
+        RT_ERROR_CHECK( 1, rt_mcode, "%s", rt_mmsg ) \
+    }
+
+#define FATAL_ERROR_CHECK(cond, ...) RT_ERROR_CHECK( cond, BGC_ERR_UNKNOWN, __VA_ARGS__ )
+
+#define FATAL_ERROR_DIV_BY_ZERO_CHECK(cond)     RT_ERROR_CHECK( cond, BGC_ERR_DIV_ZERO, "ERROR: Runtime error in %s(%" PRId64 ") - Division by zero\n", r->proc->name, LOCQWORD( r, PROCESS_ID ) )
+
+/* primera instruccion de la sentencia siguiente (la que sigue a la primera marca MN_STMT desde pc) */
+static int64_t * next_statement( INSTANCE * r, int64_t * pc ) {
+    int64_t * end = r->proc->code + r->proc->code_size;
+    while ( pc < end ) {
+        if ( ( *pc & MN_MASK ) == MN_STMT ) return pc + 1;
+        pc += 1 + MN_PARAMS( *pc );
+    }
+    return end - 1;                                     /* sin mas sentencias: el MN_END final */
+}
 
 #define GET_INSTANCE() \
     INSTANCE* i = instance_get( r->stack_ptr[-1] ); \
-    FATAL_ERROR_CHECK( !i, "ERROR: Runtime error in %s(%" PRId64 ") - Process %" PRId64 " not active\n", r->proc->name, LOCQWORD( r, PROCESS_ID ), r->stack_ptr[-1] )
+    RT_ERROR_CHECK( !i, BGC_ERR_NO_PROCESS, "ERROR: Runtime error in %s(%" PRId64 ") - Process %" PRId64 " not active\n", r->proc->name, LOCQWORD( r, PROCESS_ID ), r->stack_ptr[-1] )
 
 /* ---------------------------------------------------------------------- */
+
+/* El bucle principal es el dispatcher de libbgdcore (copia fiel del instance_go_all de BGD2: prioridades, FRAME_PERCENT,
+ * estados guardados y ganchos al completarse el frame). Aqui solo se le dice que hacer con cada instancia. */
+
+void bgd_instance_pre_exec( bgc_instance * o ) {            /* solo con STATUS_RUNNING */
+    INSTANCE * i = ( INSTANCE * ) o->user;
+    frame_completed = 0;
+    if ( process_exec_hook_count )
+        for ( int n = 0; n < process_exec_hook_count; n++ )
+            process_exec_hook_list[n]( i );
+}
+
+int bgd_instance_exec( bgc_instance * o ) {                 /* tambien KILLED o DEAD, sin pre_exec */
+    INSTANCE * i = ( INSTANCE * ) o->user;
+    frame_completed = 0;
+    instance_go( i );                                   /* puede destruir la instancia: no tocarla despues */
+    if ( must_exit ) bgc_quit( exit_value );
+    return 0;                                           /* instance_go ya actualiza FRAME_PERCENT (MN_FRAME) */
+}
+
+static void bgd_frame_hooks( void * userdata ) {
+    ( void ) userdata;
+    frame_completed = 1;
+    if ( handler_hook_count )
+        for ( int n = 0; n < handler_hook_count; n++ )
+            handler_hook_list[n].hook();
+}
 
 int64_t instance_go_all() {
 
     must_exit = 0;
 
-    while ( first_instance ) {
-        frame_completed = 0;
-
-        // Reset iterator by priority
-        instance_reset_iterator_by_priority(); // Don't must be neccessary
-        INSTANCE* i = instance_next_by_priority();
-
-        int64_t i_count = 0;
-        while ( i ) {
-            if ( LOCINT64( i, FRAME_PERCENT ) < 100 ) {
-                int64_t status = LOCQWORD( i, STATUS );
-                if ( status == STATUS_RUNNING ) {
-                    /* Run instance */
-                    /* Hook */
-                    if ( process_exec_hook_count )
-                        for ( int n = 0; n < process_exec_hook_count; n++ )
-                            process_exec_hook_list[n]( i );
-                    /* Hook */
-                } else if ( status & ~( STATUS_KILLED | STATUS_DEAD ) ) { /* STATUS_SLEEPING OR STATUS_FROZEN OR STATUS_WAITING_MASK OR STATUS_PAUSED_MASK */
-                    i = instance_next_by_priority();
-                    continue;
-                }
-                /* If instance is KILLED or DEAD, run instance without exec_hook executed. */
-
-                instance_go( i );
-
-                i_count++;
-
-                if ( must_exit ) goto instance_go_all_exit;
-
-            }
-
-            i = instance_next_by_priority();
-        }
-
-        /* If frame is complete, then update internal vars and execute main hooks. */
-
-        if ( !i_count ) {
-            frame_completed = 1;
-            /* Honors the signal-changed status of the process and
-             * saves so it is used in this loop the next frame
-             */
-            i = first_instance;
-            while ( i ) {
-                int64_t status = LOCQWORD( i, SAVED_STATUS ) = LOCQWORD( i, STATUS );
-                // if status == STATUS_KILLED or STATUS_DEAD then the process still lives
-                if ( status == STATUS_DEAD || status == STATUS_KILLED || status == STATUS_RUNNING ) LOCINT64( i, FRAME_PERCENT ) -= 100;
-
-                if ( i->last_priority != LOCINT64( i, PRIORITY ) ) {
-                    instance_dirty( i );
-                    LOCINT64( i, SAVED_PRIORITY ) = LOCINT64( i, PRIORITY );
-                }
-
-                i = i->next;
-            }
-
-            if ( !first_instance ) break;
-
-            /* Hook */
-            if ( handler_hook_count )
-                for ( int n = 0; n < handler_hook_count; n++ )
-                    handler_hook_list[n].hook();
-            /* Hook */
-
-            continue;
-        }
+    if ( first_instance ) {
+        /* un unico gancho en el core: los de BGD se ejecutan en el orden en que los dejo sysprocs (qsort por prioridad) */
+        bgc_frame_hook_remove( bgd_frame_hooks, NULL );
+        bgc_frame_hook_add( 0, bgd_frame_hooks, NULL );
+        bgc_run();
     }
 
-instance_go_all_exit:
-
     return exit_value;
-
 }
 
 /* ---------------------------------------------------------------------- */
@@ -456,6 +453,7 @@ case case_value: \
                 FATAL_ERROR_CHECK( !p, "ERROR: Runtime error in %s(%" PRId64 ") - Unknown system function\n", r->proc->name, LOCQWORD( r, PROCESS_ID ) )
                 r->stack_ptr -= p->params;
                 *r->stack_ptr = ( *p->func )( r, r->stack_ptr );
+                RT_MODULE_ERROR_CHECK()
                 ++r->stack_ptr;
                 pc += 2;
                 break;
@@ -467,6 +465,7 @@ case case_value: \
                 FATAL_ERROR_CHECK( !p, "ERROR: Runtime error in %s(%" PRId64 ") - Unknown system process\n", r->proc->name, LOCQWORD( r, PROCESS_ID ) )
                 r->stack_ptr -= p->params;
                 ( *p->func )( r, r->stack_ptr );
+                RT_MODULE_ERROR_CHECK()
                 pc += 2;
                 break;
             }
@@ -1649,6 +1648,7 @@ case case_value: \
             }
 
             case MN_FRAME:
+                r->err_depth = 0;
                 LOCINT64( r, FRAME_PERCENT ) += r->stack_ptr[-1];
                 --r->stack_ptr;
                 r->codeptr = pc + 1;
@@ -1702,6 +1702,26 @@ case case_value: \
             case MN_ERRHNDLR:
                 r->errorcode = pc[1];
                 pc += 2;
+                break;
+
+            case MN_ERRACT:                       /* ON ERROR DEFAULT | IGNORE | TERMINATE | EXIT */
+                r->errorcode = pc[1] == 0 ? 0 : -( pc[1] + 1 );
+                pc += 2;
+                break;
+
+            case MN_RESUME:                       /* en un handler: IGNORE (sigue tras la sentencia que fallo) o TERMINATE */
+                if ( pc[1] == 0 ) {
+                    r->err_depth = 0;
+                    r->stack_ptr = &r->stack[1] + r->call_level;
+                    pc = r->err_resume ? r->err_resume : pc + 2;
+                    break;
+                }
+                if ( r->switchval_string != 0 ) string_discard( r->switchval_string );
+                if ( *status_ptr != STATUS_DEAD ) *status_ptr = STATUS_KILLED;
+                goto break_all;
+
+            case MN_STMT:
+                ++pc;
                 break;
 
             /* Others */
@@ -1873,7 +1893,7 @@ case case_value: \
                 break;
         }
 
-        FATAL_ERROR_CHECK(r->stack_ptr < r->stack, "ERROR: Runtime error in %s(%" PRId64 ") - Critical Stack Problem StackBase=%p StackPTR=%p\n", r->proc->name, LOCQWORD( r, PROCESS_ID ), (void *)r->stack, (void *)r->stack_ptr );
+        RT_ERROR_CHECK(r->stack_ptr < r->stack, BGC_ERR_STACK, "ERROR: Runtime error in %s(%" PRId64 ") - Critical Stack Problem StackBase=%p StackPTR=%p\n", r->proc->name, LOCQWORD( r, PROCESS_ID ), (void *)r->stack, (void *)r->stack_ptr );
 
 #ifdef EXIT_ON_EMPTY_STACK
         if ( r->stack_ptr == r->stack ) {
@@ -1883,6 +1903,21 @@ case case_value: \
 #endif
 
     }
+    goto break_all;
+
+    /* *** ERROR DE EJECUCION CON HANDLER (ONERROR: / ON ERROR ...) ***
+       errorcode > 0: GOTO a esa direccion; -2 IGNORE; -3 TERMINATE; -4 EXIT. La pila de evaluacion vuelve al estado de inicio de
+       sentencia (solo quedan las direcciones de retorno de los CALL) y se anota donde seguir si el handler hace IGNORE. */
+error_dispatch:
+    r->err_depth++;
+    r->err_resume = next_statement( r, pc );
+    r->stack_ptr = &r->stack[1] + r->call_level;
+    if ( r->errorcode > 0 ) { pc = r->code + r->errorcode; goto main_loop_instance_go; }
+    if ( r->errorcode == -2 ) { pc = r->err_resume; goto main_loop_instance_go; }
+    if ( r->errorcode == -4 ) { must_exit = 1; exit_value = 0; goto break_all; }
+    if ( r->switchval_string != 0 ) string_discard( r->switchval_string );
+    if ( *status_ptr != STATUS_DEAD ) *status_ptr = STATUS_KILLED;                   /* -3 TERMINATE */
+    goto break_all;
 
     /* *** GENERAL EXIT *** */
 break_all:
