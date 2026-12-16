@@ -1,290 +1,171 @@
-name: Build and Release BennuGD2 Packages
+name: Build and release BGD3
+
+# Runs when a release is created (the files are attached to it) or by hand (the files are kept as artifacts).
+# PS3, PS4 and macOS are not built here: they need toolchains or SDKs that the runners do not have.
 
 on:
   release:
     types: [created]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
+env:
+  SDL2_MINGW: 2.32.10
+  SDL2_IMAGE_MINGW: 2.8.8
+  SDL2_MIXER_MINGW: 2.8.1
+
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake pkg-config zlib1g-dev libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev \
+            libtheora-dev libogg-dev libvorbis-dev libvulkan-dev glslang-dev glslang-tools spirv-tools libgl-dev libglu1-mesa-dev \
+            libx11-dev libxext-dev libxrandr-dev libxi-dev libxcursor-dev libxss-dev libxkbcommon-dev libwayland-dev \
+            wayland-protocols libdecor-0-dev libpulse-dev libpipewire-0.3-dev libasound2-dev libudev-dev libdbus-1-dev
+      - name: Build
+        run: |
+          ./vendor/build-sdl2.sh
+          (cd vendor && ./build-sdl-gpu.sh linux)
+          ./build.sh linux
+      - name: Package tools and runtime
+        run: |
+          mkdir -p packages/bgd3
+          cp -a build/linux-gnu/bin/. packages/bgd3/
+          cp -a dependencies/linux-gnu/. packages/bgd3/
+          cp WhatsNew.txt LICENSE.md packages/bgd3/
+          tar -C packages -czf packages/bgd3-linux-x86_64.tar.gz bgd3
+      - name: Package the bgdcore SDK
+        run: |
+          cmake -S bgdcore -B build-sdk -DCMAKE_BUILD_TYPE=Release -DBGDCORE_SHARED=ON -DBGDCORE_BUILD_TESTS=OFF \
+                -DBGDCORE_BUILD_EXAMPLES=OFF -DBGDCORE_GFX_BACKEND=SDL_GPU -DCMAKE_INSTALL_PREFIX="$PWD/packages/bgdcore-sdk"
+          cmake --build build-sdk -j"$(nproc)"
+          cmake --install build-sdk
+          tar -C packages -czf packages/bgdcore-sdk-linux-x86_64.tar.gz bgdcore-sdk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: packages/*.tar.gz
 
+  windows:
+    runs-on: ubuntu-24.04
     strategy:
+      fail-fast: false
       matrix:
-        env: [linux, linux32]
-
+        include:
+          - { target: windows, triplet: x86_64-w64-mingw32 }
+          - { target: windows32, triplet: i686-w64-mingw32 }
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v3
-
-      - name: Set up environment for ${{ matrix.env }}
-        run: |
-          sudo apt update
-          if [ "${{ matrix.env }}" == "linux32" ]; then
-            sudo dpkg --add-architecture i386
-            sudo apt update
-            sudo apt install -y gcc-multilib g++-multilib binutils git cmake build-essential zlib1g-dev:i386 libsdl2-dev:i386 libglu1-mesa-dev:i386 libsdl2-image-dev:i386 libsdl2-mixer-dev:i386 libtheora-dev:i386 libogg-dev:i386 libvorbis-dev:i386
-          else
-            sudo apt install -y binutils git cmake build-essential zlib1g-dev libsdl2-dev libglu1-mesa-dev libsdl2-image-dev libsdl2-mixer-dev libtheora-dev libogg-dev libvorbis-dev
-          fi
-
-      - name: Update submodules and Build
-        run: |
-          git submodule update --init --recursive
-          cd vendor
-          ./build-sdl-gpu.sh ${{ matrix.env }}
-          cd ..
-          ./build.sh ${{ matrix.env }}
-          ./build.sh packages
-
-      - name: Upload BennuGD2 artifacts
-        uses: actions/upload-artifact@v4
+      - uses: actions/checkout@v4
         with:
-          name: BennuGD2-${{ matrix.env }}
-          path: packages/bgd2-*.tgz
+          submodules: recursive
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mingw-w64 libz-mingw-w64-dev cmake pkg-config zip glslang-tools
+      - name: Build the mingw dependencies
+        run: |
+          T=${{ matrix.triplet }}
+          mkdir -p tmp/deps && cd tmp/deps
+          get() { curl -fsSL "$1" | tar -xz; }
+          get https://github.com/libsdl-org/SDL/releases/download/release-$SDL2_MINGW/SDL2-devel-$SDL2_MINGW-mingw.tar.gz
+          get https://github.com/libsdl-org/SDL_image/releases/download/release-$SDL2_IMAGE_MINGW/SDL2_image-devel-$SDL2_IMAGE_MINGW-mingw.tar.gz
+          get https://github.com/libsdl-org/SDL_mixer/releases/download/release-$SDL2_MIXER_MINGW/SDL2_mixer-devel-$SDL2_MIXER_MINGW-mingw.tar.gz
+          for d in SDL2-* SDL2_image-* SDL2_mixer-*; do sudo cp -a $d/$T/. /usr/$T/; done
+          sudo sed -i "s,^prefix=.*,prefix=/usr/$T," /usr/$T/lib/pkgconfig/SDL2*.pc
+          get https://downloads.xiph.org/releases/ogg/libogg-1.3.5.tar.gz
+          get https://downloads.xiph.org/releases/vorbis/libvorbis-1.3.7.tar.gz
+          get https://downloads.xiph.org/releases/theora/libtheora-1.1.1.tar.gz
+          export PKG_CONFIG_LIBDIR=/usr/$T/lib/pkgconfig
+          (cd libogg-1.3.5 && ./configure --host=$T --prefix=/usr/$T && make -j4 && sudo make install)
+          (cd libvorbis-1.3.7 && ./configure --host=$T --prefix=/usr/$T && make -j4 && sudo make install)
+          (cd libtheora-1.1.1 && ./configure --host=$T --prefix=/usr/$T --disable-shared --disable-examples && make -j4 && sudo make install)
+      - name: Build
+        run: |
+          (cd vendor && ./build-sdl-gpu.sh ${{ matrix.target }})
+          ./build.sh ${{ matrix.target }}
+      - name: Package
+        run: |
+          T=${{ matrix.triplet }}
+          mkdir -p packages/bgd3
+          cp -a build/$T/bin/. packages/bgd3/
+          cp -n dependencies/$T/*.dll packages/bgd3/ || true
+          scripts/bgd3/cross/mingw_deps.sh $T packages/bgd3
+          cp WhatsNew.txt LICENSE.md packages/bgd3/
+          (cd packages && zip -qr bgd3-$T.zip bgd3)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: packages/*.zip
 
-  build-windows:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-
+  android:
+    runs-on: ubuntu-24.04
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v3
-
-      - name: Set up environment
-        run: |
-          sudo apt update
-          sudo apt install -y mingw-w64 build-essential cmake autoconf libtool pkg-config rar libz-mingw-w64-dev
-
-      - name: Build dependencies
-        run: |
-          cd vendor
-          cd SDL2-2.28.4
-          sed -i 's,/usr/local,/usr,g' Makefile
-          sudo make cross
-          cd ..
-          cd SDL2_mixer-2.6.3
-          sed -i 's,/usr/local,/usr,g' Makefile
-          sudo make cross
-          cd ..
-          cd SDL2_image-2.6.3
-          sed -i 's,/usr/local,/usr,g' Makefile
-          sudo make cross
-          cd ..
-          wget https://downloads.xiph.org/releases/ogg/libogg-1.3.5.tar.gz
-          tar -xvzf libogg-1.3.5.tar.gz
-          cd libogg-1.3.5
-          ./configure --host=x86_64-w64-mingw32 --prefix=/usr/x86_64-w64-mingw32
-          make && sudo make install
-          cd ..
-          wget https://downloads.xiph.org/releases/vorbis/libvorbis-1.3.7.tar.gz
-          tar -xvzf libvorbis-1.3.7.tar.gz
-          cd libvorbis-1.3.7
-          ./configure --host=x86_64-w64-mingw32 --prefix=/usr/x86_64-w64-mingw32
-          make && sudo make install
-          cd ..
-          wget http://downloads.xiph.org/releases/theora/libtheora-1.1.1.tar.gz
-          tar -xvzf libtheora-1.1.1.tar.gz
-          cd libtheora-1.1.1
-          ./configure --host=x86_64-w64-mingw32 --prefix=/usr/x86_64-w64-mingw32 --disable-shared --disable-examples
-          make && sudo make install
-          cd ../..
-
-      - name: Update submodules and Build
-        run: |
-          git submodule update --init --recursive
-          cd vendor
-          ./build-sdl-gpu.sh windows
-          cd ..
-          ./build.sh windows
-          echo "#### Building package ####"
-          mkdir -p packages 2>/dev/null
-          rm -f packages/*
-          if [[ -d build/x86_64-w64-mingw32/bin ]]; then \
-            rar a -ep1 packages/bgd2-x86_64-w64-mingw32-$(date +"%Y-%m-%d").rar \
-                        build/x86_64-w64-mingw32/bin/*.exe \
-                        build/x86_64-w64-mingw32/bin/*.dll \
-                        dependencies/x86_64-w64-mingw32/libSDL2_gpu.dll \
-                        /usr/x86_64-w64-mingw32/bin/libogg*.dll \
-                        /usr/x86_64-w64-mingw32/bin/libvorbis*.dll \
-                        /usr/x86_64-w64-mingw32/bin/SDL2.dll \
-                        /usr/x86_64-w64-mingw32/bin/SDL2_image.dll \
-                        /usr/x86_64-w64-mingw32/bin/SDL2_mixer.dll \
-                        $(find /usr/x86_64-w64-mingw32 -name 'zlib1.dll') \
-                        /usr/x86_64-w64-mingw32/lib/libwinpthread-*.dll \
-                        WhatsNew.txt; \
-          fi
-
-      - name: Upload BennuGD2 artifacts
-        uses: actions/upload-artifact@v4
+      - uses: actions/checkout@v4
         with:
-          name: BennuGD2-windows
-          path: packages/bgd2-x86_64-w64-mingw32-*.rar
+          submodules: recursive
+      - name: Install the NDK and packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake pkg-config autoconf automake libtool glslang-tools
+          echo y | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.0.12077973"
+          echo "ANDROID_NDK=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
+      - name: Build
+        run: |
+          ./vendor/build-android-deps.sh
+          for t in armv7a-linux-androideabi aarch64-linux-android i686-linux-android x86_64-linux-android; do
+              (cd vendor && ./build-sdl-gpu.sh $t vulkan)
+          done
+          ./build.sh android
+      - name: Package
+        run: |
+          mkdir -p packages
+          tar -czf packages/bgd3-android.tar.gz build/*-linux-android*/bin vendor/android/*/*/lib bgdcore/include \
+              build/*-linux-android*/bgdcore/include WhatsNew.txt LICENSE.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: packages/*.tar.gz
 
-  build-windows-32bit:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-
+  switch:
+    runs-on: ubuntu-24.04
+    container: devkitpro/devkita64:latest
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v3
-
-      - name: Set up environment
-        run: |
-          sudo apt update
-          sudo apt install -y mingw-w64 build-essential cmake autoconf libtool pkg-config rar libz-mingw-w64-dev
-
-      - name: Build dependencies for 32-bit
-        run: |
-          cd vendor
-          cd SDL2-2.28.4
-          sed -i 's,/usr/local,/usr,g' Makefile
-          sudo make cross
-          cd ..
-          cd SDL2_mixer-2.6.3
-          sed -i 's,/usr/local,/usr,g' Makefile
-          sudo make cross
-          cd ..
-          cd SDL2_image-2.6.3
-          sed -i 's,/usr/local,/usr,g' Makefile
-          sudo make cross
-          cd ..
-          wget https://downloads.xiph.org/releases/ogg/libogg-1.3.5.tar.gz
-          tar -xvzf libogg-1.3.5.tar.gz
-          cd libogg-1.3.5
-          ./configure --host=i686-w64-mingw32 --prefix=/usr/i686-w64-mingw32
-          make && sudo make install
-          cd ..
-          wget https://downloads.xiph.org/releases/vorbis/libvorbis-1.3.7.tar.gz
-          tar -xvzf libvorbis-1.3.7.tar.gz
-          cd libvorbis-1.3.7
-          ./configure --host=i686-w64-mingw32 --prefix=/usr/i686-w64-mingw32
-          make && sudo make install
-          cd ..
-          wget http://downloads.xiph.org/releases/theora/libtheora-1.1.1.tar.gz
-          tar -xvzf libtheora-1.1.1.tar.gz
-          cd libtheora-1.1.1
-          ./configure --host=i686-w64-mingw32 --prefix=/usr/i686-w64-mingw32 --disable-shared --disable-examples
-          make && sudo make install
-          cd ../..
-
-      - name: Update submodules and Build for 32-bit
-        run: |
-          git submodule update --init --recursive
-          cd vendor
-          ./build-sdl-gpu.sh windows32
-          cd ..
-          ./build.sh windows32
-          echo "#### Building package ####"
-          mkdir -p packages 2>/dev/null
-          rm -f packages/*
-          if [[ -d build/i686-w64-mingw32/bin ]]; then \
-            rar a -ep1 packages/bgd2-i686-w64-mingw32-$(date +"%Y-%m-%d").rar \
-                        build/i686-w64-mingw32/bin/*.exe \
-                        build/i686-w64-mingw32/bin/*.dll \
-                        dependencies/i686-w64-mingw32/libSDL2_gpu.dll \
-                        dependencies/i686-w64-mingw32/libgcc_s_dw2-1.dll \
-                        /usr/i686-w64-mingw32/bin/libogg*.dll \
-                        /usr/i686-w64-mingw32/bin/libvorbis*.dll \
-                        /usr/i686-w64-mingw32/bin/SDL2.dll \
-                        /usr/i686-w64-mingw32/bin/SDL2_image.dll \
-                        /usr/i686-w64-mingw32/bin/SDL2_mixer.dll \
-                        $(find /usr/i686-w64-mingw32 -name 'zlib1.dll') \
-                        /usr/i686-w64-mingw32/lib/libwinpthread-*.dll \
-                        WhatsNew.txt; \
-          fi
-
-      - name: Upload BennuGD2 artifacts for 32-bit
-        uses: actions/upload-artifact@v4
+      - name: Install git
+        run: apt-get update && apt-get install -y git cmake pkg-config
+      - uses: actions/checkout@v4
         with:
-          name: BennuGD2-windows32
-          path: packages/bgd2-i686-w64-mingw32-*.rar
+          submodules: recursive
+      - name: Build
+        run: |
+          (cd vendor && ./build-sdl-gpu.sh switch)
+          ./build.sh switch
+      - name: Package
+        run: |
+          mkdir -p packages
+          tar -czf packages/bgd3-switch.tar.gz -C build/aarch64-none-elf/bin bgd3i.elf
+      - uses: actions/upload-artifact@v4
+        with:
+          name: switch
+          path: packages/*.tar.gz
 
-  build-macosx:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-
+  release:
+    if: github.event_name == 'release' && !cancelled()
+    needs: [linux, windows, android, switch]
+    runs-on: ubuntu-24.04
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v3
-
-      - name: Set up osxcross
-        run: |
-          sudo apt update
-          sudo apt install -y wget git cmake clang pkg-config tar xz-utils gobjc gobjc++ libobjc-9-dev openssl
-          mkdir -p /opt
-          cd /opt
-          git clone https://github.com/tpoechtrager/osxcross.git
-          cd osxcross
-          wget -nc https://github.com/joseluisq/macosx-sdks/releases/download/10.10/MacOSX10.10.sdk.tar.xz
-          mv MacOSX10.10.sdk.tar.xz tarballs/
-          sudo ./tools/get_dependencies.sh
-          UNATTENDED=yes ./build.sh
-          echo "#### Setup done ####"
-
-      - name: Install dependencies
-        run: |
-          sudo mkdir -p /opt/osxcross/target/macports/
-          sudo echo "http://www.mirrorservice.org/sites/packages.macports.org" > /opt/osxcross/target/macports/MIRROR
-          echo "### patch osxcross-macports ###"
-          sudo sed -i '/^verifyFileIntegrity()/,/^}/cverifyFileIntegrity() {\n  local file="$1"\n  echo "Skipping integrity check for $file. Returning success."\n  return 0\n}' /opt/osxcross/target/bin/osxcross-macports
-          sudo UNATTENDED=yes OSX_VERSION_MIN=10.7 PATH=/opt/osxcross/target/bin:$PATH SDKROOT=/opt/osxcross/target/SDK/MacOSX10.10.sdk MACOSX_DEPLOYMENT_TARGET=10.10 /opt/osxcross/target/bin/osxcross-macports -v install libtheora libsdl2 libsdl2_image libsdl2_mixer
-
-      - name: Update submodules and Build
-        run: |
-          export OSX_VERSION_MIN=10.7
-          export PATH=/opt/osxcross/target/bin:$PATH
-          export SDKROOT=/opt/osxcross/target/SDK/MacOSX10.10.sdk
-          export MACOSX_DEPLOYMENT_TARGET=10.10
-          git submodule update --init --recursive
-          cd vendor
-          ./build-sdl-gpu.sh macosx
-          cd ..
-          ./build.sh macosx
-          ./build.sh packages
-
-      - name: Upload BennuGD2 artifacts
-        uses: actions/upload-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
-          name: BennuGD2-macosx
-          path: packages/x86_64-apple-darwin14-*.tgz
-
-  create-release:
-    needs: [build, build-windows, build-windows-32bit, build-macosx]
-    runs-on: ubuntu-latest
-    if: success()
-
-    strategy:
-      matrix:
-        platform:
-          - linux
-          - linux32
-          - windows
-          - windows32
-          - macosx
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v3
-
-      - name: Download BennuGD2 Artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: BennuGD2-${{ matrix.platform }}
-          path: ./dist/${{ matrix.platform }}
-
-      - name: Upload BennuGD2 Artifacts
-        uses: softprops/action-gh-release@v1
-        with:
-          files: ./dist/${{ matrix.platform }}/*
-          tag_name: ${{ github.ref_name }}
-          name: ${{ github.ref_name }}
-          draft: false
-          prerelease: false
+          path: packages
+          merge-multiple: true
+      - name: Attach the files to the release
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" packages/* --repo "${{ github.repository }}" --clobber

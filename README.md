@@ -98,7 +98,7 @@ cmake -S bgdcore -B build-core && cmake --build build-core && ctest --test-dir b
 ## Documentation
 
 - `docs/bgd3/`: design (`CAPAS.md`, `INSTANCES.md`), building (`NATIVE.md`, `PROYECTO_C.md`, `CROSS.md`,
-  `HERRAMIENTAS.md`), `RENDER.md`, `SHADERS.md`, `ONERROR.md`, `MODULOS_USUARIO.md`; old material in `historico/`.
+  `HERRAMIENTAS.md`), `RENDER.md`, `SHADERS.md`, `ONERROR.md`, `MODULOS_USUARIO.md`.
 - `docs/referencia/`: language and C API reference (generated; contracts still to be filled in).
 - `bgdcore/README.md`: the low-level library.
 
