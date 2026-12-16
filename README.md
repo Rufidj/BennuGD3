@@ -1,125 +1,107 @@
-# BennuGD2
+# BennuGD 3
 
-Welcome to BennuGD2! BennuGD2 is a game development system focused on ease of use and portability.
+**English** · [Español](README.es.md)
 
-## Setup Environment
+BennuGD 3 (BGD3) is a redesign of BennuGD2: a C engine (`libbgd3core`) with a BGDScript compiler and interpreter on top of
+it, plus a native mode that translates a `.prg` to C and builds it for each platform.
 
-### For Unix
+- **One language, two paths:** `bgd3c x.prg` produces a `.dcb3` that `bgd3i` runs; `bgd3c -t c x.prg` produces C.
+- **Platforms:** Linux (64-bit, also AppImage), Windows (64 and 32-bit), Android, macOS, Nintendo Switch, PS3 and PS4.
+- **Rendering:** Vulkan where the platform has it, with OpenGL as a fallback (see below).
+- **Modules:** graphics, input (keyboard, mouse, gamepads with sensors, touch), sound, networking, ads, in-app purchases,
+  debugging.
 
-To set up your environment for BennuGD2, add the following environment variables to your shell profile (e.g., `.bashrc`, `.zshrc`):
+## Building the engine
 
 ```bash
-# BENNUGD2 DEV
-
-# Set the path to your BennuGD2 installation directory
-export BGD2DEV=<path_to_your_BennuGD2_installation_directory>
-
-# Setup for Linux systems
-export PATH=$BGD2DEV/build/linux-gnu/bin:$PATH
-export LD_LIBRARY_PATH=$BGD2DEV/build/linux-gnu/bin:$LD_LIBRARY_PATH
-
-# For other platforms:
-# Replace `linux-gnu` in the paths according to the desired platform.
-
-# aarch64-none-elf (Nintendo Switch, unofficial scene version)
-# export PATH=$BGD2DEV/build/aarch64-none-elf/bin:$PATH
-# export LD_LIBRARY_PATH=$BGD2DEV/build/aarch64-none-elf/bin:$LD_LIBRARY_PATH
-
-# i386-linux-gnu
-# export PATH=$BGD2DEV/build/i386-linux-gnu/bin:$PATH
-# export LD_LIBRARY_PATH=$BGD2DEV/build/i386-linux-gnu/bin:$LD_LIBRARY_PATH
-
-# i686-w64-mingw32
-# export PATH=$BGD2DEV/build/i686-w64-mingw32/bin:$PATH
-
-# x86_64-apple-darwin14 (macOS)
-# export PATH=$BGD2DEV/build/x86_64-apple-darwin14/bin:$PATH
-# export DYLD_LIBRARY_PATH=$BGD2DEV/build/x86_64-apple-darwin14/bin:$DYLD_LIBRARY_PATH
-
-# x86_64-w64-mingw32
-# export PATH=$BGD2DEV/build/x86_64-w64-mingw32/bin:$PATH
+git clone --recursive https://github.com/SplinterGU/BennuGD3.git
+cd BennuGD3                                        # cloned without --recursive: git submodule update --init
 ```
 
-Replace `<path_to_your_BennuGD2_installation_directory>` with the actual path where BennuGD2 is installed on your system.
+Dependencies (Arch names; use the equivalents elsewhere): `git cmake gcc zlib sdl2 sdl2_image sdl2_mixer libtheora
+libogg libvorbis vulkan-headers`.
 
-## How to Build BennuGD2
+```bash
+cd vendor && ./build-sdl-gpu.sh linux && cd ..     # SDL_gpu (Windows and Android also build glslang)
+./build.sh linux                                   # binaries end up in build/linux-gnu/bin
+```
 
-### Unix - Ubuntu/Debian
+`./build.sh` takes `linux`, `linux32`, `windows`, `windows32`, `switch`, `macosx`, `ps3` and `ps4`
+(`./build.sh <platform> clean` to clean). The 64-bit versions are the tested ones. `dependencies/` ships prebuilt SDL_gpu
+for several platforms. Requirements and status of each one: `docs/bgd3/CROSS.md`.
 
-1. **Install Essential Packages**
+To use the tools:
 
-   For Ubuntu, you may need to install the following packages:
+```bash
+export PATH=$PATH:$PWD/build/linux-gnu/bin
+```
 
-   ```bash
-   sudo apt install binutils git cmake build-essential zlib1g-dev libsdl2-dev libglu1-mesa-dev libsdl2-image-dev libsdl2-mixer-dev libtheora-dev libogg-dev libvorbis-dev
-   ```
+Setting up the whole kit (requirements, environment variables, per-platform builds): `docs/bgd3/DEVKIT.md`.
+The documents under `docs/` are currently in Spanish.
 
-   For other distributions, install the equivalent packages:
+## A program
 
-   - **Fedora**:
-     ```bash
-     sudo dnf install binutils git cmake gcc-c++ zlib-devel SDL2-devel mesa-libGLU-devel SDL2_image-devel SDL2_mixer-devel libtheora-devel libogg-devel libvorbis-devel
-     ```
-   - **Arch Linux**:
-     ```bash
-     sudo pacman -S git cmake gcc zlib sdl2 glu sdl2_image sdl2_mixer libtheora libogg libvorbis
-     ```
-   - **openSUSE**:
-     ```bash
-     sudo zypper install git cmake gcc-c++ zlib-devel SDL2-devel libglvnd-devel libSDL2_image-devel libSDL2_mixer-devel libtheora-devel libogg-devel libvorbis-devel
-     ```
+```bash
+bgd3c examples/01-helloworld/01-helloworld.prg        # writes the .dcb3 next to the .prg
+bgd3i examples/01-helloworld/01-helloworld.dcb3
+```
 
-2. **Clone and Build BennuGD2**
+There are more than twenty examples in `examples/` (mouse, keyboard, gamepads and sensors, sprites, sound, shaders,
+collisions, scrolling, networking, processes, errors, rendering) and a complete game in `games/core`.
 
-   Run the following commands to clone the repository and build the dependencies:
+The `bgd3` command wraps the two above:
 
-   ```bash
-   git clone https://github.com/SplinterGU/BennuGD2.git
+```sh
+bgd3 build game.prg      # = bgd3c game.prg
+bgd3 run game.dcb3       # = bgd3i game.dcb3
+```
 
-   cd BennuGD2/
+Names do not clash with BGD2 (`bgd3c`, `bgd3i`, `libbgd3*`, `libmod3_*`; `import "libmod_x"` is unchanged). BGD3 reads
+BGD2 `.dcb` files; BGD2 rejects BGD3 ones. The file header decides, not the extension.
 
-   git submodule update --init --recursive
+## Native programs and packages
 
-   cd vendor
+```bash
+bgd3c -t c --platform linux --project out/ game.prg  # C project; --platform all for every platform
+cd out && ./build-linux.sh                           # also build-windows.sh, build-android.sh...
+bgd3c -t windows game.prg                            # leaves the package in out/windows/ (see docs/bgd3/DEVKIT.md)
+bgd3c -t android game.prg                            # APK; --release signs APK and AAB (docs/bgd3/ANDROID.md)
+```
 
-   ./build-sdl-gpu.sh linux clean
+Options and generated files: `docs/bgd3/PROYECTO_C.md`; native mode: `docs/bgd3/NATIVE.md`.
 
-   cd ..
-   ./build.sh linux clean
-   ```
+`bgd3c -t` runs on Linux and macOS hosts. On Windows, use WSL (not tested yet).
 
-### Windows 64
+## Rendering backend (Vulkan / OpenGL)
 
-1. **Install MSYS2**
+Vulkan comes first where the platform has it (Linux, Windows 64/32, Android; PS4 is Vulkan only). If it fails to start,
+OpenGL is used and a warning goes to stderr (automatic mode). More in `docs/bgd3/RENDER.md`.
 
-   - Download the latest version of MSYS2 from the [official website](https://www.msys2.org/).
-   - Follow the installation instructions provided on the website for your specific operating system.
-   - Open the MSYS2 terminal to begin the installation of BennuGD2.
+```
+set_mode( 1280, 720 );                  // automatic: Vulkan and, if it cannot start, OpenGL
+set_mode( 1280, 720, MODE_VULKAN );     // force Vulkan; fails (returns -1) if unavailable
+set_mode( 1280, 720, MODE_OPENGL );     // force OpenGL; fails if unavailable
+say( get_renderer() );                  // "vulkan", "opengl", or "" if there is no window yet
+```
 
-2. **Build BennuGD2**
+From outside, overriding the program: `VIDEO_RENDERER=auto|vulkan|opengl bgd3i program.dcb3`. The example
+`examples/22-render` shows it. Changing the backend requires a restart.
 
-   Copy and paste the following script into your MSYS2 terminal:
+## Tests
 
-   ```bash
-   pacman -S --needed --noconfirm git patch cmake mingw-w64-x86_64-toolchain mingw-w64-x86_64-pkg-config mingw-w64-x86_64-cmake mingw-w64-x86_64-make mingw-w64-x86_64-emacs mingw-w64-x86_64-SDL2 mingw-w64-x86_64-SDL2_image mingw-w64-x86_64-SDL2_mixer mingw-w64-x86_64-libpng mingw-w64-x86_64-zlib mingw-w64-x86_64-libogg mingw-w64-x86_64-libvorbis mingw-w64-x86_64-libtheora mingw-w64-x86_64-libmodplug mingw-w64-x86_64-libmikmod mingw-w64-x86_64-libtre-git mingw-w64-x86_64-flac mingw-w64-x86_64-openal mingw-w64-x86_64-libxml2 mingw-w64-x86_64-libjpeg-turbo mingw-w64-x86_64-libwebp
+The core tests run with ctest (see `bgdcore/README.md`):
 
-   git clone https://github.com/SplinterGU/BennuGD2.git
+```bash
+cmake -S bgdcore -B build-core && cmake --build build-core && ctest --test-dir build-core --output-on-failure
+```
 
-   cd BennuGD2/
+## Documentation
 
-   git submodule update --init --recursive
-
-   cd vendor
-
-   ./build-sdl-gpu.sh windows
-
-   cd ..
-   ./build.sh windows
-   cp dependencies/x86_64-w64-mingw32/* build/x86_64-w64-mingw32/bin/
-   ```
-
-   **Note:** Adjust the `cp` command above to match the platform on which the build was performed.
+- `docs/bgd3/`: design (`CAPAS.md`, `INSTANCES.md`), building (`NATIVE.md`, `PROYECTO_C.md`, `CROSS.md`,
+  `HERRAMIENTAS.md`), `RENDER.md`, `SHADERS.md`, `ONERROR.md`, `MODULOS_USUARIO.md`; old material in `historico/`.
+- `docs/referencia/`: language and C API reference (generated; contracts still to be filled in).
+- `bgdcore/README.md`: the low-level library.
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE.md](LICENSE.md) file for details.
+MIT, see `LICENSE.md`.
