@@ -1,0 +1,3 @@
+# SDL_mixer: Mix_Init carga los decodificadores con dlopen y esa memoria queda en el cargador (comprobado 2026-11-27; las
+# trazas terminan en ld-linux y en un modulo ya descargado).
+leak:bgc_audio_system_init

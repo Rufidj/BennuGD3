@@ -1,0 +1,398 @@
+set(_tests_c99 C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
+# los tests usan SDL directamente (<bgdcore/sdl_interop.h>); los ejemplos de ../examples no deben necesitarlo
+include_directories(SYSTEM ${BGC_SDL2_INCLUDE_DIRS} ${BGC_GPU_INCLUDE_DIRS})
+
+# con -DBGDCORE_SANITIZE=ON -DBGDCORE_TEST_LEAKS=ON todos los tests comprueban fugas (LeakSanitizer). Apagado por defecto: las
+# bibliotecas del sistema y los drivers de SDL pueden dejar memoria sin liberar.
+option(BGDCORE_TEST_LEAKS "LeakSanitizer en todos los tests" OFF)
+if(BGDCORE_TEST_LEAKS)
+    set(_bgc_leaks 1)
+else()
+    set(_bgc_leaks 0)
+endif()
+set(_warn "")
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    set(_warn -Wall -Wextra -Wno-unused-parameter)
+endif()
+
+# --- objetos y senales ---
+foreach(t instance signals process)
+    add_executable(test_${t} test_${t}.c)
+    target_link_libraries(test_${t} bgdcore)
+    set_target_properties(test_${t} PROPERTIES ${_tests_c99})
+    target_compile_options(test_${t} PRIVATE ${_warn})
+endforeach()
+add_test(NAME bgdcore.instance COMMAND test_instance  "${CMAKE_CURRENT_SOURCE_DIR}/data/trace/trace_bgd2.expected")
+add_test(NAME bgdcore.process COMMAND test_process)
+add_executable(test_get_id test_get_id.c)
+target_link_libraries(test_get_id bgdcore)
+set_target_properties(test_get_id PROPERTIES ${_tests_c99})
+target_compile_options(test_get_id PRIVATE ${_warn})
+add_test(NAME bgdcore.get_id COMMAND test_get_id "${CMAKE_CURRENT_SOURCE_DIR}/data/getid/expected.txt")
+add_executable(example_frame_on_exit ../examples/02_frame_on_exit.c)
+target_link_libraries(example_frame_on_exit bgdcore)
+set_target_properties(example_frame_on_exit PROPERTIES ${_tests_c99})
+target_compile_options(example_frame_on_exit PRIVATE ${_warn})
+add_test(NAME bgdcore.example_frame_on_exit COMMAND example_frame_on_exit)
+set_tests_properties(bgdcore.example_frame_on_exit PROPERTIES PASS_REGULAR_EXPRESSION "lap 3 step 2.*leaving.*bye" TIMEOUT 30)
+if(NOT WIN32)
+    add_executable(test_rterror test_rterror.c)
+    target_link_libraries(test_rterror bgdcore)
+    set_target_properties(test_rterror PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS ON)
+    add_test(NAME bgdcore.rterror COMMAND test_rterror)
+endif()
+add_test(NAME bgdcore.signals COMMAND test_signals "${CMAKE_CURRENT_SOURCE_DIR}/data/signals/signals_bgd2.expected")
+
+# --- base/ (usa mkdir/setenv/...: POSIX, no estricto C99) ---
+if(NOT WIN32)
+    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/work")
+    add_executable(test_nstring test_nstring.c)
+    target_link_libraries(test_nstring bgdcore)
+    set_target_properties(test_nstring PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS ON)
+    add_test(NAME bgdcore.nstring COMMAND test_nstring)
+
+    add_executable(test_base test_base.c)
+    target_link_libraries(test_base bgdcore)
+    set_target_properties(test_base PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS ON)
+    target_compile_options(test_base PRIVATE ${_warn})
+    add_test(NAME bgdcore.base COMMAND test_base "${CMAKE_CURRENT_BINARY_DIR}/work")
+
+    add_executable(test_abi test_abi.c)
+    target_include_directories(test_abi PRIVATE ${CMAKE_SOURCE_DIR}/../bgdapps/include)
+    set_target_properties(test_abi PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS ON)
+    add_test(NAME bgdcore.abi COMMAND test_abi)
+    add_executable(test_crypt test_crypt.c)
+    target_link_libraries(test_crypt bgdcore)
+    set_target_properties(test_crypt PROPERTIES ${_tests_c99})
+    add_test(NAME bgdcore.crypt COMMAND test_crypt)
+    add_executable(test_shader_types test_shader_types.c)
+    target_link_libraries(test_shader_types bgdcore)
+    set_target_properties(test_shader_types PROPERTIES ${_tests_c99})
+    add_test(NAME bgdcore.shader_types COMMAND test_shader_types)
+
+/* own regex.c against the glibc re_search */
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        add_executable(test_regex_glibc test_regex_glibc.c)
+        target_link_libraries(test_regex_glibc bgdcore)
+        set_target_properties(test_regex_glibc PROPERTIES ${_tests_c99})
+        add_test(NAME bgdcore.regex_glibc COMMAND test_regex_glibc)
+        set_tests_properties(bgdcore.regex_glibc PROPERTIES ENVIRONMENT "REGEX_VERBOSE=1")
+    endif()
+endif()
+
+# --- diferenciales contra el codigo original de BGD2 ---
+# Los tests diferenciales comparan contra el codigo ORIGINAL de BGD2. No vale el de este arbol (la fase 5 lo va sustituyendo por
+# envoltorios del core: el test compararia el core consigo mismo), asi que se exporta con git un commit fijo de BGD2 al
+# directorio de compilacion. BGDCORE_BGD2_DIR permite apuntar a una copia ya extraida (con core/ y modules/).
+set(BGDCORE_BGD2_REF "b6f9689" CACHE STRING "commit de BGD2 usado como referencia en los tests diferenciales")
+set(BGDCORE_BGD2_DIR "" CACHE PATH "arbol BGD2 original (vacio = exportar BGDCORE_BGD2_REF con git)")
+set(_bgd2_root "${BGDCORE_BGD2_DIR}")
+if(BGDCORE_DIFF_TESTS AND NOT _bgd2_root)
+    set(_ref "${CMAKE_CURRENT_BINARY_DIR}/bgd2ref-${BGDCORE_BGD2_REF}")
+    if(NOT EXISTS "${_ref}/.completo")
+        file(MAKE_DIRECTORY "${_ref}")
+        execute_process(COMMAND git -C "${CMAKE_CURRENT_SOURCE_DIR}/../.." archive -o "${_ref}/ref.tar" ${BGDCORE_BGD2_REF} core modules
+                        RESULT_VARIABLE _git_rc OUTPUT_QUIET ERROR_QUIET)
+        if(_git_rc EQUAL 0)
+            execute_process(COMMAND ${CMAKE_COMMAND} -E tar xf ref.tar WORKING_DIRECTORY "${_ref}" RESULT_VARIABLE _tar_rc)
+            if(_tar_rc EQUAL 0)
+                file(WRITE "${_ref}/.completo" "")
+            endif()
+        endif()
+    endif()
+    if(EXISTS "${_ref}/.completo")
+        set(_bgd2_root "${_ref}")
+    endif()
+endif()
+if(BGDCORE_DIFF_TESTS AND NOT _bgd2_root)
+    message(WARNING "bgdcore: sin BGD2 de referencia (git o BGDCORE_BGD2_DIR): se omiten los tests diferenciales")
+endif()
+if(BGDCORE_DIFF_TESTS AND NOT WIN32 AND EXISTS "${_bgd2_root}/core/bgdrtm/fmath.c")
+    set(_orig
+        ${_bgd2_root}/core/bgdrtm/fmath.c
+        ${_bgd2_root}/core/common/xctype.c
+        ${_bgd2_root}/core/bgdrtm/list.c
+        ${_bgd2_root}/core/common/files.c
+        ${_bgd2_root}/modules/libmod_misc/regex.c)
+    add_executable(test_diff test_diff.c ${_orig})
+    target_include_directories(test_diff PRIVATE ${_bgd2_root}/modules/libmod_misc ${_bgd2_root}/core/include ${_bgd2_root}/core/bgdrtm)
+    target_link_libraries(test_diff bgdcore)
+    set_target_properties(test_diff PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS ON)
+/*
+ * The original code is neither modified nor hardened: it is built without warnings, with xctype.c not
+ * instrumented and replace_str=0 for strcpy.
+ */
+    set_source_files_properties(${_orig} PROPERTIES COMPILE_OPTIONS "-w")
+    set_source_files_properties(${_bgd2_root}/core/common/xctype.c PROPERTIES COMPILE_OPTIONS "-w;-fno-sanitize=address")
+    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/work_diff")
+    add_test(NAME bgdcore.diff COMMAND test_diff "${CMAKE_CURRENT_BINARY_DIR}/work_diff")
+    set_tests_properties(bgdcore.diff PROPERTIES ENVIRONMENT "ASAN_OPTIONS=replace_str=0:intercept_strlen=0:intercept_strchr=0:intercept_strndup=0:detect_leaks=${_bgc_leaks};LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan.supp")
+endif()
+
+# matematicas contra libmod_misc/m_math.c original
+if(BGDCORE_DIFF_TESTS AND NOT WIN32 AND _bgd2_root AND EXISTS "${_bgd2_root}/modules/libmod_misc/m_math.c")
+    add_executable(test_diff_math test_diff_math.c ${_bgd2_root}/modules/libmod_misc/m_math.c ${_bgd2_root}/core/bgdrtm/fmath.c)
+    target_link_libraries(test_diff_math bgdcore m)
+    target_include_directories(test_diff_math PRIVATE ${_bgd2_root}/modules/libmod_misc ${_bgd2_root}/core/include ${_bgd2_root}/core/bgdrtm)
+    set_target_properties(test_diff_math PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS ON)
+    set_source_files_properties(${_bgd2_root}/modules/libmod_misc/m_math.c PROPERTIES COMPILE_OPTIONS "-w")
+    add_test(NAME bgdcore.diff_math COMMAND test_diff_math)
+endif()
+
+if(BGDCORE_DIFF_TESTS AND NOT WIN32 AND _bgd2_root AND EXISTS "${_bgd2_root}/modules/libmod_misc/m_rand.c")
+    add_executable(test_util test_util.c ${_bgd2_root}/modules/libmod_misc/m_rand.c)
+    target_link_libraries(test_util bgdcore)
+    target_include_directories(test_util PRIVATE ${_bgd2_root}/modules/libmod_misc ${_bgd2_root}/core/include ${_bgd2_root}/core/bgdrtm)
+    set_target_properties(test_util PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS ON)
+    set_source_files_properties(${_bgd2_root}/modules/libmod_misc/m_rand.c PROPERTIES COMPILE_OPTIONS "-w")
+    add_test(NAME bgdcore.util COMMAND test_util)
+endif()
+
+# --- rutas big-endian de file.c, simuladas (host little-endian) ---
+if(NOT WIN32)
+    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/work_be")
+    add_executable(test_file_be test_file_be.c ../src/base/file.c)
+    target_include_directories(test_file_be PRIVATE ../include ${BGC_GENERATED_INCLUDE_DIR} ${ZLIB_INCLUDE_DIRS})
+    target_compile_definitions(test_file_be PRIVATE BGC_FORCE_BIG_ENDIAN BGC_STATIC BGC_BUILDING)
+    target_link_libraries(test_file_be ${ZLIB_LIBRARIES})
+    set_target_properties(test_file_be PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
+    target_compile_options(test_file_be PRIVATE ${_warn})
+    add_test(NAME bgdcore.file_big_endian COMMAND test_file_be "${CMAKE_CURRENT_BINARY_DIR}/work_be")
+endif()
+
+# --- directorios: modo glob (biblioteca) y modo opendir (Android/Switch/PS3), este ultimo compilando dirs.c con USE_OPENDIR ---
+add_executable(test_dir test_dir.c)
+target_link_libraries(test_dir bgdcore)
+set_target_properties(test_dir PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
+target_compile_options(test_dir PRIVATE ${_warn})
+add_test(NAME bgdcore.dir_glob COMMAND test_dir "${CMAKE_CURRENT_BINARY_DIR}/dirtest")
+if(NOT WIN32)
+    add_executable(test_dir_opendir test_dir.c ../src/base/dirs.c ../src/base/file.c)
+    target_include_directories(test_dir_opendir PRIVATE ../include ${BGC_GENERATED_INCLUDE_DIR} ${ZLIB_INCLUDE_DIRS})
+    target_compile_definitions(test_dir_opendir PRIVATE USE_OPENDIR BGC_STATIC BGC_BUILDING)
+    target_link_libraries(test_dir_opendir ${ZLIB_LIBRARIES})
+    set_target_properties(test_dir_opendir PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
+    target_compile_options(test_dir_opendir PRIVATE ${_warn})
+    add_test(NAME bgdcore.dir_opendir COMMAND test_dir_opendir "${CMAKE_CURRENT_BINARY_DIR}/dirtest_od")
+endif()
+
+# --- plataforma e input (necesitan SDL2; drivers "dummy": sin ventana ni hardware) ---
+if(BGC_WITH_SDL2)
+    add_executable(test_input test_input.c)
+    target_link_libraries(test_input bgdcore)
+    target_include_directories(test_input SYSTEM PRIVATE ${BGC_SDL2_INCLUDE_DIRS})
+    set_target_properties(test_input PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS ON)
+    target_compile_options(test_input PRIVATE ${_warn})
+    add_test(NAME bgdcore.input COMMAND test_input)
+    set_tests_properties(bgdcore.input PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy;ASAN_OPTIONS=detect_leaks=${_bgc_leaks};LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan.supp:allocator_may_return_null=1")
+endif()
+
+# --- el mismo test_base con el backend de ficheros sobre SDL_RWops (el que usa Android), ejecutable en cualquier plataforma ---
+if(BGC_WITH_SDL2 AND NOT WIN32)
+    get_target_property(_lib_srcs bgdcore SOURCES)
+    set(_rw_srcs "")
+    foreach(_f ${_lib_srcs})
+        get_filename_component(_f "${_f}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/..")   # hay fuentes fuera de bgdcore
+        list(APPEND _rw_srcs "${_f}")
+    endforeach()
+    add_library(bgdcore_rwops STATIC ${_rw_srcs})
+    target_include_directories(bgdcore_rwops PUBLIC ../include ${BGC_GENERATED_INCLUDE_DIR})
+    target_include_directories(bgdcore_rwops SYSTEM PUBLIC ${BGC_SDL2_INCLUDE_DIRS} ${BGC_GPU_INCLUDE_DIRS})
+    target_include_directories(bgdcore_rwops SYSTEM PRIVATE ${BGC_MIXER_INCLUDE_DIRS} ${BGC_IMAGE_INCLUDE_DIRS} ${ZLIB_INCLUDE_DIRS})
+    target_compile_definitions(bgdcore_rwops PUBLIC BGC_STATIC PRIVATE BGC_BUILDING BGC_FILE_USE_SDL_RWOPS)
+    target_link_libraries(bgdcore_rwops PUBLIC ${ZLIB_LIBRARIES} ${BGC_SDL2_LIBS} ${BGC_MIXER_LIBS} ${BGC_IMAGE_LIBS} ${BGC_GPU_LIBS} ${BGC_GL_LIBS})
+    if(BGC_WITH_VIDEO)
+        target_include_directories(bgdcore_rwops SYSTEM PRIVATE ${BGC_THEORAPLAY_DIR} ${BGC_PC_THEORA_INCLUDE_DIRS})
+        target_link_libraries(bgdcore_rwops PUBLIC ${BGC_VIDEO_LIBS})
+    endif()
+    if(BGC_HAVE_LIBM)
+        target_link_libraries(bgdcore_rwops PUBLIC m)
+    endif()
+    if(BGC_WITH_AUDIO)
+        target_compile_definitions(bgdcore_rwops PUBLIC BGC_WITH_AUDIO_FORCE)
+    endif()
+    set_target_properties(bgdcore_rwops PROPERTIES C_STANDARD 99 C_EXTENSIONS OFF C_VISIBILITY_PRESET hidden POSITION_INDEPENDENT_CODE ON)
+    set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/../src/base/regex.c PROPERTIES COMPILE_OPTIONS "-w")
+    add_executable(test_base_rwops test_base.c)
+    target_link_libraries(test_base_rwops bgdcore_rwops)
+    set_target_properties(test_base_rwops PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS ON)
+    target_compile_options(test_base_rwops PRIVATE ${_warn})
+    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/work_rw")
+    add_test(NAME bgdcore.base_sdl_rwops COMMAND test_base_rwops "${CMAKE_CURRENT_BINARY_DIR}/work_rw")
+    set_tests_properties(bgdcore.base_sdl_rwops PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy")
+endif()
+
+# --- audio (necesita SDL2_mixer; driver "dummy") ---
+if(BGC_WITH_AUDIO AND NOT WIN32)
+    add_executable(test_audio test_audio.c)
+    target_link_libraries(test_audio bgdcore)
+    target_include_directories(test_audio SYSTEM PRIVATE ${BGC_SDL2_INCLUDE_DIRS})
+    set_target_properties(test_audio PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS ON)
+    target_compile_options(test_audio PRIVATE ${_warn})
+    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/work_audio")
+    add_test(NAME bgdcore.audio COMMAND test_audio "${CMAKE_CURRENT_BINARY_DIR}/work_audio")
+    set_tests_properties(bgdcore.audio PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy;ASAN_OPTIONS=detect_leaks=${_bgc_leaks};LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan.supp:allocator_may_return_null=1")
+endif()
+
+# --- input: diferencial contra libbginput original (necesita SDL2) ---
+set(_bgd2_root2 "${_bgd2_root}")
+if(BGDCORE_DIFF_TESTS AND BGC_WITH_SDL2 AND NOT WIN32 AND EXISTS "${_bgd2_root2}/modules/libbginput/i_key.c")
+    set(_orig_in ${_bgd2_root2}/modules/libbginput/i_key.c ${_bgd2_root2}/modules/libbginput/i_joy.c)
+    add_executable(test_diff_input test_diff_input.c ${_orig_in})
+    target_include_directories(test_diff_input PRIVATE ${_bgd2_root2}/modules/libbginput ${_bgd2_root2}/modules/libsdlhandler
+                               ${_bgd2_root2}/core/include ${_bgd2_root2}/core/bgdrtm)
+    target_include_directories(test_diff_input SYSTEM PRIVATE ${BGC_SDL2_INCLUDE_DIRS})
+    target_compile_definitions(test_diff_input PRIVATE __LIBBGINPUT=1)
+    target_link_libraries(test_diff_input bgdcore ${ZLIB_LIBRARIES})
+    set_target_properties(test_diff_input PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS ON)
+/* original code, unmodified and without warnings */
+    set_source_files_properties(${_orig_in} PROPERTIES COMPILE_OPTIONS "-w;-fno-sanitize=address,undefined")
+    add_test(NAME bgdcore.diff_input COMMAND test_diff_input)
+    set_tests_properties(bgdcore.diff_input PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy;ASAN_OPTIONS=detect_leaks=${_bgc_leaks};LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan.supp:allocator_may_return_null=1")
+endif()
+
+# --- timers, ftime y red ---
+if(BGC_WITH_SDL2)
+    add_executable(test_runtime test_runtime.c)
+    target_link_libraries(test_runtime bgdcore)
+    set_target_properties(test_runtime PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
+    target_compile_options(test_runtime PRIVATE ${_warn})
+    add_test(NAME bgdcore.runtime COMMAND test_runtime)
+    set_tests_properties(bgdcore.runtime PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy")
+endif()
+
+# --- gfx: biblioteca de pruebas con el backend SDL_Renderer por software (sin GPU ni ventana) --------------------------
+# Es la misma fuente que bgdcore compilada con otro config.h (BGC_GFX_SDL_RENDERER), para poder dibujar y comparar pixeles
+# con el driver de video "dummy".
+if(BGC_WITH_GFX AND NOT WIN32)
+    set(_save_gpu ${BGC_GFX_SDL_GPU})
+    set(_save_rnd ${BGC_GFX_SDL_RENDERER})
+    set(BGC_GFX_SDL_GPU OFF)
+    set(BGC_GFX_SDL_RENDERER ON)
+    set(_save_md ${ENABLE_MULTIDRAW})
+    set(ENABLE_MULTIDRAW ON)                       # los tests cubren las primitivas multiples
+    configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../include/bgdcore/config.h.in" "${CMAKE_CURRENT_BINARY_DIR}/include_sw/bgdcore/config.h")
+    set(BGC_GFX_SDL_GPU ${_save_gpu})
+    set(BGC_GFX_SDL_RENDERER ${_save_rnd})
+    set(ENABLE_MULTIDRAW ${_save_md})
+
+    get_target_property(_lib_srcs bgdcore SOURCES)
+    set(_sw_srcs "")
+    foreach(_f ${_lib_srcs})
+        get_filename_component(_f "${_f}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/..")   # hay fuentes fuera de bgdcore
+        list(APPEND _sw_srcs "${_f}")
+    endforeach()
+    add_library(bgdcore_sw STATIC ${_sw_srcs})
+    if(BGC_WITH_VIDEO)
+        target_include_directories(bgdcore_sw SYSTEM PRIVATE ${BGC_THEORAPLAY_DIR} ${BGC_PC_THEORA_INCLUDE_DIRS})
+        target_link_libraries(bgdcore_sw PUBLIC ${BGC_VIDEO_LIBS})
+    endif()
+    target_include_directories(bgdcore_sw PUBLIC ../include ${CMAKE_CURRENT_BINARY_DIR}/include_sw)
+    target_include_directories(bgdcore_sw SYSTEM PUBLIC ${BGC_SDL2_INCLUDE_DIRS})
+    target_include_directories(bgdcore_sw SYSTEM PRIVATE ${BGC_MIXER_INCLUDE_DIRS} ${BGC_IMAGE_INCLUDE_DIRS} ${ZLIB_INCLUDE_DIRS})
+    target_compile_definitions(bgdcore_sw PUBLIC BGC_STATIC PRIVATE BGC_BUILDING)
+    target_link_libraries(bgdcore_sw PUBLIC ${ZLIB_LIBRARIES} ${BGC_SDL2_LIBS} ${BGC_MIXER_LIBS} ${BGC_IMAGE_LIBS} ${BGC_GL_LIBS})
+    if(BGC_HAVE_LIBM)
+        target_link_libraries(bgdcore_sw PUBLIC m)
+    endif()
+    set_target_properties(bgdcore_sw PROPERTIES C_STANDARD 99 C_EXTENSIONS OFF C_VISIBILITY_PRESET hidden POSITION_INDEPENDENT_CODE ON)
+    set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/../src/base/regex.c PROPERTIES COMPILE_OPTIONS "-w")
+    foreach(_f ${_bgc_gfx_sources})
+        set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/../${_f} PROPERTIES COMPILE_FLAGS "-std=gnu99 -Wno-unused -Wno-sign-compare -Wno-pedantic")
+    endforeach()
+    if(BGC_WITH_VIDEO)
+        set_source_files_properties("${BGC_THEORAPLAY_DIR}/theoraplay.c" PROPERTIES COMPILE_FLAGS "-std=gnu99 -w -DNDEBUG")
+    endif()
+
+    # diferencial contra libbggfx original (necesita el arbol de BGD2)
+    set(_r3 "${_bgd2_root}")
+    get_filename_component(_tree "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
+    if(BGDCORE_DIFF_TESTS AND EXISTS "${_r3}/modules/libbggfx/g_blit.c")
+        set(_og ${_r3}/modules/libbggfx)
+        set(_orig_gfx
+            ${_og}/g_bitmap.c ${_og}/g_blend.c ${_og}/g_blit.c ${_og}/g_clear.c ${_og}/g_draw.c ${_og}/g_fade.c ${_og}/g_font.c
+            ${_og}/g_frame.c ${_og}/g_grlib.c ${_og}/g_instance.c ${_og}/g_object.c ${_og}/g_pathfind.c ${_og}/g_pixel.c
+            ${_og}/g_regions.c ${_og}/g_screen.c ${_og}/g_scroll.c ${_og}/g_shaders.c ${_og}/g_text.c ${_og}/g_video.c ${_og}/g_wm.c
+            ${_r3}/core/common/xctype.c ${_r3}/core/bgdrtm/fmath.c ${_r3}/core/common/files.c ${_r3}/modules/libmod_gfx/file_div.c)
+        add_executable(test_diff_gfx test_diff_gfx.c gfx/world_orig_blend.c gfx/world_new.c gfx/world_orig.c gfx/world_new_col.c gfx/world_orig_col.c gfx/world_new_draw.c gfx/world_orig_draw.c ${_r3}/modules/libmod_gfx/m_draw.c ${_r3}/modules/libmod_gfx/m_mathgfx.c ${_r3}/modules/libmod_gfx/m_map.c ${_r3}/modules/libmod_gfx/m_screen.c ${_r3}/modules/libmod_gfx/m_fnt.c gfx/world_orig_mouse.c ${_r3}/modules/libbginput/i_mouse.c ${_r3}/modules/libmod_gfx/m_collision.c ${_orig_gfx})
+        target_include_directories(test_diff_gfx PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/gfx ${_og} ${_r3}/modules/libmod_gfx ${_r3}/modules/libbginput
+                                   ${_r3}/core/include ${_r3}/core/bgdrtm ${_r3}/modules/libsdlhandler)
+        target_include_directories(test_diff_gfx SYSTEM PRIVATE ${BGC_SDL2_INCLUDE_DIRS})
+        target_compile_definitions(test_diff_gfx PRIVATE BGC_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/data")
+        target_link_libraries(test_diff_gfx bgdcore_sw -Wl,--gc-sections)
+        set_target_properties(test_diff_gfx PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS ON)
+        # el codigo original se compila tal cual (backend SDL_Renderer) y sin avisos; g_video.c con PS3_PPU = su variante software
+        set_source_files_properties(${_orig_gfx} gfx/world_orig.c PROPERTIES COMPILE_DEFINITIONS "USE_SDL2;__LIBBGFGX;ENABLE_MULTIDRAW=1" COMPILE_OPTIONS "-w;-fno-sanitize=address,undefined")
+        set_source_files_properties(gfx/world_orig_col.c gfx/world_orig_draw.c ${_r3}/modules/libmod_gfx/m_draw.c ${_r3}/modules/libmod_gfx/m_collision.c ${_r3}/modules/libmod_gfx/m_mathgfx.c ${_r3}/modules/libmod_gfx/m_map.c ${_r3}/modules/libmod_gfx/m_screen.c ${_r3}/modules/libmod_gfx/m_fnt.c gfx/world_orig_mouse.c ${_r3}/modules/libbginput/i_mouse.c PROPERTIES COMPILE_DEFINITIONS "USE_SDL2;ENABLE_MULTIDRAW=1" COMPILE_OPTIONS "-w;-fno-sanitize=address,undefined;-ffunction-sections;-fdata-sections")
+        set_property(SOURCE ${_r3}/modules/libbginput/i_mouse.c gfx/world_orig_mouse.c APPEND PROPERTY COMPILE_DEFINITIONS __LIBBGINPUT)
+        set_source_files_properties(${_og}/g_video.c PROPERTIES COMPILE_DEFINITIONS "USE_SDL2;__LIBBGFGX;PS3_PPU;ENABLE_MULTIDRAW=1")
+        # las mezclas del original pasan por gfx/world_orig_blend.c (misma sustitucion que bgdcore en renderer software)
+        set_property(SOURCE ${_orig_gfx} gfx/world_orig.c gfx/world_orig_col.c gfx/world_orig_draw.c APPEND PROPERTY COMPILE_DEFINITIONS
+                     "SDL_SetTextureBlendMode=bgc_test_orig_texture_blend;SDL_SetRenderDrawBlendMode=bgc_test_orig_draw_blend")
+        # assets reales (FPG/MAP/FNT) para comparar los cargadores: los ejemplos y juegos de este arbol
+        set(BGDCORE_ASSETS_DIR "${_tree}" CACHE PATH "arbol con examples/ y games/ para probar los cargadores de FPG/MAP/FNT")
+        add_test(NAME bgdcore.diff_gfx COMMAND test_diff_gfx ${BGDCORE_ASSETS_DIR})
+        set_tests_properties(bgdcore.diff_gfx PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy;ASAN_OPTIONS=detect_leaks=${_bgc_leaks};LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan.supp:allocator_may_return_null=1")
+    endif()
+endif()
+
+if(BGC_WITH_GFX AND NOT WIN32)
+    add_executable(example_sprites ../examples/sprites.c)
+    target_link_libraries(example_sprites bgdcore_sw)
+    # humo: el ejemplo de C puro corre 30 frames con 300 objetos sin video real
+    add_test(NAME bgdcore.example_sprites COMMAND example_sprites 300 30)
+    set_tests_properties(bgdcore.example_sprites PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy;BGC_SOFTWARE=1;ASAN_OPTIONS=detect_leaks=1")
+endif()
+
+# estabilidad: ciclos de crear/destruir todo y reinicios del motor (ASan/LSan). Usa los recursos de BGDCORE_ASSETS_DIR
+if(BGC_WITH_GFX AND NOT WIN32 AND EXISTS "${BGDCORE_ASSETS_DIR}/examples/14-scroll/test.fpg")
+    add_executable(test_stress test_stress.c)
+    target_link_libraries(test_stress bgdcore_sw)
+    set_target_properties(test_stress PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS ON)
+    add_test(NAME bgdcore.stress COMMAND test_stress "${BGDCORE_ASSETS_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/data")
+    set_tests_properties(bgdcore.stress PROPERTIES TIMEOUT 300
+        ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy;ASAN_OPTIONS=detect_leaks=${_bgc_leaks};LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan.supp:allocator_may_return_null=1")
+endif()
+
+# circulos con SDL_Renderer (PS4, PS3): con transparencia cada punto se pinta una sola vez (render por software)
+if(BGC_WITH_GFX AND NOT WIN32)
+    add_executable(test_circle test_circle.c)
+    target_link_libraries(test_circle bgdcore_sw)
+    set_target_properties(test_circle PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS ON)
+    add_test(NAME bgdcore.circle COMMAND test_circle)
+    set_tests_properties(bgdcore.circle PROPERTIES
+        ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy;ASAN_OPTIONS=detect_leaks=${_bgc_leaks};LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan.supp")
+endif()
+
+# ejemplo completo (matamarcianos) jugando solo, con render por software: usa los recursos de examples/ del arbol
+get_filename_component(_tree_assets "${CMAKE_CURRENT_SOURCE_DIR}/../../examples" ABSOLUTE)
+if(BGC_WITH_GFX AND NOT WIN32 AND EXISTS "${_tree_assets}/14-scroll/test.fpg")
+    add_executable(example_matamarcianos ../examples/matamarcianos.c)
+    target_link_libraries(example_matamarcianos bgdcore_sw)
+    set_target_properties(example_matamarcianos PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON C_EXTENSIONS ON)
+    target_compile_options(example_matamarcianos PRIVATE ${_warn})
+    add_test(NAME bgdcore.example_matamarcianos COMMAND example_matamarcianos --assets "${_tree_assets}" --demo 600)
+    set_tests_properties(bgdcore.example_matamarcianos PROPERTIES TIMEOUT 120
+        ENVIRONMENT "BGC_SOFTWARE=1;SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy;ASAN_OPTIONS=detect_leaks=${_bgc_leaks};LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/lsan.supp"
+        PASS_REGULAR_EXPRESSION "kills=[1-9]" FAIL_REGULAR_EXPRESSION "ERROR|runtime error")
+endif()
+
+# The auxiliary test libraries (bgdcore_sw, bgdcore_rwops) are targets of their own and need the
+# sanitizer flags too. The original BGD2 code is built without instrumentation.
+if(BGDCORE_SANITIZE AND CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    foreach(_t bgdcore_sw bgdcore_rwops)
+        if(TARGET ${_t})
+            target_compile_options(${_t} PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
+            target_link_libraries(${_t} PUBLIC -fsanitize=address,undefined)
+        endif()
+    endforeach()
+endif()
+
+# shaders y carga diferida: necesitan display con GL; solo SDL_gpu
+if(BGC_WITH_GFX AND BGC_GFX_SDL_GPU)
+    foreach(_t shaders gpu_load)
+        add_executable(test_${_t} test_${_t}.c)
+        target_link_libraries(test_${_t} bgdcore ${BGC_SDL2_LIBS})
+        add_test(NAME bgdcore.${_t} COMMAND test_${_t})
+    endforeach()
+endif()

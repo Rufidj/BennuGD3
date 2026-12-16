@@ -1,0 +1,21 @@
+/* libbgdcore - configuracion de compilacion (generado por CMake; no editar). */
+#ifndef BGDCORE_CONFIG_H
+#define BGDCORE_CONFIG_H
+
+/* Plataforma, input y ficheros<->SDL (necesitan SDL2). */
+#cmakedefine BGC_WITH_SDL2 1
+/* Audio (necesita SDL2_mixer). */
+#cmakedefine BGC_WITH_AUDIO 1
+#cmakedefine BGC_WITH_IMAGE 1
+#cmakedefine BGC_WITH_VIDEO 1
+
+
+/* Graficos: SDL2 + un backend de render (BGC_GFX_SDL_GPU o BGC_GFX_SDL_RENDERER; exactamente uno). */
+#cmakedefine BGC_WITH_GFX 1
+#cmakedefine BGC_GFX_SDL_GPU 1
+#cmakedefine BGC_GFX_SDL_RENDERER 1
+
+/* DRAW_POINTS / DRAW_LINES / DRAW_RECTANGLES[_FILLED] */
+#cmakedefine ENABLE_MULTIDRAW 1
+
+#endif

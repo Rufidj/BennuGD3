@@ -1,0 +1,12 @@
+tipoA 5 4 2 0 5 4 2 0 5
+tipoB 6 3 0 6
+todos 6 5 4 3 2 1 0 0 0
+mezcla 5 6 5
+senales 4 0 5 4 0
+frame2 5 4 0 5
+todos2 6 5 4 3 1 0 0
+propio 0 0
+exists 0 0 1 1 1 1 0 1
+tras_frame_tipo 5
+tras_frame_todos 6
+solo 0 0 1 0
