@@ -22,7 +22,7 @@ git submodule update --init bgdmodules/libmod_3d/src
 ./build.sh linux
 ```
 
-Se compilan solos si están sus dependencias: OpenGL y SDL_gpu (3D), FFmpeg (vídeo), FreeType (TTF), Opus (voz; sin Opus las
+Se compilan solos si están sus dependencias: OpenGL y SDL_gpu (3D; Vulkan va incluido con volk), FFmpeg (vídeo), FreeType (TTF), Opus (voz; sin Opus las
 funciones `NET_VOICE_*` existen pero no hacen nada). Dejan en `build/<plataforma>/bin/`:
 
 - `libmod3_<x>.so`: el módulo para `bgd3i` (DCB);
@@ -42,8 +42,12 @@ con `@wrap` a ese envoltorio, así que DCB y C nativo ejecutan exactamente el mi
 
 ## Límites conocidos
 
-- **3D y Vulkan:** el motor dibuja con OpenGL dentro del contexto de SDL_gpu. BennuGD3 arranca con Vulkan por omisión y su
-  SDL_gpu Vulkan no expone el dispositivo ni la pasada de dibujo, así que `libmod_3d` pide `VIDEO_RENDERER=opengl` al cargarse.
+- **3D y Vulkan:** con OpenGL el motor dibuja dentro del contexto de SDL_gpu. Con Vulkan (lo que BennuGD3 usa por omisión)
+  usa el mismo dispositivo que SDL_gpu: al cargarse pide Vulkan 1.3 con `GPU_SetVulkanDeviceRequest`, toma el dispositivo con
+  `GPU_GetVulkanContext` y pinta en una imagen propia que se dibuja con `GPU_CreateImageUsingTexture` en el sitio del 3D dentro
+  del orden del 2D. Si la GPU no llega a Vulkan 1.3 el 3D lo avisa y no dibuja: entonces `VIDEO_RENDERER=opengl`
+  (o `G3D_BGD3_VULKAN=0`, que lo pide al cargarse). Con Vulkan aún no se usan gráficos de BennuGD como textura del 3D
+  (`C3D_SPRITE`, `g3d_screen_create`). BennuGD3 cierra SDL_gpu antes que los módulos, así que al salir el 3D no libera la GPU.
 - **TTF y UTF-8:** BennuGD3 dibuja el texto byte a byte con 256 glifos (`BGC_CHARSET_UTF8` está declarado pero no implementado en
   su core). `libmod_extra` aproxima las letras de 2 bytes `C3 xx` (tildes, ñ, ü): salen bien. Las de `C2 xx` (¡ ¿ º ª) no se
   pueden distinguir sin el core y salen con la letra de `C3` (por ejemplo, ¡ sale como á). `BGD_TTF_UTF8=0` usa Latin-1 puro.

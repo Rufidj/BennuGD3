@@ -5,8 +5,9 @@
 #   g3dnative    el mismo motor y los mismos envoltorios, enlazado solo contra libbgd3core, para `bgd3c -t c`:
 #                libmod_3d.bgdn (generado por src/bgd3/gen_native.py) traduce cada llamada con @wrap.
 #
-# Dibuja con OpenGL dentro del contexto de SDL_gpu: necesita el backend SDL_GPU de bgdcore y escritorio (Linux/Windows).
-# Si BennuGD3 arranca con Vulkan, el modulo pide VIDEO_RENDERER=opengl al cargarse.
+# Dibuja con el renderer de SDL_gpu que use BennuGD3: con OpenGL, dentro de su contexto; con Vulkan, con su mismo dispositivo
+# (GPU_SetVulkanDeviceRequest al cargarse, para tener Vulkan 1.3) en una imagen propia que se dibuja como un grafico.
+# Necesita el backend SDL_GPU de bgdcore y escritorio (Linux/Windows). G3D_BGD3_VULKAN=0 en ejecucion vuelve a pedir OpenGL.
 project(mod_3d C CXX)
 
 set(G3D_SRC ${CMAKE_CURRENT_LIST_DIR}/src)
@@ -37,7 +38,16 @@ endif()
 
 include(${G3D_SRC}/libmod_3d_sources.cmake)
 list(TRANSFORM SOURCES_LIBMOD_3D PREPEND "${G3D_SRC}/")
-list(APPEND SOURCES_LIBMOD_3D ${CMAKE_CURRENT_LIST_DIR}/rhi/g_rhi.c)     # RHI (copia de libbggpu de BennuGD2: solo GL)
+list(APPEND SOURCES_LIBMOD_3D ${CMAKE_CURRENT_LIST_DIR}/rhi/g_rhi.c)     # RHI (copia de libbggpu de BennuGD2)
+
+# Vulkan: el 3D dibuja con el dispositivo del renderer Vulkan de sdl-gpu (GPU_SetVulkanDeviceRequest / GPU_GetVulkanContext).
+# rhi/vulkan es el backend Vulkan del RHI de BennuGD2 (libbggpu/vulkan) y rhi/vulkan-sdk, volk y las cabeceras de Vulkan
+# (vendor/vulkan de BennuGD2). Se carga en ejecucion con volk: no hace falta libvulkan para compilar.
+option(G3D_VULKAN "libmod_3d: dibujar con el Vulkan de BennuGD3" ON)
+if(G3D_VULKAN AND NOT APPLE)
+    list(APPEND SOURCES_LIBMOD_3D ${CMAKE_CURRENT_LIST_DIR}/rhi/vulkan/g_rhi_vk.c ${CMAKE_CURRENT_LIST_DIR}/rhi/vulkan-sdk/volk.c)
+    set(G3D_VK ON)
+endif()
 set_source_files_properties(${G3D_SRC}/libmod_3d_shader.c ${G3D_SRC}/libmod_3d_fsr.c ${G3D_SRC}/libmod_3d_smaa.c ${G3D_SRC}/ufbx.c
                             PROPERTIES LANGUAGE CXX)
 
@@ -71,6 +81,11 @@ function(g3d_target t)
     set_target_properties(${t} PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
     target_compile_definitions(${t} PRIVATE __BGD3__ __LIBMOD_3D USE_SDL2_GPU=1)
     target_include_directories(${t} PRIVATE ${G3D_INCLUDES})
+    if(G3D_VK)
+        target_compile_definitions(${t} PRIVATE G3D_HAVE_VULKAN)
+        target_include_directories(${t} PRIVATE ${CMAKE_CURRENT_LIST_DIR}/rhi/vulkan-sdk)
+        target_link_libraries(${t} ${CMAKE_DL_LIBS})
+    endif()
     target_link_libraries(${t} ${G3D_LIBS})
     if(G3D_JOLT)
         target_compile_definitions(${t} PRIVATE USE_JOLT)
