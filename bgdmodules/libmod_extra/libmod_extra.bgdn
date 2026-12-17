@@ -1,0 +1,48 @@
+# libmod_extra.bgdn - generado por bgdmodules/bgd2x/gen_native_wrap.py: no editar
+# El codigo esta en libextranative (junto a bgd3c); cada funcion llama al mismo envoltorio que usa bgd3i.
+@libdir ${DIR}/..
+@lib extranative
+@ldflags[!windows] -Wl,-rpath,${DIR}/..
+
+@init
+    { void libmod_extra_module_initialize( void ); libmod_extra_module_initialize(); }
+@end
+
+@fini
+    { void libmod_extra_module_finalize( void ); libmod_extra_module_finalize(); }
+@end
+
+@helper libmod_extra_shot_frame
+void libmod_extra_shot_frame( void );
+@end
+@hook -10000 libmod_extra_shot_frame()
+
+@helper bgdn_w_libmod_extra_syskb_close
+int64_t bgdn_w_libmod_extra_syskb_close( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_extra_syskb_ok
+int64_t bgdn_w_libmod_extra_syskb_ok( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_extra_syskb_open
+int64_t bgdn_w_libmod_extra_syskb_open( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_extra_syskb_status
+int64_t bgdn_w_libmod_extra_syskb_status( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_extra_syskb_text
+int64_t bgdn_w_libmod_extra_syskb_text( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_extra_ttf_load
+int64_t bgdn_w_libmod_extra_ttf_load( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_extra_ttf_set_size
+int64_t bgdn_w_libmod_extra_ttf_set_size( bgc_instance * me, int64_t * p );
+@end
+
+TTF_LOAD                       S          : @wrap libmod_extra_ttf_load
+TTF_SET_SIZE                   II         : @wrap libmod_extra_ttf_set_size
+SYSTEM_KEYBOARD_OPEN           SSII       : @wrap libmod_extra_syskb_open
+SYSTEM_KEYBOARD_STATUS         -          : @wrap libmod_extra_syskb_status
+SYSTEM_KEYBOARD_OK             -          : @wrap libmod_extra_syskb_ok
+SYSTEM_KEYBOARD_TEXT           -          : @wrap libmod_extra_syskb_text
+SYSTEM_KEYBOARD_CLOSE          -          : @wrap libmod_extra_syskb_close

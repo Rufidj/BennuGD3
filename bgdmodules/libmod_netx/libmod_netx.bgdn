@@ -1,0 +1,71 @@
+# libmod_netx.bgdn - generado por bgdmodules/bgd2x/gen_native_wrap.py: no editar
+# El codigo esta en libnetxnative (junto a bgd3c); cada funcion llama al mismo envoltorio que usa bgd3i.
+@libdir ${DIR}/..
+@lib netxnative
+@ldflags[!windows] -Wl,-rpath,${DIR}/..
+
+@helper bgdn_w_libmod_netx_getlocaladdr
+int64_t bgdn_w_libmod_netx_getlocaladdr( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_netx_udp_close
+int64_t bgdn_w_libmod_netx_udp_close( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_netx_udp_from_ip
+int64_t bgdn_w_libmod_netx_udp_from_ip( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_netx_udp_from_port
+int64_t bgdn_w_libmod_netx_udp_from_port( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_netx_udp_open
+int64_t bgdn_w_libmod_netx_udp_open( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_netx_udp_recv
+int64_t bgdn_w_libmod_netx_udp_recv( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_netx_udp_sendto
+int64_t bgdn_w_libmod_netx_udp_sendto( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_netx_udp_stun
+int64_t bgdn_w_libmod_netx_udp_stun( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_netx_voice_decode
+int64_t bgdn_w_libmod_netx_voice_decode( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_netx_voice_encode
+int64_t bgdn_w_libmod_netx_voice_encode( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_netx_voice_gate
+int64_t bgdn_w_libmod_netx_voice_gate( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_netx_voice_level
+int64_t bgdn_w_libmod_netx_voice_level( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_netx_voice_speaking
+int64_t bgdn_w_libmod_netx_voice_speaking( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_netx_voice_start
+int64_t bgdn_w_libmod_netx_voice_start( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_netx_voice_stop
+int64_t bgdn_w_libmod_netx_voice_stop( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_netx_voice_volume
+int64_t bgdn_w_libmod_netx_voice_volume( bgc_instance * me, int64_t * p );
+@end
+
+NET_UDP_OPEN                   I          : @wrap libmod_netx_udp_open
+NET_UDP_SENDTO                 PSIPI      : @wrap libmod_netx_udp_sendto
+NET_UDP_RECV                   PPI        : @wrap libmod_netx_udp_recv
+NET_UDP_FROM_IP                P          : @wrap libmod_netx_udp_from_ip
+NET_UDP_FROM_PORT              P          : @wrap libmod_netx_udp_from_port
+NET_UDP_CLOSE                  P          : @wrap libmod_netx_udp_close
+NET_UDP_STUN                   PSI        : @wrap libmod_netx_udp_stun
+NET_VOICE_START                -          : @wrap libmod_netx_voice_start
+NET_VOICE_STOP                 -          : @wrap libmod_netx_voice_stop
+NET_VOICE_ENCODE               PII        : @wrap libmod_netx_voice_encode
+NET_VOICE_DECODE               IPI        : @wrap libmod_netx_voice_decode
+NET_VOICE_SPEAKING             I          : @wrap libmod_netx_voice_speaking
+NET_VOICE_LEVEL                -          : @wrap libmod_netx_voice_level
+NET_VOICE_VOLUME               I          : @wrap libmod_netx_voice_volume
+NET_VOICE_GATE                 I          : @wrap libmod_netx_voice_gate
+NET_GETLOCALADDR               -          : @wrap libmod_netx_getlocaladdr

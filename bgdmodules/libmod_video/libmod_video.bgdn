@@ -1,0 +1,435 @@
+# libmod_video.bgdn - generado por bgdmodules/bgd2x/gen_native_wrap.py: no editar
+# El codigo esta en libvideonative (junto a bgd3c); cada funcion llama al mismo envoltorio que usa bgd3i.
+@libdir ${DIR}/..
+@lib videonative
+@ldflags[!windows] -Wl,-rpath,${DIR}/..
+
+@init
+    { void libmod_video_module_initialize( void ); libmod_video_module_initialize(); }
+@end
+
+@fini
+    { void libmod_video_module_finalize( void ); libmod_video_module_finalize(); }
+@end
+
+@helper bgdn_w_libmod_video_audio_lang
+int64_t bgdn_w_libmod_video_audio_lang( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_audio_select
+int64_t bgdn_w_libmod_video_audio_select( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_audio_tracks
+int64_t bgdn_w_libmod_video_audio_tracks( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_av_offset
+int64_t bgdn_w_libmod_video_av_offset( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_chapter_start
+int64_t bgdn_w_libmod_video_chapter_start( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_chapter_title
+int64_t bgdn_w_libmod_video_chapter_title( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_chapters
+int64_t bgdn_w_libmod_video_chapters( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_close
+int64_t bgdn_w_libmod_video_close( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_dlna_add
+int64_t bgdn_w_libmod_video_dlna_add( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_dlna_browse
+int64_t bgdn_w_libmod_video_dlna_browse( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_dlna_browse_state
+int64_t bgdn_w_libmod_video_dlna_browse_state( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_dlna_count
+int64_t bgdn_w_libmod_video_dlna_count( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_dlna_error
+int64_t bgdn_w_libmod_video_dlna_error( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_dlna_find
+int64_t bgdn_w_libmod_video_dlna_find( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_dlna_name
+int64_t bgdn_w_libmod_video_dlna_name( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_dlna_result
+int64_t bgdn_w_libmod_video_dlna_result( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_dlna_scan
+int64_t bgdn_w_libmod_video_dlna_scan( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_dlna_scan_state
+int64_t bgdn_w_libmod_video_dlna_scan_state( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_dlna_total
+int64_t bgdn_w_libmod_video_dlna_total( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_download_audio_begin
+int64_t bgdn_w_libmod_video_download_audio_begin( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_download_begin
+int64_t bgdn_w_libmod_video_download_begin( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_download_cancel
+int64_t bgdn_w_libmod_video_download_cancel( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_download_convert_begin
+int64_t bgdn_w_libmod_video_download_convert_begin( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_download_error
+int64_t bgdn_w_libmod_video_download_error( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_download_path
+int64_t bgdn_w_libmod_video_download_path( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_download_percent
+int64_t bgdn_w_libmod_video_download_percent( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_download_poll
+int64_t bgdn_w_libmod_video_download_poll( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_duration
+int64_t bgdn_w_libmod_video_duration( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_frames
+int64_t bgdn_w_libmod_video_frames( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_ftp_list_begin
+int64_t bgdn_w_libmod_video_ftp_list_begin( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_ftp_list_error
+int64_t bgdn_w_libmod_video_ftp_list_error( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_ftp_list_poll
+int64_t bgdn_w_libmod_video_ftp_list_poll( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_ftp_list_result
+int64_t bgdn_w_libmod_video_ftp_list_result( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_get_speed
+int64_t bgdn_w_libmod_video_get_speed( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_gpu
+int64_t bgdn_w_libmod_video_gpu( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_graph
+int64_t bgdn_w_libmod_video_graph( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_height
+int64_t bgdn_w_libmod_video_height( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_http_error
+int64_t bgdn_w_libmod_video_http_error( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_http_fetch
+int64_t bgdn_w_libmod_video_http_fetch( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_http_fetch_begin
+int64_t bgdn_w_libmod_video_http_fetch_begin( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_http_fetch_poll
+int64_t bgdn_w_libmod_video_http_fetch_poll( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_http_length
+int64_t bgdn_w_libmod_video_http_length( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_http_progress
+int64_t bgdn_w_libmod_video_http_progress( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_http_read
+int64_t bgdn_w_libmod_video_http_read( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_http_save
+int64_t bgdn_w_libmod_video_http_save( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_http_total
+int64_t bgdn_w_libmod_video_http_total( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_http_trace
+int64_t bgdn_w_libmod_video_http_trace( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_http_write
+int64_t bgdn_w_libmod_video_http_write( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_hw
+int64_t bgdn_w_libmod_video_hw( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_is_audio_only
+int64_t bgdn_w_libmod_video_is_audio_only( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_is_finished
+int64_t bgdn_w_libmod_video_is_finished( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_is_playing
+int64_t bgdn_w_libmod_video_is_playing( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_open
+int64_t bgdn_w_libmod_video_open( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_open_h
+int64_t bgdn_w_libmod_video_open_h( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_pause
+int64_t bgdn_w_libmod_video_pause( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_play
+int64_t bgdn_w_libmod_video_play( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_position
+int64_t bgdn_w_libmod_video_position( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_seek
+int64_t bgdn_w_libmod_video_seek( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_spectrum
+int64_t bgdn_w_libmod_video_spectrum( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_speed
+int64_t bgdn_w_libmod_video_speed( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_stop
+int64_t bgdn_w_libmod_video_stop( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_sub_delay
+int64_t bgdn_w_libmod_video_sub_delay( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_subtitle_lang
+int64_t bgdn_w_libmod_video_subtitle_lang( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_subtitle_load
+int64_t bgdn_w_libmod_video_subtitle_load( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_subtitle_select
+int64_t bgdn_w_libmod_video_subtitle_select( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_subtitle_text
+int64_t bgdn_w_libmod_video_subtitle_text( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_subtitle_tracks
+int64_t bgdn_w_libmod_video_subtitle_tracks( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_torrent_add
+int64_t bgdn_w_libmod_video_torrent_add( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_torrent_ahead
+int64_t bgdn_w_libmod_video_torrent_ahead( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_torrent_buffered
+int64_t bgdn_w_libmod_video_torrent_buffered( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_torrent_cache
+int64_t bgdn_w_libmod_video_torrent_cache( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_torrent_downloaded
+int64_t bgdn_w_libmod_video_torrent_downloaded( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_torrent_error
+int64_t bgdn_w_libmod_video_torrent_error( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_torrent_file_name
+int64_t bgdn_w_libmod_video_torrent_file_name( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_torrent_file_size
+int64_t bgdn_w_libmod_video_torrent_file_size( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_torrent_files
+int64_t bgdn_w_libmod_video_torrent_files( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_torrent_main
+int64_t bgdn_w_libmod_video_torrent_main( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_torrent_name
+int64_t bgdn_w_libmod_video_torrent_name( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_torrent_options
+int64_t bgdn_w_libmod_video_torrent_options( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_torrent_peers
+int64_t bgdn_w_libmod_video_torrent_peers( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_torrent_percent
+int64_t bgdn_w_libmod_video_torrent_percent( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_torrent_rate
+int64_t bgdn_w_libmod_video_torrent_rate( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_torrent_ready
+int64_t bgdn_w_libmod_video_torrent_ready( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_torrent_remove
+int64_t bgdn_w_libmod_video_torrent_remove( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_torrent_select
+int64_t bgdn_w_libmod_video_torrent_select( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_torrent_state
+int64_t bgdn_w_libmod_video_torrent_state( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_torrent_upload_limit
+int64_t bgdn_w_libmod_video_torrent_upload_limit( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_torrent_url
+int64_t bgdn_w_libmod_video_torrent_url( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_upload_bytes
+int64_t bgdn_w_libmod_video_upload_bytes( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_upload_current
+int64_t bgdn_w_libmod_video_upload_current( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_upload_error
+int64_t bgdn_w_libmod_video_upload_error( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_upload_files
+int64_t bgdn_w_libmod_video_upload_files( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_upload_ip
+int64_t bgdn_w_libmod_video_upload_ip( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_upload_percent
+int64_t bgdn_w_libmod_video_upload_percent( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_upload_start
+int64_t bgdn_w_libmod_video_upload_start( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_upload_stop
+int64_t bgdn_w_libmod_video_upload_stop( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_upload_url
+int64_t bgdn_w_libmod_video_upload_url( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_use_audio
+int64_t bgdn_w_libmod_video_use_audio( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_use_gpu
+int64_t bgdn_w_libmod_video_use_gpu( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_use_hw
+int64_t bgdn_w_libmod_video_use_hw( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_use_plane
+int64_t bgdn_w_libmod_video_use_plane( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_volume
+int64_t bgdn_w_libmod_video_volume( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_wave
+int64_t bgdn_w_libmod_video_wave( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_webdav_parse
+int64_t bgdn_w_libmod_video_webdav_parse( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_video_width
+int64_t bgdn_w_libmod_video_width( bgc_instance * me, int64_t * p );
+@end
+
+VIDEO_OPEN                     S          : @wrap libmod_video_open
+VIDEO_OPEN_H                   SS         : @wrap libmod_video_open_h
+VIDEO_GRAPH                    I          : @wrap libmod_video_graph
+VIDEO_PLAY                     II         : @wrap libmod_video_play
+VIDEO_PAUSE                    II         : @wrap libmod_video_pause
+VIDEO_STOP                     I          : @wrap libmod_video_stop
+VIDEO_SEEK                     II         : @wrap libmod_video_seek
+VIDEO_CLOSE                    I          : @wrap libmod_video_close
+VIDEO_WIDTH                    I          : @wrap libmod_video_width
+VIDEO_HEIGHT                   I          : @wrap libmod_video_height
+VIDEO_DURATION                 I          : @wrap libmod_video_duration
+VIDEO_POSITION                 I          : @wrap libmod_video_position
+VIDEO_IS_PLAYING               I          : @wrap libmod_video_is_playing
+VIDEO_IS_FINISHED              I          : @wrap libmod_video_is_finished
+VIDEO_VOLUME                   II         : @wrap libmod_video_volume
+VIDEO_USE_GPU                  I          : @wrap libmod_video_use_gpu
+VIDEO_USE_AUDIO                I          : @wrap libmod_video_use_audio
+VIDEO_GPU                      I          : @wrap libmod_video_gpu
+VIDEO_FRAMES                   I          : @wrap libmod_video_frames
+VIDEO_USE_HW                   I          : @wrap libmod_video_use_hw
+VIDEO_USE_PLANE                I          : @wrap libmod_video_use_plane
+VIDEO_HW                       I          : @wrap libmod_video_hw
+VIDEO_SUBTITLE_TRACKS          I          : @wrap libmod_video_subtitle_tracks
+VIDEO_SUBTITLE_LANG            II         : @wrap libmod_video_subtitle_lang
+VIDEO_SUBTITLE_SELECT          II         : @wrap libmod_video_subtitle_select
+VIDEO_SUBTITLE_LOAD            IS         : @wrap libmod_video_subtitle_load
+VIDEO_SUBTITLE_TEXT            I          : @wrap libmod_video_subtitle_text
+VIDEO_AUDIO_TRACKS             I          : @wrap libmod_video_audio_tracks
+VIDEO_AUDIO_LANG               II         : @wrap libmod_video_audio_lang
+VIDEO_AUDIO_SELECT             II         : @wrap libmod_video_audio_select
+VIDEO_IS_AUDIO_ONLY            I          : @wrap libmod_video_is_audio_only
+VIDEO_SPECTRUM                 II         : @wrap libmod_video_spectrum
+VIDEO_WAVE                     II         : @wrap libmod_video_wave
+HTTP_FETCH                     SSSS       : @wrap libmod_video_http_fetch
+HTTP_FETCH_BEGIN               SSSS       : @wrap libmod_video_http_fetch_begin
+HTTP_FETCH_POLL                -          : @wrap libmod_video_http_fetch_poll
+HTTP_PROGRESS                  -          : @wrap libmod_video_http_progress
+HTTP_TOTAL                     -          : @wrap libmod_video_http_total
+VIDEO_DOWNLOAD_BEGIN           SSS        : @wrap libmod_video_download_begin
+VIDEO_DOWNLOAD_CONVERT_BEGIN   SSSS       : @wrap libmod_video_download_convert_begin
+VIDEO_DOWNLOAD_AUDIO_BEGIN     SSS        : @wrap libmod_video_download_audio_begin
+VIDEO_DOWNLOAD_PATH            -          : @wrap libmod_video_download_path
+VIDEO_DOWNLOAD_POLL            -          : @wrap libmod_video_download_poll
+VIDEO_DOWNLOAD_PERCENT         -          : @wrap libmod_video_download_percent
+VIDEO_DOWNLOAD_CANCEL          -          : @wrap libmod_video_download_cancel
+VIDEO_DOWNLOAD_ERROR           -          : @wrap libmod_video_download_error
+HTTP_LENGTH                    -          : @wrap libmod_video_http_length
+HTTP_READ                      PI         : @wrap libmod_video_http_read
+HTTP_SAVE                      S          : @wrap libmod_video_http_save
+HTTP_WRITE                     SS         : @wrap libmod_video_http_write
+HTTP_TRACE                     S          : @wrap libmod_video_http_trace
+HTTP_ERROR                     -          : @wrap libmod_video_http_error
+TORRENT_CACHE                  S          : @wrap libmod_video_torrent_cache
+TORRENT_ADD                    S          : @wrap libmod_video_torrent_add
+TORRENT_REMOVE                 II         : @wrap libmod_video_torrent_remove
+TORRENT_STATE                  I          : @wrap libmod_video_torrent_state
+TORRENT_ERROR                  I          : @wrap libmod_video_torrent_error
+TORRENT_NAME                   I          : @wrap libmod_video_torrent_name
+TORRENT_FILES                  I          : @wrap libmod_video_torrent_files
+TORRENT_FILE_NAME              II         : @wrap libmod_video_torrent_file_name
+TORRENT_FILE_SIZE              II         : @wrap libmod_video_torrent_file_size
+TORRENT_MAIN                   I          : @wrap libmod_video_torrent_main
+TORRENT_SELECT                 II         : @wrap libmod_video_torrent_select
+TORRENT_URL                    II         : @wrap libmod_video_torrent_url
+TORRENT_PEERS                  I          : @wrap libmod_video_torrent_peers
+TORRENT_RATE                   I          : @wrap libmod_video_torrent_rate
+TORRENT_PERCENT                I          : @wrap libmod_video_torrent_percent
+TORRENT_BUFFERED               I          : @wrap libmod_video_torrent_buffered
+TORRENT_READY                  I          : @wrap libmod_video_torrent_ready
+TORRENT_DOWNLOADED             I          : @wrap libmod_video_torrent_downloaded
+TORRENT_OPTIONS                II         : @wrap libmod_video_torrent_options
+TORRENT_AHEAD                  I          : @wrap libmod_video_torrent_ahead
+TORRENT_UPLOAD_LIMIT           I          : @wrap libmod_video_torrent_upload_limit
+UPLOAD_START                   SIS        : @wrap libmod_video_upload_start
+UPLOAD_STOP                    -          : @wrap libmod_video_upload_stop
+UPLOAD_FILES                   -          : @wrap libmod_video_upload_files
+UPLOAD_BYTES                   -          : @wrap libmod_video_upload_bytes
+UPLOAD_PERCENT                 -          : @wrap libmod_video_upload_percent
+UPLOAD_CURRENT                 -          : @wrap libmod_video_upload_current
+UPLOAD_URL                     -          : @wrap libmod_video_upload_url
+DLNA_SCAN                      -          : @wrap libmod_video_dlna_scan
+DLNA_ADD                       S          : @wrap libmod_video_dlna_add
+DLNA_FIND                      S          : @wrap libmod_video_dlna_find
+WEBDAV_PARSE                   S          : @wrap libmod_video_webdav_parse
+FTP_LIST_BEGIN                 S          : @wrap libmod_video_ftp_list_begin
+FTP_LIST_POLL                  -          : @wrap libmod_video_ftp_list_poll
+FTP_LIST_RESULT                -          : @wrap libmod_video_ftp_list_result
+FTP_LIST_ERROR                 -          : @wrap libmod_video_ftp_list_error
+DLNA_SCAN_STATE                -          : @wrap libmod_video_dlna_scan_state
+DLNA_COUNT                     -          : @wrap libmod_video_dlna_count
+DLNA_NAME                      I          : @wrap libmod_video_dlna_name
+DLNA_BROWSE                    ISII       : @wrap libmod_video_dlna_browse
+DLNA_BROWSE_STATE              -          : @wrap libmod_video_dlna_browse_state
+DLNA_RESULT                    -          : @wrap libmod_video_dlna_result
+DLNA_TOTAL                     -          : @wrap libmod_video_dlna_total
+DLNA_ERROR                     -          : @wrap libmod_video_dlna_error
+VIDEO_SPEED                    II         : @wrap libmod_video_speed
+VIDEO_CHAPTERS                 I          : @wrap libmod_video_chapters
+VIDEO_CHAPTER_START            II         : @wrap libmod_video_chapter_start
+VIDEO_CHAPTER_TITLE            II         : @wrap libmod_video_chapter_title
+VIDEO_GET_SPEED                I          : @wrap libmod_video_get_speed
+VIDEO_SUB_DELAY                II         : @wrap libmod_video_sub_delay
+VIDEO_AV_OFFSET                II         : @wrap libmod_video_av_offset
+UPLOAD_IP                      -          : @wrap libmod_video_upload_ip
+UPLOAD_ERROR                   -          : @wrap libmod_video_upload_error
