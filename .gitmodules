@@ -1,6 +1,7 @@
 [submodule "vendor/sdl-gpu"]
 	path = vendor/sdl-gpu
-	url = https://github.com/SplinterGU/sdl-gpu
+	url = https://github.com/Rufidj/sdl-gpu
+	branch = vulkan-compartido
 [submodule "vendor/theoraplay"]
 	path = vendor/theoraplay
 	url = https://github.com/SplinterGU/theoraplay
