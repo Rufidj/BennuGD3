@@ -11,6 +11,69 @@
     { void g3d_native_fini( void ); g3d_native_fini(); }
 @end
 
+@helper bgdn_w_g3d_animator_blend_bgd
+int64_t bgdn_w_g3d_animator_blend_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_animator_create_bgd
+int64_t bgdn_w_g3d_animator_create_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_animator_current_bgd
+int64_t bgdn_w_g3d_animator_current_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_animator_destroy_bgd
+int64_t bgdn_w_g3d_animator_destroy_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_animator_find_bgd
+int64_t bgdn_w_g3d_animator_find_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_animator_finished_bgd
+int64_t bgdn_w_g3d_animator_finished_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_animator_ik_bgd
+int64_t bgdn_w_g3d_animator_ik_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_animator_ik_off_bgd
+int64_t bgdn_w_g3d_animator_ik_off_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_animator_ik_pole_bgd
+int64_t bgdn_w_g3d_animator_ik_pole_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_animator_look_at_bgd
+int64_t bgdn_w_g3d_animator_look_at_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_animator_mask_bgd
+int64_t bgdn_w_g3d_animator_mask_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_animator_play_bgd
+int64_t bgdn_w_g3d_animator_play_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_animator_root_dx_bgd
+int64_t bgdn_w_g3d_animator_root_dx_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_animator_root_dy_bgd
+int64_t bgdn_w_g3d_animator_root_dy_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_animator_root_dz_bgd
+int64_t bgdn_w_g3d_animator_root_dz_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_animator_root_motion_bgd
+int64_t bgdn_w_g3d_animator_root_motion_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_animator_set_entity_bgd
+int64_t bgdn_w_g3d_animator_set_entity_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_animator_speed_bgd
+int64_t bgdn_w_g3d_animator_speed_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_animator_time_bgd
+int64_t bgdn_w_g3d_animator_time_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_animator_update_bgd
+int64_t bgdn_w_g3d_animator_update_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_animator_weight_bgd
+int64_t bgdn_w_g3d_animator_weight_bgd( bgc_instance * me, int64_t * p );
+@end
 @helper bgdn_w_g3d_camera_create_bgd
 int64_t bgdn_w_g3d_camera_create_bgd( bgc_instance * me, int64_t * p );
 @end
@@ -1001,6 +1064,9 @@ int64_t bgdn_w_g3d_set_ssao_bgd( bgc_instance * me, int64_t * p );
 @helper bgdn_w_g3d_set_sun_bgd
 int64_t bgdn_w_g3d_set_sun_bgd( bgc_instance * me, int64_t * p );
 @end
+@helper bgdn_w_g3d_set_taa_bgd
+int64_t bgdn_w_g3d_set_taa_bgd( bgc_instance * me, int64_t * p );
+@end
 @helper bgdn_w_g3d_set_tonemap_bgd
 int64_t bgdn_w_g3d_set_tonemap_bgd( bgc_instance * me, int64_t * p );
 @end
@@ -1090,6 +1156,12 @@ int64_t bgdn_w_g3d_stream_unload_z_bgd( bgc_instance * me, int64_t * p );
 @end
 @helper bgdn_w_g3d_stream_update_bgd
 int64_t bgdn_w_g3d_stream_update_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_taa_blend_bgd
+int64_t bgdn_w_g3d_taa_blend_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_taa_reset_bgd
+int64_t bgdn_w_g3d_taa_reset_bgd( bgc_instance * me, int64_t * p );
 @end
 @helper bgdn_w_g3d_terrain_flatten_bgd
 int64_t bgdn_w_g3d_terrain_flatten_bgd( bgc_instance * me, int64_t * p );
@@ -1375,6 +1447,27 @@ G3D_MODEL_ANIM_COUNT               I            : @wrap g3d_model_anim_count_bgd
 G3D_MODEL_ANIM_DURATION            II           : @wrap g3d_model_anim_duration_bgd
 G3D_MODEL_ANIMATE                  IIFI         : @wrap g3d_model_animate_bgd
 G3D_MODEL_ANIMATE_BLEND            IIFIFFI      : @wrap g3d_model_animate_blend_bgd
+G3D_ANIMATOR_CREATE                I            : @wrap g3d_animator_create_bgd
+G3D_ANIMATOR_DESTROY               I            : @wrap g3d_animator_destroy_bgd
+G3D_ANIMATOR_SET_ENTITY            II           : @wrap g3d_animator_set_entity_bgd
+G3D_ANIMATOR_FIND                  IS           : @wrap g3d_animator_find_bgd
+G3D_ANIMATOR_PLAY                  IIIFI        : @wrap g3d_animator_play_bgd
+G3D_ANIMATOR_SPEED                 IIF          : @wrap g3d_animator_speed_bgd
+G3D_ANIMATOR_BLEND                 IIIF         : @wrap g3d_animator_blend_bgd
+G3D_ANIMATOR_MASK                  III          : @wrap g3d_animator_mask_bgd
+G3D_ANIMATOR_WEIGHT                IIFF         : @wrap g3d_animator_weight_bgd
+G3D_ANIMATOR_UPDATE                IF           : @wrap g3d_animator_update_bgd
+G3D_ANIMATOR_TIME                  II           : @wrap g3d_animator_time_bgd
+G3D_ANIMATOR_FINISHED              II           : @wrap g3d_animator_finished_bgd
+G3D_ANIMATOR_CURRENT               II           : @wrap g3d_animator_current_bgd
+G3D_ANIMATOR_ROOT_MOTION           II           : @wrap g3d_animator_root_motion_bgd
+G3D_ANIMATOR_ROOT_DX               I            : @wrap g3d_animator_root_dx_bgd
+G3D_ANIMATOR_ROOT_DY               I            : @wrap g3d_animator_root_dy_bgd
+G3D_ANIMATOR_ROOT_DZ               I            : @wrap g3d_animator_root_dz_bgd
+G3D_ANIMATOR_IK                    IIIFFFF      : @wrap g3d_animator_ik_bgd
+G3D_ANIMATOR_IK_POLE               IIFFF        : @wrap g3d_animator_ik_pole_bgd
+G3D_ANIMATOR_LOOK_AT               IIIFFFFF     : @wrap g3d_animator_look_at_bgd
+G3D_ANIMATOR_IK_OFF                II           : @wrap g3d_animator_ik_off_bgd
 G3D_MODEL_ANIMATE_ALL              IFI          : @wrap g3d_model_animate_all_bgd
 G3D_MODEL_REST_POSE                I            : @wrap g3d_model_rest_pose_bgd
 G3D_MODEL_POSE_BEGIN               I            : @wrap g3d_model_pose_begin_bgd
@@ -1544,6 +1637,9 @@ G3D_SET_IBL                        IF           : @wrap g3d_set_ibl_bgd
 G3D_SET_OCCLUSION                  I            : @wrap g3d_set_occlusion_bgd
 G3D_SET_SMAA                       I            : @wrap g3d_set_smaa_bgd
 G3D_SET_FSR                        IFF          : @wrap g3d_set_fsr_bgd
+G3D_SET_TAA                        I            : @wrap g3d_set_taa_bgd
+G3D_TAA_BLEND                      F            : @wrap g3d_taa_blend_bgd
+G3D_TAA_RESET                      -            : @wrap g3d_taa_reset_bgd
 G3D_SET_FSR_HEIGHT                 IIF          : @wrap g3d_set_fsr_height_bgd
 G3D_SET_OUTPUT                     III          : @wrap g3d_set_output_bgd
 G3D_RENDER_WIDTH                   -            : @wrap g3d_render_width_bgd
