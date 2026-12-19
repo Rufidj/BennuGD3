@@ -998,6 +998,9 @@ int64_t bgdn_w_g3d_screen_create_bgd( bgc_instance * me, int64_t * p );
 @helper bgdn_w_g3d_set_ambient_light_bgd
 int64_t bgdn_w_g3d_set_ambient_light_bgd( bgc_instance * me, int64_t * p );
 @end
+@helper bgdn_w_g3d_set_auto_exposure_bgd
+int64_t bgdn_w_g3d_set_auto_exposure_bgd( bgc_instance * me, int64_t * p );
+@end
 @helper bgdn_w_g3d_set_auto_lights_bgd
 int64_t bgdn_w_g3d_set_auto_lights_bgd( bgc_instance * me, int64_t * p );
 @end
@@ -1019,6 +1022,9 @@ int64_t bgdn_w_g3d_set_culling_bgd( bgc_instance * me, int64_t * p );
 @helper bgdn_w_g3d_set_exposure_bgd
 int64_t bgdn_w_g3d_set_exposure_bgd( bgc_instance * me, int64_t * p );
 @end
+@helper bgdn_w_g3d_set_exposure_range_bgd
+int64_t bgdn_w_g3d_set_exposure_range_bgd( bgc_instance * me, int64_t * p );
+@end
 @helper bgdn_w_g3d_set_fog_bgd
 int64_t bgdn_w_g3d_set_fog_bgd( bgc_instance * me, int64_t * p );
 @end
@@ -1031,14 +1037,23 @@ int64_t bgdn_w_g3d_set_fsr_bgd( bgc_instance * me, int64_t * p );
 @helper bgdn_w_g3d_set_fsr_height_bgd
 int64_t bgdn_w_g3d_set_fsr_height_bgd( bgc_instance * me, int64_t * p );
 @end
+@helper bgdn_w_g3d_set_grading_bgd
+int64_t bgdn_w_g3d_set_grading_bgd( bgc_instance * me, int64_t * p );
+@end
 @helper bgdn_w_g3d_set_hdr_bgd
 int64_t bgdn_w_g3d_set_hdr_bgd( bgc_instance * me, int64_t * p );
 @end
 @helper bgdn_w_g3d_set_ibl_bgd
 int64_t bgdn_w_g3d_set_ibl_bgd( bgc_instance * me, int64_t * p );
 @end
+@helper bgdn_w_g3d_set_lens_bgd
+int64_t bgdn_w_g3d_set_lens_bgd( bgc_instance * me, int64_t * p );
+@end
 @helper bgdn_w_g3d_set_lod_bgd
 int64_t bgdn_w_g3d_set_lod_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_set_lut_bgd
+int64_t bgdn_w_g3d_set_lut_bgd( bgc_instance * me, int64_t * p );
 @end
 @helper bgdn_w_g3d_set_occlusion_bgd
 int64_t bgdn_w_g3d_set_occlusion_bgd( bgc_instance * me, int64_t * p );
@@ -1644,6 +1659,11 @@ G3D_SET_TAA                        I            : @wrap g3d_set_taa_bgd
 G3D_TAA_BLEND                      F            : @wrap g3d_taa_blend_bgd
 G3D_TAA_RESET                      -            : @wrap g3d_taa_reset_bgd
 G3D_SET_FSR3                       IFF          : @wrap g3d_set_fsr3_bgd
+G3D_SET_AUTO_EXPOSURE              IFF          : @wrap g3d_set_auto_exposure_bgd
+G3D_SET_EXPOSURE_RANGE             FF           : @wrap g3d_set_exposure_range_bgd
+G3D_SET_GRADING                    FFFF         : @wrap g3d_set_grading_bgd
+G3D_SET_LENS                       FFF          : @wrap g3d_set_lens_bgd
+G3D_SET_LUT                        SF           : @wrap g3d_set_lut_bgd
 G3D_SET_FSR_HEIGHT                 IIF          : @wrap g3d_set_fsr_height_bgd
 G3D_SET_OUTPUT                     III          : @wrap g3d_set_output_bgd
 G3D_RENDER_WIDTH                   -            : @wrap g3d_render_width_bgd
