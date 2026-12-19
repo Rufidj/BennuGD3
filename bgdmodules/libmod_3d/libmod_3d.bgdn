@@ -1022,6 +1022,9 @@ int64_t bgdn_w_g3d_set_exposure_bgd( bgc_instance * me, int64_t * p );
 @helper bgdn_w_g3d_set_fog_bgd
 int64_t bgdn_w_g3d_set_fog_bgd( bgc_instance * me, int64_t * p );
 @end
+@helper bgdn_w_g3d_set_fsr3_bgd
+int64_t bgdn_w_g3d_set_fsr3_bgd( bgc_instance * me, int64_t * p );
+@end
 @helper bgdn_w_g3d_set_fsr_bgd
 int64_t bgdn_w_g3d_set_fsr_bgd( bgc_instance * me, int64_t * p );
 @end
@@ -1640,6 +1643,7 @@ G3D_SET_FSR                        IFF          : @wrap g3d_set_fsr_bgd
 G3D_SET_TAA                        I            : @wrap g3d_set_taa_bgd
 G3D_TAA_BLEND                      F            : @wrap g3d_taa_blend_bgd
 G3D_TAA_RESET                      -            : @wrap g3d_taa_reset_bgd
+G3D_SET_FSR3                       IFF          : @wrap g3d_set_fsr3_bgd
 G3D_SET_FSR_HEIGHT                 IIF          : @wrap g3d_set_fsr_height_bgd
 G3D_SET_OUTPUT                     III          : @wrap g3d_set_output_bgd
 G3D_RENDER_WIDTH                   -            : @wrap g3d_render_width_bgd
