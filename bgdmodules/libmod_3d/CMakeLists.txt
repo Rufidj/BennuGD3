@@ -116,6 +116,11 @@ add_library(mod_3d SHARED ${SOURCES_LIBMOD_3D})
 g3d_target(mod_3d)
 target_include_directories(mod_3d PRIVATE ${CMAKE_SOURCE_DIR}/bgdapps/include ${CMAKE_SOURCE_DIR}/bgdapps/bgdrtm)
 target_link_libraries(mod_3d bgdrtm bgdcore)
+# DLSS opcional: complemento aparte (libg3d_dlss.so) solo si esta el SDK de NVIDIA (-DG3D_DLSS_SDK=..., ver src/dlss/dlss.cmake)
+include(${G3D_SRC}/dlss/dlss.cmake)
+if(TARGET g3d_dlss)
+    add_dependencies(mod_3d g3d_dlss)
+endif()
 
 # libreria para el C nativo (bgd3c -t c): sin interprete
 find_package(Python3 COMPONENTS Interpreter REQUIRED)

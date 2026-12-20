@@ -1022,6 +1022,12 @@ int64_t bgdn_w_g3d_set_clear_color_bgd( bgc_instance * me, int64_t * p );
 @helper bgdn_w_g3d_set_culling_bgd
 int64_t bgdn_w_g3d_set_culling_bgd( bgc_instance * me, int64_t * p );
 @end
+@helper bgdn_w_g3d_set_dlss_bgd
+int64_t bgdn_w_g3d_set_dlss_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_set_dlss_model_bgd
+int64_t bgdn_w_g3d_set_dlss_model_bgd( bgc_instance * me, int64_t * p );
+@end
 @helper bgdn_w_g3d_set_dof_bgd
 int64_t bgdn_w_g3d_set_dof_bgd( bgc_instance * me, int64_t * p );
 @end
@@ -1677,6 +1683,8 @@ G3D_SET_TAA                        I            : @wrap g3d_set_taa_bgd
 G3D_TAA_BLEND                      F            : @wrap g3d_taa_blend_bgd
 G3D_TAA_RESET                      -            : @wrap g3d_taa_reset_bgd
 G3D_SET_FSR3                       IFF          : @wrap g3d_set_fsr3_bgd
+G3D_SET_DLSS                       II           : @wrap g3d_set_dlss_bgd
+G3D_SET_DLSS_MODEL                 I            : @wrap g3d_set_dlss_model_bgd
 G3D_SET_AUTO_EXPOSURE              IFF          : @wrap g3d_set_auto_exposure_bgd
 G3D_SET_EXPOSURE_RANGE             FF           : @wrap g3d_set_exposure_range_bgd
 G3D_SET_GRADING                    FFFF         : @wrap g3d_set_grading_bgd
