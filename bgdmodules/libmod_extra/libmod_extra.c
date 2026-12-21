@@ -9,6 +9,15 @@
  * aproximan las secuencias de 2 bytes C3 xx (a con tilde, enye, dieresis...): el byte C3 no ocupa sitio y los bytes 80..BF
  * llevan la letra U+00C0..U+00FF. Las de C2 (abrir exclamacion/interrogacion, ordinales) no se pueden distinguir sin el
  * core: salen con la letra de C3. Con UTF-8 en el core de BennuGD3 esto sobraria.
+ *
+ * En C nativo (bgd3c -t c) se hace bien: el enlazado desvia las funciones de texto del core (--wrap, ver @bgdn mas abajo) y
+ * aqui se convierten las cadenas de UTF-8 a Latin-1 antes de darselas; las fuentes TTF llevan entonces los 256 glifos de
+ * Latin-1 tal cual (antes, en Karts: "7º" salia "7ú" y cada "¡" una "á"). Lo que no esta en Latin-1 se aproxima (... - " ' * >).
+ * Una cadena que no es UTF-8 valido se deja como esta (ya venia en Latin-1).
+ * write_var de una cadena: el core la relee en cada dibujo; el texto apunta a una copia convertida que se rehace (en el gancho
+ * de cada fotograma) cuando la cadena del juego cambia.
+ *   @bgdn @ldflags -Wl,--wrap=bgc_gfx_text_new -Wl,--wrap=bgc_gfx_text_new2 -Wl,--wrap=bgc_gfx_text_new_var -Wl,--wrap=bgc_gfx_text_new_var2 -Wl,--wrap=bgc_gfx_text_width -Wl,--wrap=bgc_gfx_text_height -Wl,--wrap=bgc_gfx_text_destroy
+ * En consolas todo se enlaza junto: compilar con -DBGD_TEXT_WRAP_STATIC (llama a __real_*, que da el enlazador).
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -32,7 +41,11 @@ static FT_Library g_ft = NULL;
 static FT_Face    g_face[ BGC_MAX_FONTS ];
 static int64_t    g_px[ BGC_MAX_FONTS ];
 static void *     g_data[ BGC_MAX_FONTS ];
+#ifdef BGDN_NATIVE
+static int        g_utf8 = 0;            /* nativo: las cadenas llegan ya en Latin-1 (ver la cabecera) */
+#else
 static int        g_utf8 = 1;
+#endif
 
 static int64_t r26( FT_Pos v ) { return ( int64_t )( ( v + 32 ) >> 6 ); }
 
@@ -92,6 +105,122 @@ static int render_glyphs( int64_t id ) {
     return 0;
 }
 
+#ifdef BGDN_NATIVE
+/* UTF-8 -> Latin-1 para el core (dibuja un byte = un glifo). Devuelve 'in' si no hace falta tocarla, o 'buf'. */
+static const char * a_latin1( const char * in, char * buf, size_t cap ) {
+    const unsigned char * p = ( const unsigned char * ) in;
+    int alto = 0;
+    if ( !in ) return in;
+    for ( const unsigned char * q = p; *q; q++ ) if ( *q >= 0x80 ) { alto = 1; break; }
+    if ( !alto ) return in;
+    size_t o = 0;
+    while ( *p && o + 4 < cap ) {
+        uint32_t c = *p; int n = 0;
+        if ( c < 0x80 ) n = 0;
+        else if ( ( c & 0xE0 ) == 0xC0 ) { c &= 0x1F; n = 1; }
+        else if ( ( c & 0xF0 ) == 0xE0 ) { c &= 0x0F; n = 2; }
+        else if ( ( c & 0xF8 ) == 0xF0 ) { c &= 0x07; n = 3; }
+        else return in;                                       /* no es UTF-8: ya venia en Latin-1 */
+        p++;
+        for ( int k = 0; k < n; k++, p++ ) { if ( ( *p & 0xC0 ) != 0x80 ) return in; c = ( c << 6 ) | ( *p & 0x3F ); }
+        const char * r = NULL;
+        if ( c < 0x100 ) { buf[ o++ ] = ( char ) c; continue; }
+        switch ( c ) {
+            case 0x2026: r = "..."; break;
+            case 0x2013: case 0x2014: case 0x2212: r = "-"; break;
+            case 0x2018: case 0x2019: case 0x201A: r = "'"; break;
+            case 0x201C: case 0x201D: case 0x201E: r = "\""; break;
+            case 0x2022: case 0x2219: r = "\xB7"; break;
+            case 0x2192: case 0x25B6: case 0x25BA: r = ">"; break;
+            case 0x2190: case 0x25C0: case 0x25C4: r = "<"; break;
+            case 0x2191: case 0x25B2: r = "^"; break;
+            case 0x2193: case 0x25BC: r = "v"; break;
+            case 0x2605: case 0x2606: case 0x2731: r = "*"; break;
+            case 0x2713: case 0x2714: r = "v"; break;
+            case 0x2717: case 0x2718: r = "x"; break;
+            case 0x20AC: r = "E"; break;
+            case 0x2122: r = "TM"; break;
+            case 0xFEFF: case 0x200B: r = ""; break;          /* BOM / espacio de ancho cero */
+            default: r = "?"; break;
+        }
+        while ( *r && o + 1 < cap ) buf[ o++ ] = *r++;
+    }
+    buf[ o ] = 0;
+    return buf;
+}
+#ifdef BGD_TEXT_WRAP_STATIC
+#define REAL( f ) __real_##f
+int64_t __real_bgc_gfx_text_new( int64_t, int64_t, int64_t, int64_t, const char * );
+int64_t __real_bgc_gfx_text_new2( int64_t, int64_t, int64_t, int64_t, int64_t, const char * );
+int64_t __real_bgc_gfx_text_new_var( int64_t, int64_t, int64_t, int64_t, const void *, int64_t );
+int64_t __real_bgc_gfx_text_new_var2( int64_t, int64_t, int64_t, int64_t, int64_t, const void *, int64_t );
+void __real_bgc_gfx_text_destroy( int64_t );
+int64_t __real_bgc_gfx_text_width( int64_t, const unsigned char * );
+int64_t __real_bgc_gfx_text_height( int64_t, const unsigned char * );
+#else
+#define REAL( f ) f
+#endif
+int64_t __wrap_bgc_gfx_text_new( int64_t fontid, int64_t x, int64_t y, int64_t align, const char * text ) {
+    char b[ 2048 ];
+    return REAL( bgc_gfx_text_new )( fontid, x, y, align, a_latin1( text, b, sizeof b ) );
+}
+int64_t __wrap_bgc_gfx_text_new2( int64_t fontid, int64_t x, int64_t y, int64_t z, int64_t align, const char * text ) {
+    char b[ 2048 ];
+    return REAL( bgc_gfx_text_new2 )( fontid, x, y, z, align, a_latin1( text, b, sizeof b ) );
+}
+
+/* write_var de cadenas: copias convertidas */
+#define SOMBRAS 128
+static struct { int64_t id; const int64_t * src; int64_t val; char * antes; } g_sombra[ SOMBRAS ];
+static void sombra_rehacer( int k ) {
+    const char * t = ( const char * ) string_get( *g_sombra[ k ].src );
+    if ( !t ) t = "";
+    if ( g_sombra[ k ].antes && !strcmp( g_sombra[ k ].antes, t ) ) return;
+    free( g_sombra[ k ].antes ); g_sombra[ k ].antes = strdup( t );
+    char b[ 2048 ];
+    int64_t nuevo = string_new( a_latin1( t, b, sizeof b ) );
+    string_use( nuevo );
+    if ( g_sombra[ k ].val ) string_discard( g_sombra[ k ].val );
+    g_sombra[ k ].val = nuevo;
+}
+static void sombra_quitar( int k ) {
+    if ( g_sombra[ k ].val ) string_discard( g_sombra[ k ].val );
+    free( g_sombra[ k ].antes );
+    memset( &g_sombra[ k ], 0, sizeof g_sombra[ k ] );
+}
+static void sombras_fotograma( void ) {
+    for ( int k = 0; k < SOMBRAS; k++ ) if ( g_sombra[ k ].id ) sombra_rehacer( k );
+}
+static int64_t texto_var( int con_z, int64_t fontid, int64_t x, int64_t y, int64_t z, int64_t align, const void * var, int64_t type ) {
+    int k = -1;
+    if ( type == 2 /* BGC_TEXT_STRING */ && var ) for ( int i = 0; i < SOMBRAS; i++ ) if ( !g_sombra[ i ].id ) { k = i; break; }
+    if ( k < 0 ) return con_z ? REAL( bgc_gfx_text_new_var2 )( fontid, x, y, z, align, var, type ) : REAL( bgc_gfx_text_new_var )( fontid, x, y, align, var, type );
+    g_sombra[ k ].src = ( const int64_t * ) var;
+    sombra_rehacer( k );
+    int64_t id = con_z ? REAL( bgc_gfx_text_new_var2 )( fontid, x, y, z, align, &g_sombra[ k ].val, type ) : REAL( bgc_gfx_text_new_var )( fontid, x, y, align, &g_sombra[ k ].val, type );
+    if ( id > 0 ) g_sombra[ k ].id = id; else sombra_quitar( k );
+    return id;
+}
+int64_t __wrap_bgc_gfx_text_new_var( int64_t fontid, int64_t x, int64_t y, int64_t align, const void * var, int64_t type ) {
+    return texto_var( 0, fontid, x, y, 0, align, var, type );
+}
+int64_t __wrap_bgc_gfx_text_new_var2( int64_t fontid, int64_t x, int64_t y, int64_t z, int64_t align, const void * var, int64_t type ) {
+    return texto_var( 1, fontid, x, y, z, align, var, type );
+}
+void __wrap_bgc_gfx_text_destroy( int64_t id ) {
+    REAL( bgc_gfx_text_destroy )( id );
+    for ( int k = 0; k < SOMBRAS; k++ ) if ( g_sombra[ k ].id && ( !id || g_sombra[ k ].id == id ) ) sombra_quitar( k );
+}
+int64_t __wrap_bgc_gfx_text_width( int64_t fontid, const unsigned char * text ) {
+    char b[ 2048 ];
+    return REAL( bgc_gfx_text_width )( fontid, ( const unsigned char * ) a_latin1( ( const char * ) text, b, sizeof b ) );
+}
+int64_t __wrap_bgc_gfx_text_height( int64_t fontid, const unsigned char * text ) {
+    char b[ 2048 ];
+    return REAL( bgc_gfx_text_height )( fontid, ( const unsigned char * ) a_latin1( ( const char * ) text, b, sizeof b ) );
+}
+#endif
+
 static int64_t libmod_extra_ttf_load( INSTANCE * my, int64_t * params ) {
     const char * fn = ( const char * ) string_get( params[ 0 ] );
     int64_t id = -1;
@@ -150,6 +279,9 @@ static int64_t libmod_extra_syskb_close( INSTANCE * my, int64_t * params ) { g_f
 
 void libmod_extra_shot_frame( void ) {
     static int every = -1, frame = 0, k = 0;
+#ifdef BGDN_NATIVE
+    sombras_fotograma();
+#endif
     if ( every < 0 ) { const char * e = getenv( "BGD_SHOT" ); every = e ? atoi( e ) : 0; }
     if ( every <= 0 || ++frame % every ) return;
     bgc_graph * g = bgc_gfx_g_get_screen();

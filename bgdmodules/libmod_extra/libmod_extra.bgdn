@@ -4,6 +4,7 @@
 @lib extranative
 @ldflags[!windows] -Wl,-rpath,${DIR}/..
 
+@ldflags -Wl,--wrap=bgc_gfx_text_new -Wl,--wrap=bgc_gfx_text_new2 -Wl,--wrap=bgc_gfx_text_new_var -Wl,--wrap=bgc_gfx_text_new_var2 -Wl,--wrap=bgc_gfx_text_width -Wl,--wrap=bgc_gfx_text_height -Wl,--wrap=bgc_gfx_text_destroy
 @init
     { void libmod_extra_module_initialize( void ); libmod_extra_module_initialize(); }
 @end

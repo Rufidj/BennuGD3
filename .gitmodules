@@ -7,4 +7,4 @@
 [submodule "bgdmodules/libmod_3d/src"]
 	path = bgdmodules/libmod_3d/src
 	url = https://github.com/Rufidj/libmod_3d.git
-	branch = vulkan
+	branch = bgd3

@@ -26,6 +26,9 @@ with open(os.path.join(out, mod + '.bgdn'), 'w') as f:
     f.write('# %s.bgdn - generado por bgdmodules/bgd2x/gen_native_wrap.py: no editar\n' % mod)
     f.write('# El codigo esta en lib%s (junto a bgd3c); cada funcion llama al mismo envoltorio que usa bgd3i.\n' % lib)
     f.write('@libdir ${DIR}/..\n@lib %s\n@ldflags[!windows] -Wl,-rpath,${DIR}/..\n\n' % lib)
+    # directivas propias del modulo: lineas '@bgdn <directiva>' en su codigo (p. ej. '@bgdn @ldflags -Wl,--wrap=...')
+    for d in re.findall(r'@bgdn\s+(@[^\n]*?)\s*$', src, flags=re.M):
+        f.write(d + '\n')
     if has_init: f.write('@init\n    { void %s_module_initialize( void ); %s_module_initialize(); }\n@end\n\n' % (mod, mod))
     if has_fini: f.write('@fini\n    { void %s_module_finalize( void ); %s_module_finalize(); }\n@end\n\n' % (mod, mod))
     for prio, fn in [h for h in hooks if h[1] != 'NULL']:

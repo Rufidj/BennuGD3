@@ -206,6 +206,15 @@ int64_t bgdn_w_g3d_collider_set_box_bgd( bgc_instance * me, int64_t * p );
 @helper bgdn_w_g3d_culled_bgd
 int64_t bgdn_w_g3d_culled_bgd( bgc_instance * me, int64_t * p );
 @end
+@helper bgdn_w_g3d_decal_add_bgd
+int64_t bgdn_w_g3d_decal_add_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_decal_clear_bgd
+int64_t bgdn_w_g3d_decal_clear_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_decal_count_bgd
+int64_t bgdn_w_g3d_decal_count_bgd( bgc_instance * me, int64_t * p );
+@end
 @helper bgdn_w_g3d_draw_calls_bgd
 int64_t bgdn_w_g3d_draw_calls_bgd( bgc_instance * me, int64_t * p );
 @end
@@ -530,6 +539,12 @@ int64_t bgdn_w_g3d_model_rest_pose_bgd( bgc_instance * me, int64_t * p );
 @helper bgdn_w_g3d_model_set_gpu_skin_bgd
 int64_t bgdn_w_g3d_model_set_gpu_skin_bgd( bgc_instance * me, int64_t * p );
 @end
+@helper bgdn_w_g3d_model_set_material_map_bgd
+int64_t bgdn_w_g3d_model_set_material_map_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_model_set_material_parallax_bgd
+int64_t bgdn_w_g3d_model_set_material_parallax_bgd( bgc_instance * me, int64_t * p );
+@end
 @helper bgdn_w_g3d_model_size_bgd
 int64_t bgdn_w_g3d_model_size_bgd( bgc_instance * me, int64_t * p );
 @end
@@ -568,6 +583,9 @@ int64_t bgdn_w_g3d_model_submesh_lod_bgd( bgc_instance * me, int64_t * p );
 @end
 @helper bgdn_w_g3d_model_submesh_map_bgd
 int64_t bgdn_w_g3d_model_submesh_map_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_model_submesh_material_bgd
+int64_t bgdn_w_g3d_model_submesh_material_bgd( bgc_instance * me, int64_t * p );
 @end
 @helper bgdn_w_g3d_model_submesh_texture_bgd
 int64_t bgdn_w_g3d_model_submesh_texture_bgd( bgc_instance * me, int64_t * p );
@@ -1084,6 +1102,9 @@ int64_t bgdn_w_g3d_set_shadow_resolution_bgd( bgc_instance * me, int64_t * p );
 @end
 @helper bgdn_w_g3d_set_shadows_bgd
 int64_t bgdn_w_g3d_set_shadows_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_set_sky_occlusion_bgd
+int64_t bgdn_w_g3d_set_sky_occlusion_bgd( bgc_instance * me, int64_t * p );
 @end
 @helper bgdn_w_g3d_set_smaa_bgd
 int64_t bgdn_w_g3d_set_smaa_bgd( bgc_instance * me, int64_t * p );
@@ -1727,6 +1748,9 @@ G3D_FIRE_ADD                       FFFF         : @wrap g3d_fire_add_bgd
 G3D_FIRE_CLEAR                     -            : @wrap g3d_fire_clear_bgd
 G3D_FX_EMIT                        IIFFFFFFFFFFFFFF : @wrap g3d_fx_emit_bgd
 G3D_FX_CLEAR                       -            : @wrap g3d_fx_clear_bgd
+G3D_DECAL_ADD                      FFFFFFFFFFFF : @wrap g3d_decal_add_bgd
+G3D_DECAL_CLEAR                    -            : @wrap g3d_decal_clear_bgd
+G3D_DECAL_COUNT                    -            : @wrap g3d_decal_count_bgd
 G3D_WEATHER_SET                    IF           : @wrap g3d_weather_set_bgd
 G3D_WEATHER_PUDDLE                 FF           : @wrap g3d_weather_puddle_bgd
 G3D_WEATHER_WETNESS                FFF          : @wrap g3d_weather_wetness_bgd
@@ -1909,7 +1933,11 @@ G3D_MATERIAL_SET_MAP               III          : @wrap g3d_material_set_map_bgd
 G3D_MATERIAL_SET_PARALLAX          IF           : @wrap g3d_material_set_parallax_bgd
 G3D_MATERIAL_SET_OUTLINE           II           : @wrap g3d_material_set_outline_bgd
 G3D_MODEL_SUBMESH_MAP              III          : @wrap g3d_model_submesh_map_bgd
+G3D_MODEL_SET_MATERIAL_MAP         ISII         : @wrap g3d_model_set_material_map_bgd
+G3D_MODEL_SET_MATERIAL_PARALLAX    ISF          : @wrap g3d_model_set_material_parallax_bgd
+G3D_MODEL_SUBMESH_MATERIAL         II           : @wrap g3d_model_submesh_material_bgd
 G3D_SET_AUTO_RELIEF                F            : @wrap g3d_set_auto_relief_bgd
 G3D_SET_RAYTRACING                 I            : @wrap g3d_set_raytracing_bgd
 G3D_RAYTRACING_AVAILABLE           -            : @wrap g3d_raytracing_available_bgd
 G3D_SET_AUTO_LIGHTS                F            : @wrap g3d_set_auto_lights_bgd
+G3D_SET_SKY_OCCLUSION              F            : @wrap g3d_set_sky_occlusion_bgd
