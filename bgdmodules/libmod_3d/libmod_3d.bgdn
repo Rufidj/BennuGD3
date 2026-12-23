@@ -545,6 +545,9 @@ int64_t bgdn_w_g3d_model_set_material_map_bgd( bgc_instance * me, int64_t * p );
 @helper bgdn_w_g3d_model_set_material_parallax_bgd
 int64_t bgdn_w_g3d_model_set_material_parallax_bgd( bgc_instance * me, int64_t * p );
 @end
+@helper bgdn_w_g3d_model_set_material_splat_bgd
+int64_t bgdn_w_g3d_model_set_material_splat_bgd( bgc_instance * me, int64_t * p );
+@end
 @helper bgdn_w_g3d_model_size_bgd
 int64_t bgdn_w_g3d_model_size_bgd( bgc_instance * me, int64_t * p );
 @end
@@ -607,6 +610,108 @@ int64_t bgdn_w_g3d_mouse_dy_bgd( bgc_instance * me, int64_t * p );
 @end
 @helper bgdn_w_g3d_mouse_update_bgd
 int64_t bgdn_w_g3d_mouse_update_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_agent_add_bgd
+int64_t bgdn_w_g3d_nav_agent_add_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_agent_remove_bgd
+int64_t bgdn_w_g3d_nav_agent_remove_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_agent_set_speed_bgd
+int64_t bgdn_w_g3d_nav_agent_set_speed_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_agent_state_bgd
+int64_t bgdn_w_g3d_nav_agent_state_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_agent_stop_bgd
+int64_t bgdn_w_g3d_nav_agent_stop_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_agent_target_bgd
+int64_t bgdn_w_g3d_nav_agent_target_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_agent_teleport_bgd
+int64_t bgdn_w_g3d_nav_agent_teleport_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_agent_vx_bgd
+int64_t bgdn_w_g3d_nav_agent_vx_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_agent_vy_bgd
+int64_t bgdn_w_g3d_nav_agent_vy_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_agent_vz_bgd
+int64_t bgdn_w_g3d_nav_agent_vz_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_agent_x_bgd
+int64_t bgdn_w_g3d_nav_agent_x_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_agent_y_bgd
+int64_t bgdn_w_g3d_nav_agent_y_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_agent_z_bgd
+int64_t bgdn_w_g3d_nav_agent_z_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_build_bgd
+int64_t bgdn_w_g3d_nav_build_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_clear_bgd
+int64_t bgdn_w_g3d_nav_clear_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_debug_bgd
+int64_t bgdn_w_g3d_nav_debug_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_load_bgd
+int64_t bgdn_w_g3d_nav_load_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_nearest_bgd
+int64_t bgdn_w_g3d_nav_nearest_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_path_bgd
+int64_t bgdn_w_g3d_nav_path_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_path_partial_bgd
+int64_t bgdn_w_g3d_nav_path_partial_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_path_x_bgd
+int64_t bgdn_w_g3d_nav_path_x_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_path_y_bgd
+int64_t bgdn_w_g3d_nav_path_y_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_path_z_bgd
+int64_t bgdn_w_g3d_nav_path_z_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_point_x_bgd
+int64_t bgdn_w_g3d_nav_point_x_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_point_y_bgd
+int64_t bgdn_w_g3d_nav_point_y_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_point_z_bgd
+int64_t bgdn_w_g3d_nav_point_z_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_random_bgd
+int64_t bgdn_w_g3d_nav_random_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_random_near_bgd
+int64_t bgdn_w_g3d_nav_random_near_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_raycast_bgd
+int64_t bgdn_w_g3d_nav_raycast_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_ready_bgd
+int64_t bgdn_w_g3d_nav_ready_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_rebuild_area_bgd
+int64_t bgdn_w_g3d_nav_rebuild_area_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_save_bgd
+int64_t bgdn_w_g3d_nav_save_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_set_sources_bgd
+int64_t bgdn_w_g3d_nav_set_sources_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_nav_update_bgd
+int64_t bgdn_w_g3d_nav_update_bgd( bgc_instance * me, int64_t * p );
 @end
 @helper bgdn_w_g3d_paint_create_bgd
 int64_t bgdn_w_g3d_paint_create_bgd( bgc_instance * me, int64_t * p );
@@ -1751,6 +1856,40 @@ G3D_FX_CLEAR                       -            : @wrap g3d_fx_clear_bgd
 G3D_DECAL_ADD                      FFFFFFFFFFFF : @wrap g3d_decal_add_bgd
 G3D_DECAL_CLEAR                    -            : @wrap g3d_decal_clear_bgd
 G3D_DECAL_COUNT                    -            : @wrap g3d_decal_count_bgd
+G3D_NAV_SET_SOURCES                I            : @wrap g3d_nav_set_sources_bgd
+G3D_NAV_BUILD                      FFFFF        : @wrap g3d_nav_build_bgd
+G3D_NAV_REBUILD_AREA               FFFF         : @wrap g3d_nav_rebuild_area_bgd
+G3D_NAV_CLEAR                      -            : @wrap g3d_nav_clear_bgd
+G3D_NAV_READY                      -            : @wrap g3d_nav_ready_bgd
+G3D_NAV_SAVE                       S            : @wrap g3d_nav_save_bgd
+G3D_NAV_LOAD                       S            : @wrap g3d_nav_load_bgd
+G3D_NAV_PATH                       FFFFFF       : @wrap g3d_nav_path_bgd
+G3D_NAV_PATH_X                     I            : @wrap g3d_nav_path_x_bgd
+G3D_NAV_PATH_Y                     I            : @wrap g3d_nav_path_y_bgd
+G3D_NAV_PATH_Z                     I            : @wrap g3d_nav_path_z_bgd
+G3D_NAV_PATH_PARTIAL               -            : @wrap g3d_nav_path_partial_bgd
+G3D_NAV_NEAREST                    FFF          : @wrap g3d_nav_nearest_bgd
+G3D_NAV_RANDOM                     -            : @wrap g3d_nav_random_bgd
+G3D_NAV_RANDOM_NEAR                FFFF         : @wrap g3d_nav_random_near_bgd
+G3D_NAV_RAYCAST                    FFFFFF       : @wrap g3d_nav_raycast_bgd
+G3D_NAV_POINT_X                    -            : @wrap g3d_nav_point_x_bgd
+G3D_NAV_POINT_Y                    -            : @wrap g3d_nav_point_y_bgd
+G3D_NAV_POINT_Z                    -            : @wrap g3d_nav_point_z_bgd
+G3D_NAV_AGENT_ADD                  FFFFFF       : @wrap g3d_nav_agent_add_bgd
+G3D_NAV_AGENT_REMOVE               I            : @wrap g3d_nav_agent_remove_bgd
+G3D_NAV_AGENT_TARGET               IFFF         : @wrap g3d_nav_agent_target_bgd
+G3D_NAV_AGENT_STOP                 I            : @wrap g3d_nav_agent_stop_bgd
+G3D_NAV_AGENT_TELEPORT             IFFF         : @wrap g3d_nav_agent_teleport_bgd
+G3D_NAV_AGENT_SET_SPEED            IF           : @wrap g3d_nav_agent_set_speed_bgd
+G3D_NAV_AGENT_X                    I            : @wrap g3d_nav_agent_x_bgd
+G3D_NAV_AGENT_Y                    I            : @wrap g3d_nav_agent_y_bgd
+G3D_NAV_AGENT_Z                    I            : @wrap g3d_nav_agent_z_bgd
+G3D_NAV_AGENT_VX                   I            : @wrap g3d_nav_agent_vx_bgd
+G3D_NAV_AGENT_VY                   I            : @wrap g3d_nav_agent_vy_bgd
+G3D_NAV_AGENT_VZ                   I            : @wrap g3d_nav_agent_vz_bgd
+G3D_NAV_AGENT_STATE                I            : @wrap g3d_nav_agent_state_bgd
+G3D_NAV_UPDATE                     F            : @wrap g3d_nav_update_bgd
+G3D_NAV_DEBUG                      I            : @wrap g3d_nav_debug_bgd
 G3D_WEATHER_SET                    IF           : @wrap g3d_weather_set_bgd
 G3D_WEATHER_PUDDLE                 FF           : @wrap g3d_weather_puddle_bgd
 G3D_WEATHER_WETNESS                FFF          : @wrap g3d_weather_wetness_bgd
@@ -1935,6 +2074,7 @@ G3D_MATERIAL_SET_OUTLINE           II           : @wrap g3d_material_set_outline
 G3D_MODEL_SUBMESH_MAP              III          : @wrap g3d_model_submesh_map_bgd
 G3D_MODEL_SET_MATERIAL_MAP         ISII         : @wrap g3d_model_set_material_map_bgd
 G3D_MODEL_SET_MATERIAL_PARALLAX    ISF          : @wrap g3d_model_set_material_parallax_bgd
+G3D_MODEL_SET_MATERIAL_SPLAT       ISIIIIIF     : @wrap g3d_model_set_material_splat_bgd
 G3D_MODEL_SUBMESH_MATERIAL         II           : @wrap g3d_model_submesh_material_bgd
 G3D_SET_AUTO_RELIEF                F            : @wrap g3d_set_auto_relief_bgd
 G3D_SET_RAYTRACING                 I            : @wrap g3d_set_raytracing_bgd
