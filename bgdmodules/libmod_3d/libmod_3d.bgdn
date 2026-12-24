@@ -1,7 +1,7 @@
 # libmod_3d.bgdn - generado por bgd3/gen_native.py: no editar
-@libdir ${DIR}/..
+@libdir /home/ruben/BennuGD3/bgdmodules/libmod_3d
 @lib g3dnative
-@ldflags -Wl,-rpath,${DIR}/..
+@ldflags -Wl,-rpath,/home/ruben/BennuGD3/bgdmodules/libmod_3d
 
 @init
     { void g3d_native_init( const int64_t * ); static const int64_t o[] = { $loc(csubtype), $loc(x), $loc(y), $loc(z), $loc(angle_x), $loc(angle_y), $loc(angle_z), $loc(size), $loc(size_x), $loc(size_y), $loc(size_z), $loc(entity), $loc(target_x), $loc(target_y), $loc(target_z), $loc(fov), $loc(intensity), $loc(range), $loc(cone_angle), $loc(wind), $loc(draw_dist), $loc(solid), $loc(water.waves), $loc(water.wave_len), $loc(water.wave_speed), $loc(water.foam), $loc(water.surf), $loc(water.splash), $loc(water.evaporation), $loc(water.flow), $loc(alpha), $loc(color_r), $loc(color_g), $loc(color_b), $loc(blendmode), $loc(custom_blendmode.src_rgb), $loc(custom_blendmode.dst_rgb), $loc(custom_blendmode.src_alpha), $loc(custom_blendmode.dst_alpha), $loc(custom_blendmode.equation_rgb), $loc(custom_blendmode.equation_alpha), $loc(file), $loc(graph), $loc(flags), $loc(sprite.cols), $loc(sprite.rows), $loc(sprite.frame) }; g3d_native_init( o ); }
@@ -86,6 +86,9 @@ int64_t bgdn_w_g3d_camera_safe_distance_bgd( bgc_instance * me, int64_t * p );
 @helper bgdn_w_g3d_camera_set_active_bgd
 int64_t bgdn_w_g3d_camera_set_active_bgd( bgc_instance * me, int64_t * p );
 @end
+@helper bgdn_w_g3d_camera_set_clip_bgd
+int64_t bgdn_w_g3d_camera_set_clip_bgd( bgc_instance * me, int64_t * p );
+@end
 @helper bgdn_w_g3d_camera_set_fov_bgd
 int64_t bgdn_w_g3d_camera_set_fov_bgd( bgc_instance * me, int64_t * p );
 @end
@@ -94,6 +97,24 @@ int64_t bgdn_w_g3d_camera_set_position_bgd( bgc_instance * me, int64_t * p );
 @end
 @helper bgdn_w_g3d_camera_set_projection_bgd
 int64_t bgdn_w_g3d_camera_set_projection_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_cascade_add_bgd
+int64_t bgdn_w_g3d_cascade_add_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_cascade_clear_bgd
+int64_t bgdn_w_g3d_cascade_clear_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_cascade_remove_bgd
+int64_t bgdn_w_g3d_cascade_remove_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_cascade_set_color_bgd
+int64_t bgdn_w_g3d_cascade_set_color_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_cascade_set_launch_bgd
+int64_t bgdn_w_g3d_cascade_set_launch_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_cascade_set_style_bgd
+int64_t bgdn_w_g3d_cascade_set_style_bgd( bgc_instance * me, int64_t * p );
 @end
 @helper bgdn_w_g3d_char_clear_all_bgd
 int64_t bgdn_w_g3d_char_clear_all_bgd( bgc_instance * me, int64_t * p );
@@ -248,6 +269,15 @@ int64_t bgdn_w_g3d_entity_set_mesh_bgd( bgc_instance * me, int64_t * p );
 @helper bgdn_w_g3d_entity_set_parent_bgd
 int64_t bgdn_w_g3d_entity_set_parent_bgd( bgc_instance * me, int64_t * p );
 @end
+@helper bgdn_w_g3d_entity_set_part_axis_bgd
+int64_t bgdn_w_g3d_entity_set_part_axis_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_entity_set_part_emissive_bgd
+int64_t bgdn_w_g3d_entity_set_part_emissive_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_entity_set_part_turn_bgd
+int64_t bgdn_w_g3d_entity_set_part_turn_bgd( bgc_instance * me, int64_t * p );
+@end
 @helper bgdn_w_g3d_entity_set_position_bgd
 int64_t bgdn_w_g3d_entity_set_position_bgd( bgc_instance * me, int64_t * p );
 @end
@@ -259,6 +289,9 @@ int64_t bgdn_w_g3d_entity_set_scale_bgd( bgc_instance * me, int64_t * p );
 @end
 @helper bgdn_w_g3d_entity_set_shadow_bgd
 int64_t bgdn_w_g3d_entity_set_shadow_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_entity_set_snow_bgd
+int64_t bgdn_w_g3d_entity_set_snow_bgd( bgc_instance * me, int64_t * p );
 @end
 @helper bgdn_w_g3d_entity_set_xray_bgd
 int64_t bgdn_w_g3d_entity_set_xray_bgd( bgc_instance * me, int64_t * p );
@@ -326,6 +359,9 @@ int64_t bgdn_w_g3d_fx_clear_bgd( bgc_instance * me, int64_t * p );
 @helper bgdn_w_g3d_fx_emit_bgd
 int64_t bgdn_w_g3d_fx_emit_bgd( bgc_instance * me, int64_t * p );
 @end
+@helper bgdn_w_g3d_get_time_scale_bgd
+int64_t bgdn_w_g3d_get_time_scale_bgd( bgc_instance * me, int64_t * p );
+@end
 @helper bgdn_w_g3d_gltf_set_chunking_bgd
 int64_t bgdn_w_g3d_gltf_set_chunking_bgd( bgc_instance * me, int64_t * p );
 @end
@@ -358,6 +394,9 @@ int64_t bgdn_w_g3d_instances_set_bgd( bgc_instance * me, int64_t * p );
 @end
 @helper bgdn_w_g3d_instances_set_distance_bgd
 int64_t bgdn_w_g3d_instances_set_distance_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_instances_set_lod_bgd
+int64_t bgdn_w_g3d_instances_set_lod_bgd( bgc_instance * me, int64_t * p );
 @end
 @helper bgdn_w_g3d_instances_set_wind_bgd
 int64_t bgdn_w_g3d_instances_set_wind_bgd( bgc_instance * me, int64_t * p );
@@ -433,6 +472,9 @@ int64_t bgdn_w_g3d_material_create_bgd( bgc_instance * me, int64_t * p );
 @end
 @helper bgdn_w_g3d_material_set_color_bgd
 int64_t bgdn_w_g3d_material_set_color_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_material_set_emissive_bgd
+int64_t bgdn_w_g3d_material_set_emissive_bgd( bgc_instance * me, int64_t * p );
 @end
 @helper bgdn_w_g3d_material_set_map_bgd
 int64_t bgdn_w_g3d_material_set_map_bgd( bgc_instance * me, int64_t * p );
@@ -737,6 +779,18 @@ int64_t bgdn_w_g3d_particles_set_color_bgd( bgc_instance * me, int64_t * p );
 @helper bgdn_w_g3d_particles_set_floor_bgd
 int64_t bgdn_w_g3d_particles_set_floor_bgd( bgc_instance * me, int64_t * p );
 @end
+@helper bgdn_w_g3d_particles_set_origin_bgd
+int64_t bgdn_w_g3d_particles_set_origin_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_particles_set_rate_bgd
+int64_t bgdn_w_g3d_particles_set_rate_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_particles_set_style_bgd
+int64_t bgdn_w_g3d_particles_set_style_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_particles_set_velocity_bgd
+int64_t bgdn_w_g3d_particles_set_velocity_bgd( bgc_instance * me, int64_t * p );
+@end
 @helper bgdn_w_g3d_physics_body_create_bgd
 int64_t bgdn_w_g3d_physics_body_create_bgd( bgc_instance * me, int64_t * p );
 @end
@@ -832,6 +886,57 @@ int64_t bgdn_w_g3d_render_height_bgd( bgc_instance * me, int64_t * p );
 @end
 @helper bgdn_w_g3d_render_width_bgd
 int64_t bgdn_w_g3d_render_width_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_replay_apply_bgd
+int64_t bgdn_w_g3d_replay_apply_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_replay_capture_bgd
+int64_t bgdn_w_g3d_replay_capture_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_replay_clear_bgd
+int64_t bgdn_w_g3d_replay_clear_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_replay_frames_bgd
+int64_t bgdn_w_g3d_replay_frames_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_replay_get_bgd
+int64_t bgdn_w_g3d_replay_get_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_replay_get_step_bgd
+int64_t bgdn_w_g3d_replay_get_step_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_replay_info_bgd
+int64_t bgdn_w_g3d_replay_info_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_replay_length_bgd
+int64_t bgdn_w_g3d_replay_length_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_replay_load_bgd
+int64_t bgdn_w_g3d_replay_load_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_replay_peek_bgd
+int64_t bgdn_w_g3d_replay_peek_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_replay_rec_bgd
+int64_t bgdn_w_g3d_replay_rec_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_replay_recording_bgd
+int64_t bgdn_w_g3d_replay_recording_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_replay_save_bgd
+int64_t bgdn_w_g3d_replay_save_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_replay_start_bgd
+int64_t bgdn_w_g3d_replay_start_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_replay_stop_bgd
+int64_t bgdn_w_g3d_replay_stop_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_replay_track_bgd
+int64_t bgdn_w_g3d_replay_track_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_replay_value_bgd
+int64_t bgdn_w_g3d_replay_value_bgd( bgc_instance * me, int64_t * p );
 @end
 @helper bgdn_w_g3d_rigidbody_angle_x_bgd
 int64_t bgdn_w_g3d_rigidbody_angle_x_bgd( bgc_instance * me, int64_t * p );
@@ -1163,6 +1268,9 @@ int64_t bgdn_w_g3d_set_exposure_range_bgd( bgc_instance * me, int64_t * p );
 @helper bgdn_w_g3d_set_fog_bgd
 int64_t bgdn_w_g3d_set_fog_bgd( bgc_instance * me, int64_t * p );
 @end
+@helper bgdn_w_g3d_set_fog_sky_bgd
+int64_t bgdn_w_g3d_set_fog_sky_bgd( bgc_instance * me, int64_t * p );
+@end
 @helper bgdn_w_g3d_set_fsr3_bgd
 int64_t bgdn_w_g3d_set_fsr3_bgd( bgc_instance * me, int64_t * p );
 @end
@@ -1225,6 +1333,9 @@ int64_t bgdn_w_g3d_set_sun_bgd( bgc_instance * me, int64_t * p );
 @end
 @helper bgdn_w_g3d_set_taa_bgd
 int64_t bgdn_w_g3d_set_taa_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_set_time_scale_bgd
+int64_t bgdn_w_g3d_set_time_scale_bgd( bgc_instance * me, int64_t * p );
 @end
 @helper bgdn_w_g3d_set_tonemap_bgd
 int64_t bgdn_w_g3d_set_tonemap_bgd( bgc_instance * me, int64_t * p );
@@ -1448,8 +1559,14 @@ int64_t bgdn_w_g3d_water_set_color_bgd( bgc_instance * me, int64_t * p );
 @helper bgdn_w_g3d_water_set_enabled_bgd
 int64_t bgdn_w_g3d_water_set_enabled_bgd( bgc_instance * me, int64_t * p );
 @end
+@helper bgdn_w_g3d_water_set_field_max_bgd
+int64_t bgdn_w_g3d_water_set_field_max_bgd( bgc_instance * me, int64_t * p );
+@end
 @helper bgdn_w_g3d_water_set_foam_bgd
 int64_t bgdn_w_g3d_water_set_foam_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_water_set_inland_bgd
+int64_t bgdn_w_g3d_water_set_inland_bgd( bgc_instance * me, int64_t * p );
 @end
 @helper bgdn_w_g3d_water_set_ocean_bgd
 int64_t bgdn_w_g3d_water_set_ocean_bgd( bgc_instance * me, int64_t * p );
@@ -1508,6 +1625,9 @@ int64_t bgdn_w_g3d_watersim_settle_bgd( bgc_instance * me, int64_t * p );
 @helper bgdn_w_g3d_weather_cover_bgd
 int64_t bgdn_w_g3d_weather_cover_bgd( bgc_instance * me, int64_t * p );
 @end
+@helper bgdn_w_g3d_weather_hole_bgd
+int64_t bgdn_w_g3d_weather_hole_bgd( bgc_instance * me, int64_t * p );
+@end
 @helper bgdn_w_g3d_weather_puddle_bgd
 int64_t bgdn_w_g3d_weather_puddle_bgd( bgc_instance * me, int64_t * p );
 @end
@@ -1516,6 +1636,9 @@ int64_t bgdn_w_g3d_weather_set_bgd( bgc_instance * me, int64_t * p );
 @end
 @helper bgdn_w_g3d_weather_shelter_bgd
 int64_t bgdn_w_g3d_weather_shelter_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_weather_snow_bgd
+int64_t bgdn_w_g3d_weather_snow_bgd( bgc_instance * me, int64_t * p );
 @end
 @helper bgdn_w_g3d_weather_style_bgd
 int64_t bgdn_w_g3d_weather_style_bgd( bgc_instance * me, int64_t * p );
@@ -1595,6 +1718,7 @@ G3D_CAMERA_SET_POSITION            IFFF         : @wrap g3d_camera_set_position_
 G3D_CAMERA_LOOK_AT                 IFFFFFF      : @wrap g3d_camera_look_at_bgd
 G3D_CAMERA_SET_PROJECTION          II           : @wrap g3d_camera_set_projection_bgd
 G3D_CAMERA_SET_FOV                 IF           : @wrap g3d_camera_set_fov_bgd
+G3D_CAMERA_SET_CLIP                IFF          : @wrap g3d_camera_set_clip_bgd
 G3D_LOAD_GLTF                      S            : @wrap g3d_model_load_gltf_bgd
 G3D_MODEL_UNLOAD                   I            : @wrap g3d_model_unload_bgd
 G3D_LOAD_TR                        S            : @wrap g3d_load_tr_bgd
@@ -1684,12 +1808,17 @@ G3D_MATERIAL_CREATE                -            : @wrap g3d_material_create_bgd
 G3D_MATERIAL_SET_COLOR             IFFFF        : @wrap g3d_material_set_color_bgd
 G3D_MATERIAL_SET_METALLIC          IF           : @wrap g3d_material_set_metallic_bgd
 G3D_MATERIAL_SET_ROUGHNESS         IF           : @wrap g3d_material_set_roughness_bgd
+G3D_MATERIAL_SET_EMISSIVE          IFFF         : @wrap g3d_material_set_emissive_bgd
+G3D_ENTITY_SET_PART_EMISSIVE       ISFFF        : @wrap g3d_entity_set_part_emissive_bgd
+G3D_ENTITY_SET_PART_TURN           ISFF         : @wrap g3d_entity_set_part_turn_bgd
+G3D_ENTITY_SET_PART_AXIS           ISFFFFFFF    : @wrap g3d_entity_set_part_axis_bgd
 G3D_PHYSICS_BODY_CREATE            IIFF         : @wrap g3d_physics_body_create_bgd
 G3D_PHYSICS_BODY_SET_VELOCITY      IFFF         : @wrap g3d_physics_body_set_velocity_bgd
 G3D_PHYSICS_STEP                   F            : @wrap g3d_physics_step_bgd
 G3D_SET_CLEAR_COLOR                FFFF         : @wrap g3d_set_clear_color_bgd
 G3D_SET_AMBIENT_LIGHT              FFFF         : @wrap g3d_set_ambient_light_bgd
 G3D_SET_FOG                        IFFFFF       : @wrap g3d_set_fog_bgd
+G3D_SET_FOG_SKY                    F            : @wrap g3d_set_fog_sky_bgd
 G3D_SKY_SET_GRADIENT               FFFFFF       : @wrap g3d_sky_set_gradient_bgd
 G3D_SKY_SET_CLOUDS                 FF           : @wrap g3d_sky_set_clouds_bgd
 G3D_SKY_SET_LOW_CLOUDS             FFFF         : @wrap g3d_sky_set_low_clouds_bgd
@@ -1833,6 +1962,7 @@ G3D_SET_SSAO                       IFF          : @wrap g3d_set_ssao_bgd
 G3D_WATER_SET_SSR                  IF           : @wrap g3d_water_set_ssr_bgd
 G3D_SET_UNDERWATER                 IFFFF        : @wrap g3d_set_underwater_bgd
 G3D_WATER_SET_OCEAN                FFF          : @wrap g3d_water_set_ocean_bgd
+G3D_WATER_SET_FIELD_MAX            I            : @wrap g3d_water_set_field_max_bgd
 G3D_WATER_SET_TESSELLATION         I            : @wrap g3d_water_set_tessellation_bgd
 G3D_WATER_SET_SURF                 FFFF         : @wrap g3d_water_set_surf_bgd
 G3D_WATER_SET_SURF_WAVE            FF           : @wrap g3d_water_set_surf_wave_bgd
@@ -1848,6 +1978,7 @@ G3D_TRIANGLES                      -            : @wrap g3d_triangles_bgd
 G3D_CULLED                         -            : @wrap g3d_culled_bgd
 G3D_WATERSIM_SET_EVAPORATION       F            : @wrap g3d_watersim_set_evaporation_bgd
 G3D_WATER_SET_CAUSTICS             F            : @wrap g3d_water_set_caustics_bgd
+G3D_WATER_SET_INLAND               F            : @wrap g3d_water_set_inland_bgd
 G3D_WATER_SET_UNDERWATER_LOOK      FF           : @wrap g3d_water_set_underwater_look_bgd
 G3D_FIRE_ADD                       FFFF         : @wrap g3d_fire_add_bgd
 G3D_FIRE_CLEAR                     -            : @wrap g3d_fire_clear_bgd
@@ -1958,6 +2089,7 @@ G3D_WORLDGEN_TILE_FREE             I            : @wrap g3d_worldgen_tile_free_b
 G3D_WORLDGEN_SET_WATER_DEPTH       F            : @wrap g3d_worldgen_set_water_depth_bgd
 G3D_WORLDGEN_SET_BIOME_TEXTURES    IIIIF        : @wrap g3d_worldgen_set_biome_textures_bgd
 G3D_INSTANCES_SET_DISTANCE         IF           : @wrap g3d_instances_set_distance_bgd
+G3D_INSTANCES_SET_LOD              IF           : @wrap g3d_instances_set_lod_bgd
 G3D_INSTANCES_CLEAR                I            : @wrap g3d_instances_clear_bgd
 G3D_INSTANCES_COUNT                I            : @wrap g3d_instances_count_bgd
 G3D_SCATTER_MODEL                  IIIFFFFI     : @wrap g3d_scatter_model_bgd
@@ -2021,6 +2153,34 @@ G3D_ROPE_LOAD                      IIF          : @wrap g3d_rope_load_bgd
 G3D_ROPE_SET_WIND                  IFFFF        : @wrap g3d_rope_set_wind_bgd
 G3D_ROPE_DESTROY                   I            : @wrap g3d_rope_destroy_bgd
 G3D_FLOW_ADD                       FFFFFFFFF    : @wrap g3d_flow_add_bgd
+G3D_CASCADE_ADD                    FFFFFFF      : @wrap g3d_cascade_add_bgd
+G3D_CASCADE_SET_STYLE              IFFF         : @wrap g3d_cascade_set_style_bgd
+G3D_CASCADE_SET_LAUNCH             IF           : @wrap g3d_cascade_set_launch_bgd
+G3D_SET_TIME_SCALE                 F            : @wrap g3d_set_time_scale_bgd
+G3D_GET_TIME_SCALE                 -            : @wrap g3d_get_time_scale_bgd
+G3D_WEATHER_SNOW                   F            : @wrap g3d_weather_snow_bgd
+G3D_WEATHER_HOLE                   FFFF         : @wrap g3d_weather_hole_bgd
+G3D_ENTITY_SET_SNOW                IF           : @wrap g3d_entity_set_snow_bgd
+G3D_REPLAY_REC                     IIF          : @wrap g3d_replay_rec_bgd
+G3D_REPLAY_TRACK                   II           : @wrap g3d_replay_track_bgd
+G3D_REPLAY_VALUE                   IF           : @wrap g3d_replay_value_bgd
+G3D_REPLAY_CAPTURE                 F            : @wrap g3d_replay_capture_bgd
+G3D_REPLAY_STOP                    -            : @wrap g3d_replay_stop_bgd
+G3D_REPLAY_CLEAR                   -            : @wrap g3d_replay_clear_bgd
+G3D_REPLAY_RECORDING               -            : @wrap g3d_replay_recording_bgd
+G3D_REPLAY_SAVE                    SS           : @wrap g3d_replay_save_bgd
+G3D_REPLAY_LOAD                    S            : @wrap g3d_replay_load_bgd
+G3D_REPLAY_INFO                    -            : @wrap g3d_replay_info_bgd
+G3D_REPLAY_PEEK                    S            : @wrap g3d_replay_peek_bgd
+G3D_REPLAY_START                   -            : @wrap g3d_replay_start_bgd
+G3D_REPLAY_LENGTH                  -            : @wrap g3d_replay_length_bgd
+G3D_REPLAY_FRAMES                  -            : @wrap g3d_replay_frames_bgd
+G3D_REPLAY_APPLY                   F            : @wrap g3d_replay_apply_bgd
+G3D_REPLAY_GET                     IF           : @wrap g3d_replay_get_bgd
+G3D_REPLAY_GET_STEP                IF           : @wrap g3d_replay_get_step_bgd
+G3D_CASCADE_SET_COLOR              IFFF         : @wrap g3d_cascade_set_color_bgd
+G3D_CASCADE_REMOVE                 I            : @wrap g3d_cascade_remove_bgd
+G3D_CASCADE_CLEAR                  -            : @wrap g3d_cascade_clear_bgd
 G3D_FLOW_ADD_RIVER                 IFFFFFFFF    : @wrap g3d_flow_add_river_bgd
 G3D_FLOW_SET_TEXTURE               I            : @wrap g3d_flow_set_texture_bgd
 G3D_FLOW_SET_COLOR                 FFF          : @wrap g3d_flow_set_color_bgd
@@ -2033,6 +2193,10 @@ G3D_PARTICLES_CREATE               FFFFFFFFFFFFFI : @wrap g3d_particles_create_b
 G3D_PARTICLES_SET_COLOR            IFFF         : @wrap g3d_particles_set_color_bgd
 G3D_PARTICLES_SET_FLOOR            IF           : @wrap g3d_particles_set_floor_bgd
 G3D_PARTICLES_CLEAR                -            : @wrap g3d_particles_clear_bgd
+G3D_PARTICLES_SET_ORIGIN           IFFF         : @wrap g3d_particles_set_origin_bgd
+G3D_PARTICLES_SET_VELOCITY         IFFF         : @wrap g3d_particles_set_velocity_bgd
+G3D_PARTICLES_SET_RATE             IF           : @wrap g3d_particles_set_rate_bgd
+G3D_PARTICLES_SET_STYLE            IFF          : @wrap g3d_particles_set_style_bgd
 G3D_RAYCAST                        FFFFFFPPP    : @wrap g3d_raycast_bgd
 G3D_PRIMITIVE_CUBE                 -            : @wrap g3d_primitive_cube_bgd
 G3D_PRIMITIVE_COLUMN               I            : @wrap g3d_primitive_column_bgd
