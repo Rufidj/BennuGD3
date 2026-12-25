@@ -269,6 +269,18 @@ int64_t bgdn_w_g3d_entity_set_mesh_bgd( bgc_instance * me, int64_t * p );
 @helper bgdn_w_g3d_entity_set_parent_bgd
 int64_t bgdn_w_g3d_entity_set_parent_bgd( bgc_instance * me, int64_t * p );
 @end
+@helper bgdn_w_g3d_entity_dent_bgd
+int64_t bgdn_w_g3d_entity_dent_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_entity_dent_local_bgd
+int64_t bgdn_w_g3d_entity_dent_local_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_entity_dent_prepare_bgd
+int64_t bgdn_w_g3d_entity_dent_prepare_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_entity_dent_reset_bgd
+int64_t bgdn_w_g3d_entity_dent_reset_bgd( bgc_instance * me, int64_t * p );
+@end
 @helper bgdn_w_g3d_entity_set_part_axis_bgd
 int64_t bgdn_w_g3d_entity_set_part_axis_bgd( bgc_instance * me, int64_t * p );
 @end
@@ -367,6 +379,9 @@ int64_t bgdn_w_g3d_gltf_set_chunking_bgd( bgc_instance * me, int64_t * p );
 @end
 @helper bgdn_w_g3d_gltf_set_recenter_bgd
 int64_t bgdn_w_g3d_gltf_set_recenter_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_gpu_integrated_bgd
+int64_t bgdn_w_g3d_gpu_integrated_bgd( bgc_instance * me, int64_t * p );
 @end
 @helper bgdn_w_g3d_ibl_refresh_bgd
 int64_t bgdn_w_g3d_ibl_refresh_bgd( bgc_instance * me, int64_t * p );
@@ -1250,6 +1265,9 @@ int64_t bgdn_w_g3d_set_clear_color_bgd( bgc_instance * me, int64_t * p );
 @helper bgdn_w_g3d_set_culling_bgd
 int64_t bgdn_w_g3d_set_culling_bgd( bgc_instance * me, int64_t * p );
 @end
+@helper bgdn_w_g3d_set_detail_cull_bgd
+int64_t bgdn_w_g3d_set_detail_cull_bgd( bgc_instance * me, int64_t * p );
+@end
 @helper bgdn_w_g3d_set_dlss_bgd
 int64_t bgdn_w_g3d_set_dlss_bgd( bgc_instance * me, int64_t * p );
 @end
@@ -1604,6 +1622,12 @@ int64_t bgdn_w_g3d_water_set_waves_bgd( bgc_instance * me, int64_t * p );
 @helper bgdn_w_g3d_water_splash_bgd
 int64_t bgdn_w_g3d_water_splash_bgd( bgc_instance * me, int64_t * p );
 @end
+@helper bgdn_w_g3d_water_volume_add_bgd
+int64_t bgdn_w_g3d_water_volume_add_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_water_volume_clear_bgd
+int64_t bgdn_w_g3d_water_volume_clear_bgd( bgc_instance * me, int64_t * p );
+@end
 @helper bgdn_w_g3d_waterfall_add_bgd
 int64_t bgdn_w_g3d_waterfall_add_bgd( bgc_instance * me, int64_t * p );
 @end
@@ -1812,6 +1836,10 @@ G3D_MATERIAL_SET_EMISSIVE          IFFF         : @wrap g3d_material_set_emissiv
 G3D_ENTITY_SET_PART_EMISSIVE       ISFFF        : @wrap g3d_entity_set_part_emissive_bgd
 G3D_ENTITY_SET_PART_TURN           ISFF         : @wrap g3d_entity_set_part_turn_bgd
 G3D_ENTITY_SET_PART_AXIS           ISFFFFFFF    : @wrap g3d_entity_set_part_axis_bgd
+G3D_ENTITY_DENT                    ISFFFFFFFFF  : @wrap g3d_entity_dent_bgd
+G3D_ENTITY_DENT_RESET              I            : @wrap g3d_entity_dent_reset_bgd
+G3D_ENTITY_DENT_PREPARE            IS           : @wrap g3d_entity_dent_prepare_bgd
+G3D_ENTITY_DENT_LOCAL              ISFFFFFFFFF  : @wrap g3d_entity_dent_local_bgd
 G3D_PHYSICS_BODY_CREATE            IIFF         : @wrap g3d_physics_body_create_bgd
 G3D_PHYSICS_BODY_SET_VELOCITY      IFFF         : @wrap g3d_physics_body_set_velocity_bgd
 G3D_PHYSICS_STEP                   F            : @wrap g3d_physics_step_bgd
@@ -1980,6 +2008,8 @@ G3D_WATERSIM_SET_EVAPORATION       F            : @wrap g3d_watersim_set_evapora
 G3D_WATER_SET_CAUSTICS             F            : @wrap g3d_water_set_caustics_bgd
 G3D_WATER_SET_INLAND               F            : @wrap g3d_water_set_inland_bgd
 G3D_WATER_SET_UNDERWATER_LOOK      FF           : @wrap g3d_water_set_underwater_look_bgd
+G3D_WATER_VOLUME_ADD               FFFFFFFFFFF  : @wrap g3d_water_volume_add_bgd
+G3D_WATER_VOLUME_CLEAR             -            : @wrap g3d_water_volume_clear_bgd
 G3D_FIRE_ADD                       FFFF         : @wrap g3d_fire_add_bgd
 G3D_FIRE_CLEAR                     -            : @wrap g3d_fire_clear_bgd
 G3D_FX_EMIT                        IIFFFFFFFFFFFFFF : @wrap g3d_fx_emit_bgd
