@@ -1456,6 +1456,7 @@ int rhi_vk_available(void) {
 #endif
 }
 const char *rhi_vk_device_name(void) { return V.ready ? V.props.deviceName : ""; }
+int rhi_vk_device_type(void) { return V.ready ? (int)V.props.deviceType : -1; }
 int rhi_vk_has_compute(void) { return V.ready && !getenv("G3D_VK_NOCOMPUTE"); }      /* compute e imagenes de almacenamiento (Vulkan 1.3 los trae siempre) */
 int rhi_vk_has_tessellation(void) { return V.ready && V.has_tess && !getenv("G3D_VK_NOTESS"); }
 int rhi_vk_max_texture_size(void) { return V.ready ? (int)V.props.limits.maxImageDimension2D : 0; }

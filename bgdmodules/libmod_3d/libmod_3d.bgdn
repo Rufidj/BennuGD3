@@ -2243,5 +2243,7 @@ G3D_MODEL_SUBMESH_MATERIAL         II           : @wrap g3d_model_submesh_materi
 G3D_SET_AUTO_RELIEF                F            : @wrap g3d_set_auto_relief_bgd
 G3D_SET_RAYTRACING                 I            : @wrap g3d_set_raytracing_bgd
 G3D_RAYTRACING_AVAILABLE           -            : @wrap g3d_raytracing_available_bgd
+G3D_GPU_INTEGRATED                 -            : @wrap g3d_gpu_integrated_bgd
+G3D_SET_DETAIL_CULL                F            : @wrap g3d_set_detail_cull_bgd
 G3D_SET_AUTO_LIGHTS                F            : @wrap g3d_set_auto_lights_bgd
 G3D_SET_SKY_OCCLUSION              F            : @wrap g3d_set_sky_occlusion_bgd
