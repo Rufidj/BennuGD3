@@ -1304,6 +1304,9 @@ int64_t g3dn_set_lens( float p0, float p1, float p2 );
 @helper g3dn_set_lod
 int64_t g3dn_set_lod( float p0 );
 @end
+@helper g3dn_set_log_level
+int64_t g3dn_set_log_level( int64_t p0 );
+@end
 @helper g3dn_set_lut
 int64_t g3dn_set_lut( const char * p0, float p1 );
 @end
@@ -2320,3 +2323,4 @@ G3D_SET_AUTO_LIGHTS                F            : g3dn_set_auto_lights( $0 )
 G3D_ERROR                          -            : @wrap g3d_error_bgd
 G3D_SET_STRICT                     I            : g3dn_set_strict( $0 )
 G3D_SET_SKY_OCCLUSION              F            : g3dn_set_sky_occlusion( $0 )
+G3D_SET_LOG_LEVEL                  I            : g3dn_set_log_level( $0 )
