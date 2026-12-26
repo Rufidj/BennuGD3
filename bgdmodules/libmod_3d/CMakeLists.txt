@@ -3,7 +3,7 @@
 #
 #   mod3_3d      el modulo para bgd3i (import "libmod_3d")
 #   g3dnative    el mismo motor y los mismos envoltorios, enlazado solo contra libbgd3core, para `bgd3c -t c`:
-#                libmod_3d.bgdn (generado por src/bgd3/gen_native.py) traduce cada llamada con @wrap.
+#                libmod_3d.bgdn (generado por src/bgd3/gen_native.py) llama a g3dn_*() con firma C.
 #
 # Dibuja con el renderer de SDL_gpu que use BennuGD3: con OpenGL, dentro de su contexto; con Vulkan, con su mismo dispositivo
 # (GPU_SetVulkanDeviceRequest al cargarse, para tener Vulkan 1.3) en una imagen propia que se dibuja como un grafico.
@@ -38,22 +38,22 @@ endif()
 
 include(${G3D_SRC}/libmod_3d_sources.cmake)
 list(TRANSFORM SOURCES_LIBMOD_3D PREPEND "${G3D_SRC}/")
-list(APPEND SOURCES_LIBMOD_3D ${CMAKE_CURRENT_LIST_DIR}/rhi/g_rhi.c)     # RHI (copia de libbggpu de BennuGD2)
+list(APPEND SOURCES_LIBMOD_3D ${G3D_SRC}/rhi/g_rhi.c)     # RHI del propio modulo (src/rhi)
 
 # Vulkan: el 3D dibuja con el dispositivo del renderer Vulkan de sdl-gpu (GPU_SetVulkanDeviceRequest / GPU_GetVulkanContext).
-# rhi/vulkan es el backend Vulkan del RHI de BennuGD2 (libbggpu/vulkan) y rhi/vulkan-sdk, volk y las cabeceras de Vulkan
-# (vendor/vulkan de BennuGD2). Se carga en ejecucion con volk: no hace falta libvulkan para compilar.
+# src/rhi/vulkan es el backend Vulkan del RHI y src/third_party/vulkan, volk y las cabeceras de Vulkan.
+# Se carga en ejecucion con volk: no hace falta libvulkan para compilar.
 option(G3D_VULKAN "libmod_3d: dibujar con el Vulkan de BennuGD3" ON)
 if(G3D_VULKAN AND NOT APPLE)
-    list(APPEND SOURCES_LIBMOD_3D ${CMAKE_CURRENT_LIST_DIR}/rhi/vulkan/g_rhi_vk.c ${CMAKE_CURRENT_LIST_DIR}/rhi/vulkan-sdk/volk.c)
+    list(APPEND SOURCES_LIBMOD_3D ${G3D_SRC}/rhi/vulkan/g_rhi_vk.c ${G3D_SRC}/third_party/vulkan/volk.c)
     set(G3D_VK ON)
 endif()
-set_source_files_properties(${G3D_SRC}/libmod_3d_shader.c ${G3D_SRC}/libmod_3d_fsr.c ${G3D_SRC}/libmod_3d_smaa.c ${G3D_SRC}/ufbx.c
+set_source_files_properties(${G3D_SRC}/libmod_3d_shader.c ${G3D_SRC}/libmod_3d_fsr.c ${G3D_SRC}/libmod_3d_smaa.c ${G3D_SRC}/third_party/ufbx.c
                             PROPERTIES LANGUAGE CXX)
 
-# Jolt (fisica), incluido en src/jolt
+# Jolt (fisica), incluido en src/third_party/jolt
 option(G3D_USE_JOLT "libmod_3d: fisica con Jolt" ON)
-if(G3D_USE_JOLT AND EXISTS ${G3D_SRC}/jolt/Build/CMakeLists.txt)
+if(G3D_USE_JOLT AND EXISTS ${G3D_SRC}/third_party/jolt/Build/CMakeLists.txt)
     list(APPEND SOURCES_LIBMOD_3D ${G3D_SRC}/libmod_3d_jolt.cpp)
     set(TARGET_UNIT_TESTS OFF CACHE BOOL "" FORCE)
     set(TARGET_HELLO_WORLD OFF CACHE BOOL "" FORCE)
@@ -64,12 +64,12 @@ if(G3D_USE_JOLT AND EXISTS ${G3D_SRC}/jolt/Build/CMakeLists.txt)
     set(JPH_USE_DX12 OFF CACHE BOOL "" FORCE)
     set(INTERPROCEDURAL_OPTIMIZATION OFF CACHE BOOL "" FORCE)
     set(CMAKE_POSITION_INDEPENDENT_CODE ON)
-    add_subdirectory(${G3D_SRC}/jolt/Build ${CMAKE_CURRENT_BINARY_DIR}/jolt EXCLUDE_FROM_ALL)
+    add_subdirectory(${G3D_SRC}/third_party/jolt/Build ${CMAKE_CURRENT_BINARY_DIR}/jolt EXCLUDE_FROM_ALL)
     set_target_properties(Jolt PROPERTIES POSITION_INDEPENDENT_CODE ON INTERPROCEDURAL_OPTIMIZATION OFF)
     set(G3D_JOLT ON)
 endif()
 
-set(G3D_INCLUDES ${G3D_SRC} ${CMAKE_CURRENT_LIST_DIR}/rhi
+set(G3D_INCLUDES ${G3D_SRC} ${G3D_SRC}/rhi
     ${CMAKE_SOURCE_DIR}/bgdcore/include ${BGC_SDL_GPU_INCLUDE_DIR}
     ${SDL2_INCLUDE_DIR} ${SDL2_INCLUDE_DIRS} ${G3D_IMAGE_INCLUDE_DIRS} ${INCLUDE_DIRECTORIES})
 set(G3D_LIBS ${BGC_SDL_GPU_LIBRARY} ${SDL2_LIBRARY} ${SDL2_LIBRARIES} ${G3D_IMAGE_LINK_LIBRARIES} ${OPENGL_LIBRARIES})
@@ -93,7 +93,7 @@ function(g3d_target t)
     target_include_directories(${t} PRIVATE ${G3D_INCLUDES})
     if(G3D_VK)
         target_compile_definitions(${t} PRIVATE G3D_HAVE_VULKAN)
-        target_include_directories(${t} PRIVATE ${CMAKE_CURRENT_LIST_DIR}/rhi/vulkan-sdk)
+        target_include_directories(${t} PRIVATE ${G3D_SRC}/third_party/vulkan)
         target_link_libraries(${t} ${CMAKE_DL_LIBS})
     endif()
     target_link_libraries(${t} ${G3D_LIBS})
