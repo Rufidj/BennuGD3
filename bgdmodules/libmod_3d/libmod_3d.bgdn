@@ -314,6 +314,9 @@ int64_t bgdn_w_g3d_entity_set_xray_bgd( bgc_instance * me, int64_t * p );
 @helper bgdn_w_g3d_entity_spawn_bgd
 int64_t bgdn_w_g3d_entity_spawn_bgd( bgc_instance * me, int64_t * p );
 @end
+@helper bgdn_w_g3d_error_bgd
+int64_t bgdn_w_g3d_error_bgd( bgc_instance * me, int64_t * p );
+@end
 @helper bgdn_w_g3d_fbx_set_recenter_bgd
 int64_t bgdn_w_g3d_fbx_set_recenter_bgd( bgc_instance * me, int64_t * p );
 @end
@@ -1349,6 +1352,9 @@ int64_t bgdn_w_g3d_set_spawn_parent_bgd( bgc_instance * me, int64_t * p );
 @helper bgdn_w_g3d_set_ssao_bgd
 int64_t bgdn_w_g3d_set_ssao_bgd( bgc_instance * me, int64_t * p );
 @end
+@helper bgdn_w_g3d_set_strict_bgd
+int64_t bgdn_w_g3d_set_strict_bgd( bgc_instance * me, int64_t * p );
+@end
 @helper bgdn_w_g3d_set_sun_bgd
 int64_t bgdn_w_g3d_set_sun_bgd( bgc_instance * me, int64_t * p );
 @end
@@ -2308,4 +2314,6 @@ G3D_RAYTRACING_AVAILABLE           -            : @wrap g3d_raytracing_available
 G3D_GPU_INTEGRATED                 -            : @wrap g3d_gpu_integrated_bgd
 G3D_SET_DETAIL_CULL                F            : @wrap g3d_set_detail_cull_bgd
 G3D_SET_AUTO_LIGHTS                F            : @wrap g3d_set_auto_lights_bgd
+G3D_ERROR                          -            : @wrap g3d_error_bgd
+G3D_SET_STRICT                     I            : @wrap g3d_set_strict_bgd
 G3D_SET_SKY_OCCLUSION              F            : @wrap g3d_set_sky_occlusion_bgd
