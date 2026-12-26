@@ -1,7 +1,7 @@
 # libmod_3d.bgdn - generado por bgd3/gen_native.py: no editar
-@libdir /home/ruben/BennuGD3/bgdmodules/libmod_3d
+@libdir ${DIR}/..
 @lib g3dnative
-@ldflags -Wl,-rpath,/home/ruben/BennuGD3/bgdmodules/libmod_3d
+@ldflags[!windows] -Wl,-rpath,${DIR}/..
 
 @init
     { void g3d_native_init( const int64_t * ); static const int64_t o[] = { $loc(csubtype), $loc(x), $loc(y), $loc(z), $loc(angle_x), $loc(angle_y), $loc(angle_z), $loc(size), $loc(size_x), $loc(size_y), $loc(size_z), $loc(entity), $loc(target_x), $loc(target_y), $loc(target_z), $loc(fov), $loc(intensity), $loc(range), $loc(cone_angle), $loc(wind), $loc(draw_dist), $loc(solid), $loc(water.waves), $loc(water.wave_len), $loc(water.wave_speed), $loc(water.foam), $loc(water.surf), $loc(water.splash), $loc(water.evaporation), $loc(water.flow), $loc(alpha), $loc(color_r), $loc(color_g), $loc(color_b), $loc(blendmode), $loc(custom_blendmode.src_rgb), $loc(custom_blendmode.dst_rgb), $loc(custom_blendmode.src_alpha), $loc(custom_blendmode.dst_alpha), $loc(custom_blendmode.equation_rgb), $loc(custom_blendmode.equation_alpha), $loc(file), $loc(graph), $loc(flags), $loc(sprite.cols), $loc(sprite.rows), $loc(sprite.frame) }; g3d_native_init( o ); }
@@ -239,6 +239,18 @@ int64_t bgdn_w_g3d_decal_count_bgd( bgc_instance * me, int64_t * p );
 @helper bgdn_w_g3d_draw_calls_bgd
 int64_t bgdn_w_g3d_draw_calls_bgd( bgc_instance * me, int64_t * p );
 @end
+@helper bgdn_w_g3d_entity_dent_bgd
+int64_t bgdn_w_g3d_entity_dent_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_entity_dent_local_bgd
+int64_t bgdn_w_g3d_entity_dent_local_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_entity_dent_prepare_bgd
+int64_t bgdn_w_g3d_entity_dent_prepare_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_entity_dent_reset_bgd
+int64_t bgdn_w_g3d_entity_dent_reset_bgd( bgc_instance * me, int64_t * p );
+@end
 @helper bgdn_w_g3d_entity_destroy_bgd
 int64_t bgdn_w_g3d_entity_destroy_bgd( bgc_instance * me, int64_t * p );
 @end
@@ -269,18 +281,6 @@ int64_t bgdn_w_g3d_entity_set_mesh_bgd( bgc_instance * me, int64_t * p );
 @helper bgdn_w_g3d_entity_set_parent_bgd
 int64_t bgdn_w_g3d_entity_set_parent_bgd( bgc_instance * me, int64_t * p );
 @end
-@helper bgdn_w_g3d_entity_dent_bgd
-int64_t bgdn_w_g3d_entity_dent_bgd( bgc_instance * me, int64_t * p );
-@end
-@helper bgdn_w_g3d_entity_dent_local_bgd
-int64_t bgdn_w_g3d_entity_dent_local_bgd( bgc_instance * me, int64_t * p );
-@end
-@helper bgdn_w_g3d_entity_dent_prepare_bgd
-int64_t bgdn_w_g3d_entity_dent_prepare_bgd( bgc_instance * me, int64_t * p );
-@end
-@helper bgdn_w_g3d_entity_dent_reset_bgd
-int64_t bgdn_w_g3d_entity_dent_reset_bgd( bgc_instance * me, int64_t * p );
-@end
 @helper bgdn_w_g3d_entity_set_part_axis_bgd
 int64_t bgdn_w_g3d_entity_set_part_axis_bgd( bgc_instance * me, int64_t * p );
 @end
@@ -304,6 +304,9 @@ int64_t bgdn_w_g3d_entity_set_shadow_bgd( bgc_instance * me, int64_t * p );
 @end
 @helper bgdn_w_g3d_entity_set_snow_bgd
 int64_t bgdn_w_g3d_entity_set_snow_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_entity_set_wake_bgd
+int64_t bgdn_w_g3d_entity_set_wake_bgd( bgc_instance * me, int64_t * p );
 @end
 @helper bgdn_w_g3d_entity_set_xray_bgd
 int64_t bgdn_w_g3d_entity_set_xray_bgd( bgc_instance * me, int64_t * p );
@@ -1628,6 +1631,27 @@ int64_t bgdn_w_g3d_water_volume_add_bgd( bgc_instance * me, int64_t * p );
 @helper bgdn_w_g3d_water_volume_clear_bgd
 int64_t bgdn_w_g3d_water_volume_clear_bgd( bgc_instance * me, int64_t * p );
 @end
+@helper bgdn_w_g3d_water_wake_center_bgd
+int64_t bgdn_w_g3d_water_wake_center_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_water_wake_enable_bgd
+int64_t bgdn_w_g3d_water_wake_enable_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_water_wake_foam_bgd
+int64_t bgdn_w_g3d_water_wake_foam_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_water_wake_height_bgd
+int64_t bgdn_w_g3d_water_wake_height_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_water_wake_impulse_bgd
+int64_t bgdn_w_g3d_water_wake_impulse_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_water_wake_push_bgd
+int64_t bgdn_w_g3d_water_wake_push_bgd( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_g3d_water_wake_set_style_bgd
+int64_t bgdn_w_g3d_water_wake_set_style_bgd( bgc_instance * me, int64_t * p );
+@end
 @helper bgdn_w_g3d_waterfall_add_bgd
 int64_t bgdn_w_g3d_waterfall_add_bgd( bgc_instance * me, int64_t * p );
 @end
@@ -2066,6 +2090,14 @@ G3D_FLUID_STYLE                    FFFFFFFFFF   : @wrap g3d_fluid_style_bgd
 G3D_FLUID_KIND                     I            : @wrap g3d_fluid_kind_bgd
 G3D_FLUID_ADD_FILE                 SF           : @wrap g3d_fluid_add_file_bgd
 G3D_WATER_LEVEL_AT                 FF           : @wrap g3d_water_level_at_bgd
+G3D_WATER_WAKE_ENABLE              FI           : @wrap g3d_water_wake_enable_bgd
+G3D_WATER_WAKE_CENTER              FF           : @wrap g3d_water_wake_center_bgd
+G3D_WATER_WAKE_PUSH                FFFFFFF      : @wrap g3d_water_wake_push_bgd
+G3D_WATER_WAKE_IMPULSE             FFFF         : @wrap g3d_water_wake_impulse_bgd
+G3D_ENTITY_SET_WAKE                IFFF         : @wrap g3d_entity_set_wake_bgd
+G3D_WATER_WAKE_HEIGHT              FF           : @wrap g3d_water_wake_height_bgd
+G3D_WATER_WAKE_FOAM                FF           : @wrap g3d_water_wake_foam_bgd
+G3D_WATER_WAKE_SET_STYLE           FFF          : @wrap g3d_water_wake_set_style_bgd
 G3D_LAKE_ADD                       FFFF         : @wrap g3d_lake_add_bgd
 G3D_LAKE_ADD_R                     FFFFF        : @wrap g3d_lake_add_r_bgd
 G3D_LAKE_SPILL_LEVEL               FF           : @wrap g3d_lake_spill_level_bgd

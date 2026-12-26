@@ -127,7 +127,8 @@ find_package(Python3 COMPONENTS Interpreter REQUIRED)
 set(G3D_NATIVE_WRAP ${CMAKE_CURRENT_BINARY_DIR}/g3d_native_wrap.c)
 add_custom_command(OUTPUT ${G3D_NATIVE_WRAP}
     COMMAND ${Python3_EXECUTABLE} ${G3D_SRC}/bgd3/gen_native.py ${CMAKE_CURRENT_BINARY_DIR} "\${DIR}/.."
-    DEPENDS ${G3D_SRC}/bgd3/gen_native.py ${G3D_SRC}/libmod_3d_exports.h ${G3D_SRC}/libmod_3d.c)
+    DEPENDS ${G3D_SRC}/bgd3/gen_native.py ${G3D_SRC}/libmod_3d_exports.h ${G3D_SRC}/libmod_3d.c
+    VERBATIM)  # VERBATIM: sin el, make pasa ${DIR} al shell, que lo deja vacio, y el .bgdn salia con @libdir /
 set(G3D_NATIVE_SOURCES ${SOURCES_LIBMOD_3D})
 list(FILTER G3D_NATIVE_SOURCES EXCLUDE REGEX "/libmod_3d\\.c$")
 add_library(g3dnative SHARED ${G3D_NATIVE_SOURCES} ${G3D_NATIVE_WRAP})
