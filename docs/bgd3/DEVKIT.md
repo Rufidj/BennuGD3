@@ -42,12 +42,12 @@ Por plataforma, solo las que se vayan a usar:
 | Plataforma | Hace falta |
 |---|---|
 | Windows | `mingw-w64-gcc` y los paquetes `mingw-w64-{sdl2,sdl2_image,sdl2_mixer,libtheora,libvorbis,libogg,zlib,pkg-config}`; `wine` para probar |
-| Android | NDK 27.0.12077973, SDK (plataforma `android-36`, build-tools 35 o posterior) y JDK 17; dependencias por ABI en `vendor/android/` (`./vendor/build-android-deps.sh`) |
+| Android | NDK 27.0.12077973, SDK (plataforma `android-36`, build-tools 35.0.0, u otra indicada con `BUILD_TOOLS`) y JDK 17; dependencias por ABI en `vendor/android/` (`./vendor/build-android-deps.sh`) |
 | Switch | devkitPro: devkitA64, libnx y los portlibs de Switch (SDL2, image, mixer, ogg, vorbisidec, zlib, GLESv2/EGL) |
 | PS3 | ps3dev/PSL1GHT con los portlibs del PPU y `vendor/patches/sdl2-psl1ght-teclado-pantalla-completa.patch` |
 | PS4 | OpenOrbis y ps4-kit: `sh scripts/bgd3/native/ps4_vulkan/setup_kit.sh` (una vez; descarga más de 1 GB) |
 | AppImage | [`appimagetool`](https://github.com/AppImage/appimagetool/releases) y [`type2-runtime`](https://github.com/AppImage/type2-runtime/releases) |
-| macOS | osxcross con SDK 10.10 y los paquetes de macports (SDL2, image, mixer, ogg, vorbis, theora) |
+| macOS | En Mac: herramientas de Xcode y Homebrew. Para compilación cruzada: osxcross con SDK 10.10 y los paquetes de MacPorts |
 
 Para AppImage, instalar las dos herramientas en la carpeta del usuario (no requiere `sudo`):
 
@@ -73,8 +73,12 @@ Detalle por plataforma:
   Requiere el parche de `vendor/patches/sdl2-psl1ght-teclado-pantalla-completa.patch`.
 - **PS4**: OpenOrbis y ps4-kit; `scripts/bgd3/native/ps4_vulkan/setup_kit.sh` prepara el equipo y `build.sh` de esa carpeta
   compila el motor. Un programa: `bgd3c -t ps4 juego.prg`.
-- **macOS**: osxcross con el SDK 10.10 (`SDKROOT=/opt/osxcross/target/SDK/MacOSX10.10.sdk`) y los paquetes de macports en
+- **macOS nativo**: instala las herramientas de línea de comandos de Xcode (`xcode-select --install`) y las dependencias con
+  `brew install cmake pkgconf sdl2 sdl2_image sdl2_mixer theora libogg libvorbis readline`. Usa SDL_Renderer por defecto.
+- **macOS con osxcross**: SDK 10.10 (`SDKROOT=/opt/osxcross/target/SDK/MacOSX10.10.sdk`) y los paquetes de MacPorts en
   `/opt/osxcross/target/macports/pkgs` (SDL2, image, mixer, ogg, vorbis, theora). SDL_gpu en `vendor/sdl-gpu/build/x86_64-apple-darwin14`.
+  Para Apple Silicon: `OSXCROSS_ARCH=arm64`, SDK 12.3 y los paquetes de MacPorts para macOS 12 (`MACOSX_DEPLOYMENT_TARGET=12.0`), en
+  otra instalación de osxcross. Los binarios arm64 hay que firmarlos después de empaquetarlos o macOS no los ejecuta.
 
 ## 3. Variables de entorno
 
@@ -128,8 +132,11 @@ Después el motor:
 | Android (4 ABI) | `./build.sh android` | `build/<triplete>` |
 | Switch | `./build.sh switch` | `build/aarch64-none-elf` |
 | PS3 | `./build.sh ps3` | `build/powerpc64-ps3-elf` |
-| macOS | `./build.sh macosx` | `build/x86_64-apple-darwin14` |
+| macOS nativo (Apple Silicon) | `./build.sh macosx` desde macOS | `build/macos-arm64` |
+| macOS con osxcross | `OSXCROSS=/opt/osxcross ./build.sh macosx` | `build/x86_64-apple-darwin14` |
+| macOS arm64 con osxcross | `OSXCROSS_ARCH=arm64 OSXCROSS=/opt/osxcross ./build.sh macosx` | `build/arm64-apple-darwin21.4` |
 | PS4 | `./build.sh ps4` | `build/x86_64-ps4-elf-vulkan` |
+| Web | `./build.sh web` | `build/wasm32-emscripten` |
 
 ### Regenerar desde cero
 
@@ -166,6 +173,7 @@ bgd3c -t windows juego.prg      # -> out/windows/juego-windows.zip
 | `switch` | `juego.nro` |
 | `ps3` | `juego.pkg` y `juego.self` |
 | `ps4` | `juego.pkg` |
+| `web` | `index.html` con sus archivos y `juego-web.zip` (hay que servirlo por HTTP) |
 
 `out/` se crea junto al `.prg` (`--out <carpeta>` lo cambia); el trabajo intermedio queda en `.bgd3c-<plataforma>/`.
 Los recursos que entran son los de `PROYECTO_C.md`. No vale en un host Windows.
@@ -179,7 +187,8 @@ Los recursos que entran son los de `PROYECTO_C.md`. No vale en un host Windows.
   `~/.local/share/appimage/runtime-x86_64` (o `APPIMAGE_RUNTIME`); si no está, `appimagetool` lo descarga al empaquetar.
   El juego corre en `~/.local/share/<nombre>/`, con enlaces a los recursos; ahí quedan las partidas. Un programa no
   puede reescribir un fichero que venga en el paquete. Icono: `BGD_ICON=<png>`. Misma nota de glibc que Linux.
-- **macOS:** la `.app` no va firmada ni notarizada.
+- **macOS:** al empaquetar en macOS, la `.app` incluye las bibliotecas de Homebrew que usa y se firma de forma ad hoc
+  para ejecución local. La distribución con Developer ID y notarización es un paso aparte.
 
 Si se quiere el proyecto C para tocarlo: `bgd3c -t c --project dir --platform <p> juego.prg`, y en `dir`,
 `./build-<p>.sh` genera el mismo paquete (`BGDN_OUT` cambia la carpeta).

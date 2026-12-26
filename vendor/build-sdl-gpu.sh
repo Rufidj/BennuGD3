@@ -2,7 +2,7 @@
 
 show_help() {
     echo "usage:"
-    echo "    $0 [windows|windows32|linux|linux32|switch] [debug] [clean] [verbose] [one-job] [vulkan|no-vulkan]"
+    echo "    $0 [windows|windows32|linux|linux32|switch|web] [debug] [clean] [verbose] [one-job] [vulkan|no-vulkan]"
     exit 1
 }
 
@@ -20,6 +20,11 @@ build_target() {
                     # linux
                     CMAKE_EXTRA="-DCMAKE_TOOLCHAIN_FILE=../../cmake/Toolchains/Toolchain-cross-mingw32-linux.cmake -DSDL2_INCLUDE_DIR=/usr/${TARGET}/include/SDL2"
                 fi
+                ;;
+
+            web)
+                TARGET=wasm32-emscripten
+                CMAKE_EXTRA="-DCMAKE_TOOLCHAIN_FILE=$(em-config EMSCRIPTEN_ROOT)/cmake/Modules/Platform/Emscripten.cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DBUILD_SHARED=OFF -DDISABLE_OPENGL=ON -DDISABLE_GLES=OFF -DDISABLE_GLES_1=ON -DDISABLE_GLES_3=ON -DINSTALL_LIBRARY=OFF"
                 ;;
 
             linux)
@@ -52,8 +57,12 @@ build_target() {
                 ;;
 
             macosx)
-                TARGET=x86_64-apple-darwin14
-                CMAKE_EXTRA="-DCMAKE_C_FLAGS=-Wno-incompatible-function-pointer-types -DCMAKE_OSX_DEPLOYMENT_TARGET=10.10 -DSDL2_INCLUDE_DIR=${SDKROOT}/../../macports/pkgs/opt/local/include/SDL2 -DSDL2_LIBRARY=${SDKROOT}/../../macports/pkgs/opt/local/lib/libSDL2.dylib -DSDL2_LIBRARIES=${SDKROOT}/../../macports/pkgs/opt/local/lib/libSDL2.dylib -DCMAKE_C_COMPILER=${SDKROOT}/../../bin/o64-clang -DCMAKE_CXX_COMPILER=${SDKROOT}/../../bin/o64-clang++  -DCMAKE_SYSTEM_NAME=Darwin -DCMAKE_OSX_ARCHITECTURES=x86_64 -DCMAKE_OSX_SYSROOT=${SDKROOT}/../../SDK/MacOSX10.10.sdk"
+                case ${OSXCROSS_ARCH:-x86_64} in
+                    x86_64) TARGET=x86_64-apple-darwin14; MACOS_MIN=10.10; CROSS_CC=o64-clang ;;
+                    arm64) TARGET=arm64-apple-darwin21.4; MACOS_MIN=12.0; CROSS_CC=oa64-clang ;;
+                    *) echo "OSXCROSS_ARCH must be x86_64 or arm64" >&2; exit 1 ;;
+                esac
+                CMAKE_EXTRA="-DCMAKE_C_FLAGS=-Wno-incompatible-function-pointer-types -DCMAKE_OSX_DEPLOYMENT_TARGET=${MACOS_MIN} -DSDL2_INCLUDE_DIR=${SDKROOT}/../../macports/pkgs/opt/local/include/SDL2 -DSDL2_LIBRARY=${SDKROOT}/../../macports/pkgs/opt/local/lib/libSDL2.dylib -DSDL2_LIBRARIES=${SDKROOT}/../../macports/pkgs/opt/local/lib/libSDL2.dylib -DCMAKE_C_COMPILER=${SDKROOT}/../../bin/${CROSS_CC} -DCMAKE_CXX_COMPILER=${SDKROOT}/../../bin/${CROSS_CC}++  -DCMAKE_SYSTEM_NAME=Darwin -DCMAKE_OSX_ARCHITECTURES=${OSXCROSS_ARCH:-x86_64} -DCMAKE_OSX_SYSROOT=${SDKROOT}"
                 ;;
 
             android)
@@ -78,7 +87,7 @@ build_target() {
                 CMAKE_EXTRA="-DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK/build/cmake/android.toolchain.cmake \
                     -DANDROID_ABI=$ABI \
                     -DANDROID_PLATFORM=android-$API \
-                    -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 \
+                    -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384,--strip-debug \
                     -DPREFIX_JNI=$PREFIX_JNI \
                     -DSDL2_INCLUDE_DIR=$PREFIX_JNI/include/SDL2 \
                     -DSDL2_LIBRARY=$PREFIX_JNI/lib/libSDL2.so"
@@ -92,7 +101,7 @@ build_target() {
                 CMAKE_EXTRA="-DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK/build/cmake/android.toolchain.cmake \
                     -DANDROID_ABI=$ABI \
                     -DANDROID_PLATFORM=android-$API \
-                    -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 \
+                    -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384,--strip-debug \
                     -DPREFIX_JNI=$PREFIX_JNI \
                     -DSDL2_INCLUDE_DIR=$PREFIX_JNI/include/SDL2 \
                     -DSDL2_LIBRARY=$PREFIX_JNI/lib/libSDL2.so"
@@ -106,7 +115,7 @@ build_target() {
                 CMAKE_EXTRA="-DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK/build/cmake/android.toolchain.cmake \
                     -DANDROID_ABI=$ABI \
                     -DANDROID_PLATFORM=android-$API \
-                    -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 \
+                    -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384,--strip-debug \
                     -DPREFIX_JNI=$PREFIX_JNI \
                     -DSDL2_INCLUDE_DIR=$PREFIX_JNI/include/SDL2 \
                     -DSDL2_LIBRARY=$PREFIX_JNI/lib/libSDL2.so"
@@ -120,7 +129,7 @@ build_target() {
                 CMAKE_EXTRA="-DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK/build/cmake/android.toolchain.cmake \
                     -DANDROID_ABI=$ABI \
                     -DANDROID_PLATFORM=android-$API \
-                    -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384 \
+                    -DCMAKE_SHARED_LINKER_FLAGS=-Wl,-z,max-page-size=16384,--strip-debug \
                     -DPREFIX_JNI=$PREFIX_JNI \
                     -DSDL2_INCLUDE_DIR=$PREFIX_JNI/include/SDL2 \
                     -DSDL2_LIBRARY=$PREFIX_JNI/lib/libSDL2.so"
@@ -251,7 +260,7 @@ build_target() {
                 cp SDL_gpu/lib/*.so ../../../../dependencies/$TARGET
                 ;;
 
-            x86_64-apple-darwin14)
+            *-apple-darwin*)
                 mkdir -p ../../../../dependencies/$TARGET
                 cp -Rf SDL_gpu/lib/* ../../../../dependencies/$TARGET
                 ;;

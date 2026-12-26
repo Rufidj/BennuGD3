@@ -293,6 +293,9 @@ void bgc_gfx_set_blend(
                 GPU_FUNC_ONE_MINUS_SRC_ALPHA
             );
             GPU_SetBlendEquation( tex, GPU_EQ_ADD, GPU_EQ_ADD );
+        } else if ( blend_mode == BGC_BLEND_SUBTRACT ) {
+            GPU_SetBlendFunction( tex, GPU_FUNC_SRC_ALPHA, GPU_FUNC_ONE, GPU_FUNC_ZERO, GPU_FUNC_ONE );
+            GPU_SetBlendEquation( tex, GPU_EQ_REVERSE_SUBTRACT, GPU_EQ_ADD );
         }
 
         return;
@@ -715,7 +718,7 @@ void bgc_gfx_blit(   bgc_graph * dest,
     }
 
 #ifdef BGC_GFX_SDL_RENDERER
-   if ( dest ) SDL_SetRenderTarget( bgc_gfx_gRenderer, NULL );
+   if ( dest ) bgc_gfx_target_screen();
 #endif
 
 }

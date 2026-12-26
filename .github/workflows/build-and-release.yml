@@ -2,7 +2,7 @@ name: Build and release BGD3
 
 # To launch it by hand: Actions tab, "Build and release BGD3", "Run workflow".
 # Runs when a release is created (the files are attached to it) or by hand (the files are kept as artifacts).
-# PS3, PS4 and macOS are not built here: they need toolchains or SDKs that the runners do not have.
+# PS3 and PS4 need toolchains or SDKs that the runners do not have.
 
 on:
   release:
@@ -16,6 +16,11 @@ env:
   SDL2_MINGW: 2.32.10
   SDL2_IMAGE_MINGW: 2.8.8
   SDL2_MIXER_MINGW: 2.8.1
+  OSXCROSS_COMMIT: 76d9dc15fec98fb87ec3dab9701251a8a37f3bd7
+  # rcodesign reads every RCODESIGN_* variable as a setting and rejects unknown ones: do not use that prefix
+  EM_VERSION: 7.0.5
+  APPLE_CODESIGN_VERSION: 0.29.0
+  APPLE_CODESIGN_SHA256: dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002
 
 jobs:
   linux:
@@ -36,6 +41,18 @@ jobs:
           ./vendor/build-sdl2.sh
           (cd vendor && ./build-sdl-gpu.sh linux)
           ./build.sh linux
+      - name: Libraries the package carries
+        # only the image and sound libraries, whose versions differ between distributions; everything else is the system's
+        run: |
+          sudo apt-get install -y patchelf
+          B=build/linux-gnu/bin
+          cp -an dependencies/linux-gnu/. $B/
+          LD_LIBRARY_PATH=$B ldd $B/bgd3c $B/bgd3i $B/moddesc $B/*.so* | awk '$2 == "=>" { print $3 }' | sort -u \
+            | grep -E '/(libSDL2[^/]*|libtheora[^/]*|libvorbis[^/]*|libogg|libopus|libopusfile|libFLAC|libsndfile|libmpg123|libmp3lame|libmodplug|libfluidsynth|libinstpatch-1\.0|libjpeg|libpng16|libtiff|libwebp[^/]*|libsharpyuv|libLerc|libjbig|libdeflate)\.so' \
+            | while read -r l; do
+                  f=$B/$(basename "$l")
+                  if [ ! -e "$f" ]; then cp -L "$l" "$f"; patchelf --set-rpath '$ORIGIN' "$f"; fi
+              done
       - name: Package tools and runtime
         run: |
           mkdir -p packages/bgd3
@@ -54,6 +71,144 @@ jobs:
         with:
           name: linux
           path: packages/*.tar.gz
+      - name: SDK part
+        run: |
+          BGD3_SDK_PARTIAL=1 python3 scripts/bgd3/sdk/make_sdk.py "$PWD/sdk-part" linux-gnu
+          tar -C sdk-part -czf sdk-part-linux.tar.gz .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-part-linux
+          path: sdk-part-linux.tar.gz
+
+  macos:
+    # Cross-built with osxcross and MacPorts libraries: build/<triplet>.
+    # arm64 needs macOS 12: MacPorts has no arm64 libdeflate, zlib, zstd, xz... for macOS 11
+    name: macos-${{ matrix.arch }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            triplet: x86_64-apple-darwin14
+            sdk: "10.10"
+            sdk_sha256: bfc056a5ad80403d72d7a50319bdd106545ea5936af2c343a517f96bdec4caee
+            min: "10.10"
+          - arch: arm64
+            triplet: arm64-apple-darwin21.4
+            sdk: "12.3"
+            sdk_sha256: 3abd261ceb483c44295a6623fdffe5d44fc4ac2c872526576ec5ab5ad0f6e26c
+            min: "12.0"
+    env:
+      ARCH: ${{ matrix.arch }}
+      TRIPLET: ${{ matrix.triplet }}
+      OSXCROSS: /opt/osxcross
+      OSXCROSS_ARCH: ${{ matrix.arch }}
+      MACOS_SDK: ${{ matrix.sdk }}
+      MACOS_SDK_SHA256: ${{ matrix.sdk_sha256 }}
+      SDKROOT: /opt/osxcross/target/SDK/MacOSX${{ matrix.sdk }}.sdk
+      MACOSX_DEPLOYMENT_TARGET: ${{ matrix.min }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake clang llvm-dev pkg-config patch python3 bzip2 xz-utils cpio openssl \
+            libssl-dev liblzma-dev libxml2-dev libbz2-dev zlib1g-dev uuid-dev
+          sudo mkdir -p "$OSXCROSS"
+          sudo chown "$(id -u):$(id -g)" "$OSXCROSS"
+      - name: Install rcodesign
+        # install_name_tool breaks the linker's signatures; macOS on Apple Silicon kills unsigned or badly signed code
+        run: |
+          name="apple-codesign-$APPLE_CODESIGN_VERSION-x86_64-unknown-linux-musl"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$name.tar.gz" \
+            "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F$APPLE_CODESIGN_VERSION/$name.tar.gz"
+          echo "$APPLE_CODESIGN_SHA256  $RUNNER_TEMP/$name.tar.gz" | sha256sum -c
+          tar -xzf "$RUNNER_TEMP/$name.tar.gz" -C "$RUNNER_TEMP"
+          sudo install -m 755 "$RUNNER_TEMP/$name/rcodesign" /usr/local/bin/rcodesign
+      - name: Restore osxcross and the MacPorts libraries
+        id: osxcross
+        uses: actions/cache@v4
+        with:
+          path: /opt/osxcross/target
+          # change v1 to pick up newer MacPorts libraries
+          key: osxcross-v1-ubuntu-24.04-sdk${{ matrix.sdk }}-${{ env.OSXCROSS_COMMIT }}
+      - name: Build osxcross and install the MacPorts libraries
+        if: steps.osxcross.outputs.cache-hit != 'true'
+        run: |
+          cd "$OSXCROSS"
+          git init -q
+          git fetch -q --depth 1 https://github.com/tpoechtrager/osxcross.git "$OSXCROSS_COMMIT"
+          git checkout -q FETCH_HEAD
+          curl -fsSL --retry 3 -o "tarballs/MacOSX$MACOS_SDK.sdk.tar.xz" \
+            "https://github.com/joseluisq/macosx-sdks/releases/download/$MACOS_SDK/MacOSX$MACOS_SDK.sdk.tar.xz"
+          echo "$MACOS_SDK_SHA256  tarballs/MacOSX$MACOS_SDK.sdk.tar.xz" | sha256sum -c
+          # build.sh takes SDKROOT and the deployment target from the SDK it unpacks
+          env -u SDKROOT -u MACOSX_DEPLOYMENT_TARGET UNATTENDED=1 ./build.sh
+          export PATH="$OSXCROSS/target/bin:$PATH"
+          UNATTENDED=1 osxcross-macports install libsdl2 libsdl2_image libsdl2_mixer libtheora libvorbis libogg
+          rm -rf target/macports/cache
+      - name: Build
+        run: |
+          export PATH="$OSXCROSS/target/bin:$PATH"
+          (cd vendor && ./build-sdl-gpu.sh macosx)
+          ./build.sh macosx
+      - name: Package tools and runtime
+        run: |
+          EXTRA="$PWD/build/$TRIPLET"
+          B="$EXTRA/bin"
+          M="$PWD/packages/bgd3"
+          SRC="$PWD"
+          mkdir -p "$M"
+          . ./bgdapps/bgdc/templates/macos-deps.sh.in
+          mac_bundle_setup
+          for binary in "$B/bgd3" "$B/bgd3c" "$B/bgd3i" "$B/moddesc" "$B"/*.dylib; do
+            bundled="$M/${binary##*/}"
+            if [ ! -f "$bundled" ]; then mac_bundle "$binary" "$bundled"; fi
+          done
+          for binary in "$M"/*; do mac_sign "$binary"; done
+          cp -a "$B/bgdn" "$B/templates" "$M/"
+          cp WhatsNew.txt LICENSE.md "$M/"
+          tar -C packages -czf "packages/bgd3-macos-$ARCH.tar.gz" bgd3
+      - name: Test the packaged runtime
+        # With the osxcross tools, without running it (Linux cannot run Mach-O): the architecture, that every library
+        # it loads is in the package or in macOS, and that the page hashes match the signatures
+        run: |
+          smoke=$(mktemp -d)
+          tar -xzf "packages/bgd3-macos-$ARCH.tar.gz" -C "$smoke"
+          cd "$smoke/bgd3"
+          tool="$OSXCROSS/target/bin/$TRIPLET"
+          for binary in bgd3 bgd3c bgd3i moddesc SDL2_gpu *.dylib; do
+            test "$("$tool-lipo" -archs "$binary" | xargs)" = "$ARCH"
+            id=$("$tool-otool" -D "$binary" | tail -n +2)
+            "$tool-otool" -L "$binary" | awk '/^\t/ { print $1 }' | while read -r dep; do
+              case $dep in
+                "$id"|/usr/lib/*|/System/*) ;;
+                @loader_path/*) test -f "${dep#@loader_path/}" || { echo "$binary: missing $dep"; exit 1; } ;;
+                *) echo "$binary: outside the package: $dep"; exit 1 ;;
+              esac
+            done
+          done
+          # the page hashes must match the signature, or macOS on Apple Silicon kills the process
+          python3 "$GITHUB_WORKSPACE/scripts/bgd3/cross/macho_signature_check.py" bgd3 bgd3c bgd3i moddesc SDL2_gpu *.dylib
+          echo "BGD3 macOS $ARCH package OK"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.arch }}
+          path: packages/bgd3-macos-${{ matrix.arch }}.tar.gz
+          if-no-files-found: error
+      - name: SDK part
+        run: |
+          # the MacPorts libraries the engine is linked with: games take them from the SDK, not from the user's osxcross
+          for l in "$OSXCROSS"/target/macports/pkgs/opt/local/lib/*.dylib; do [ ! -e "$l" ] || cp -Ln "$l" "build/$TRIPLET/bin/"; done
+          BGD3_SDK_PARTIAL=1 python3 scripts/bgd3/sdk/make_sdk.py "$PWD/sdk-part" "$TRIPLET"
+          tar -C sdk-part -czf sdk-part-macos-${{ matrix.arch }}.tar.gz .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-part-macos-${{ matrix.arch }}
+          path: sdk-part-macos-${{ matrix.arch }}.tar.gz
 
   windows:
     runs-on: ubuntu-24.04
@@ -105,6 +260,14 @@ jobs:
         with:
           name: ${{ matrix.target }}
           path: packages/*.zip
+      - name: SDK part
+        run: |
+          BGD3_SDK_PARTIAL=1 python3 scripts/bgd3/sdk/make_sdk.py "$PWD/sdk-part" ${{ matrix.triplet }}
+          tar -C sdk-part -czf sdk-part-${{ matrix.target }}.tar.gz .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-part-${{ matrix.target }}
+          path: sdk-part-${{ matrix.target }}.tar.gz
 
   android:
     runs-on: ubuntu-24.04
@@ -118,9 +281,25 @@ jobs:
           sudo apt-get install -y cmake pkg-config autoconf automake libtool glslang-tools libvulkan-dev
           echo y | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.0.12077973"
           echo "ANDROID_NDK=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
+      # SDL2, its libraries and glslang for the four ABIs, already built: remade when their scripts or the NDK change
+      - name: Android dependencies cache
+        id: deps
+        uses: actions/cache@v4
+        with:
+          path: |
+            vendor/android/armv7a-linux-androideabi
+            vendor/android/aarch64-linux-android
+            vendor/android/i686-linux-android
+            vendor/android/x86_64-linux-android
+            vendor/glslang/armv7a-linux-androideabi
+            vendor/glslang/aarch64-linux-android
+            vendor/glslang/i686-linux-android
+            vendor/glslang/x86_64-linux-android
+            vendor/glslang/include
+          key: android-deps-v1-ndk27.0.12077973-${{ hashFiles('vendor/build-android-deps.sh', 'vendor/build-glslang.sh') }}
       - name: Build
         run: |
-          ./vendor/build-android-deps.sh
+          [ "${{ steps.deps.outputs.cache-hit }}" = "true" ] || ./vendor/build-android-deps.sh
           for t in armv7a-linux-androideabi aarch64-linux-android i686-linux-android x86_64-linux-android; do
               (cd vendor && ./build-sdl-gpu.sh $t vulkan)
           done
@@ -134,13 +313,21 @@ jobs:
         with:
           name: android
           path: packages/*.tar.gz
+      - name: SDK part
+        run: |
+          BGD3_SDK_PARTIAL=1 python3 scripts/bgd3/sdk/make_sdk.py "$PWD/sdk-part" armv7a-linux-androideabi aarch64-linux-android i686-linux-android x86_64-linux-android
+          tar -C sdk-part -czf sdk-part-android.tar.gz .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-part-android
+          path: sdk-part-android.tar.gz
 
   switch:
     runs-on: ubuntu-24.04
     container: devkitpro/devkita64:latest
     steps:
       - name: Install git
-        run: apt-get update && apt-get install -y git cmake pkg-config
+        run: apt-get update && apt-get install -y git cmake pkg-config python3
       - uses: actions/checkout@v4
         with:
           submodules: recursive
@@ -156,10 +343,81 @@ jobs:
         with:
           name: switch
           path: packages/*.tar.gz
+      - name: SDK part
+        run: |
+          BGD3_SDK_PARTIAL=1 python3 scripts/bgd3/sdk/make_sdk.py "$PWD/sdk-part" aarch64-none-elf
+          tar -C sdk-part -czf sdk-part-switch.tar.gz .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-part-switch
+          path: sdk-part-switch.tar.gz
+
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install Emscripten
+        run: |
+          git clone -q https://github.com/emscripten-core/emsdk "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install $EM_VERSION
+          "$RUNNER_TEMP/emsdk/emsdk" activate $EM_VERSION
+      - name: Build
+        run: |
+          . "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          (cd vendor && ./build-sdl-gpu.sh web)
+          ./build.sh web
+      - name: SDK part
+        run: |
+          BGD3_SDK_PARTIAL=1 python3 scripts/bgd3/sdk/make_sdk.py "$PWD/sdk-part" wasm32-emscripten
+          tar -C sdk-part -czf sdk-part-web.tar.gz .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-part-web
+          path: sdk-part-web.tar.gz
+
+  # one folder for whoever makes games: unpack it and run bin/bgd3 (the compilers of each platform are not included)
+  sdk:
+    needs: [linux, macos, windows, android, switch, web]
+    if: ${{ !cancelled() && needs.linux.result == 'success' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: parts
+          pattern: sdk-part-*
+          merge-multiple: true
+      - name: Put the parts together
+        run: |
+          mkdir bgd3-sdk packages
+          for f in parts/*.tar.gz; do tar -C bgd3-sdk -xzf "$f"; done
+          python3 scripts/bgd3/sdk/make_sdk.py --finish bgd3-sdk
+          tar -czf packages/bgd3-sdk-linux-x86_64.tar.gz bgd3-sdk
+      - name: Try it
+        # from the package, with the sources out of the way: compile, run and package for two platforms
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake pkg-config mingw-w64 libsdl2-dev libsdl2-image-dev libsdl2-mixer-dev \
+            libtheora-dev libvorbis-dev libogg-dev libvulkan-dev zlib1g-dev libgl1 libopengl0 libglx0
+          T=$(mktemp -d)
+          tar -C "$T" -xzf packages/bgd3-sdk-linux-x86_64.tar.gz
+          mv bgdcore "$T/bgdcore.sources"
+          printf 'import "libmod_misc";\nprocess main()\nbegin\n    say("BGD3 SDK OK");\nend\n' > "$T/hello.prg"
+          cd "$T"
+          bgd3-sdk/bin/bgd3c hello.prg
+          bgd3-sdk/bin/bgd3i hello.dcb3 | grep -x "BGD3 SDK OK"
+          bgd3-sdk/bin/bgd3 build -t linux hello.prg
+          bgd3-sdk/bin/bgd3 build -t windows hello.prg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk
+          path: packages/*.tar.gz
 
   release:
     if: github.event_name == 'release' && !cancelled()
-    needs: [linux, windows, android, switch]
+    needs: [linux, macos, windows, android, switch, web, sdk]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4
@@ -169,4 +427,4 @@ jobs:
       - name: Attach the files to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" packages/* --repo "${{ github.repository }}" --clobber
+        run: gh release upload "${{ github.event.release.tag_name }}" $(ls -d packages/* | grep -v /sdk-part-) --repo "${{ github.repository }}" --clobber

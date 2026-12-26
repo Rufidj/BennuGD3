@@ -145,12 +145,17 @@ int64_t system_paused = 0;
 #define _OS_ID          OS_IOS
 #endif
 
+#ifdef __EMSCRIPTEN__
+#undef _OS_ID
+#define _OS_ID          OS_WEB
+#endif
+
 #ifdef __SWITCH__
 #undef _OS_ID
 #define _OS_ID          OS_SWITCH
 #endif
 
-#ifdef PS3_PPU
+#ifdef __lv2ppu__
 #undef _OS_ID
 #define _OS_ID          OS_PS3
 #endif
@@ -209,7 +214,7 @@ void bgdrtm_ptimer_cleanup(void)
 
 #endif
 
-#ifndef PS3_PPU
+#ifndef __lv2ppu__
 
 /* --------------------------------------------------------------------------- */
 /*
@@ -317,10 +322,9 @@ void bgdrtm_entry( int argc, char * argv[] ) {
 void bgdrtm_exit()
 {
     int n;
-    /* Finalize all modules */
-    if ( module_finalize_count )
-        for ( n = 0; n < module_finalize_count; n++ )
-            module_finalize_list[n]();
+    /* Finalize all modules, in the reverse order of their initialization */
+    for ( n = ( int ) module_finalize_count - 1; n >= 0; n-- )
+        module_finalize_list[n]();
 
 #if defined(TARGET_GP2X_WIZ) || defined(TARGET_CAANOO)
     bgdrtm_ptimer_cleanup();

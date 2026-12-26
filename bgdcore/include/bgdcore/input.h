@@ -39,19 +39,21 @@ BGC_BEGIN_DECLS
 #define BGC_KSTAT_CAPS    0x0000200
 #define BGC_KSTAT_SHIFT   0x0000400
 
-/* Tecla pulsada, para los hotkeys. `scancode` y `mod` son valores de SDL_Scancode y SDL_Keymod. */
+#include <bgdcore/keycodes.h>
+
+/* Tecla pulsada, para los hotkeys. `scancode` es BGC_SCANCODE_*, `sym` BGC_KEYCODE_* y `mod` una suma de BGC_MOD_*. */
 typedef struct bgc_keysym {
     int32_t  scancode;
-    int32_t  sym;         /* SDL_Keycode, o el ASCII ya resuelto */
+    int32_t  sym;         /* BGC_KEYCODE_*, o el ASCII ya resuelto */
     uint16_t mod;
 } bgc_keysym;
 
 /* Devuelve distinto de 0 para que la tecla NO llegue al programa. */
 typedef int (*bgc_hotkey_fn)(const bgc_keysym *key);
 
-/* Registra un hotkey: se llama cuando se pulsa la tecla con todos los modificadores de `mod` (SDL_Keymod).
- * OJO (comportamiento de BGD2): el parametro `scancode` se compara con el SDL_Keycode de la tecla (SDLK_*), no con el
- * SDL_Scancode; 0 = cualquier tecla. Si el callback devuelve distinto de 0, la tecla no llega al programa. */
+/* Registra un hotkey: se llama cuando se pulsa la tecla con todos los modificadores de `mod` (BGC_MOD_*).
+ * OJO (comportamiento de BGD2): el parametro `scancode` se compara con el codigo de la tecla (BGC_KEYCODE_*), no con
+ * BGC_SCANCODE_*; 0 = cualquier tecla. Si el callback devuelve distinto de 0, la tecla no llega al programa. */
 BGC_API int bgc_hotkey_add(int64_t mod, int64_t scancode, bgc_hotkey_fn callback);
 
 /* Codigos de tecla de BGD (1..127, estilo DOS: _ESC = 1). 1 si esta pulsada. */
@@ -131,7 +133,7 @@ typedef struct bgc_touch_point {
 } bgc_touch_point;
 #pragma pack(pop)
 
-#define BGC_TOUCH_AUTO   0   /* solo Android, y solo si hay dispositivos tactiles (como BGD2) */
+#define BGC_TOUCH_AUTO   0   /* Android and Nintendo Switch, when there is a touch device */
 #define BGC_TOUCH_ON     1
 #define BGC_TOUCH_OFF    2
 /* Hay que llamarla antes de bgc_input_init para que tenga efecto. */
@@ -222,7 +224,7 @@ enum {
 
 #define BGC_MAX_JOYS 16
 
-/* tipo (SDL_JoystickType) y capacidades (SDL_bool) del mando; int para no exigir cabeceras de SDL */
+/* tipo (BGC_JOY_TYPE_*) y capacidades (booleano) del mando; int para no exigir cabeceras de SDL */
 BGC_API int bgc_joy_type_specific(int64_t joy);
 BGC_API int bgc_joy_type(void);
 BGC_API int bgc_joy_has_led_specific(int64_t joy);
@@ -232,7 +234,7 @@ BGC_API int bgc_joy_has_rumble(void);
 BGC_API int bgc_joy_has_rumble_triggers_specific(int64_t joy);
 BGC_API int bgc_joy_has_rumble_triggers(void);
 BGC_API int64_t bgc_joy_num(void);                       /* mandos presentes en el sistema (SDL_NumJoysticks) */
-BGC_API int64_t bgc_joy_select(int64_t joy);             /* mando "actual" para las funciones sin _specific; devuelve el anterior */
+BGC_API int64_t bgc_joy_select(int64_t joy);             /* mando "actual" para las funciones sin _specific; lo devuelve, o -1 si no es valido */
 BGC_API int64_t bgc_joy_is_attached_specific(int64_t joy);
 BGC_API char   *bgc_joy_name_specific(int64_t joy);
 BGC_API int64_t bgc_joy_buttons_specific(int64_t joy);
@@ -266,7 +268,7 @@ BGC_API int64_t bgc_joy_is_attached(void);
 
 #endif /* BGC_WITH_SDL2 */
 
-/* bgc_joy_type (SDL_JoystickType) */
+/* bgc_joy_type */
 #define BGC_JOY_TYPE_UNKNOWN         SDL_JOYSTICK_TYPE_UNKNOWN
 #define BGC_JOY_TYPE_GAMECONTROLLER  SDL_JOYSTICK_TYPE_GAMECONTROLLER
 #define BGC_JOY_TYPE_WHEEL           SDL_JOYSTICK_TYPE_WHEEL
@@ -278,7 +280,7 @@ BGC_API int64_t bgc_joy_is_attached(void);
 #define BGC_JOY_TYPE_ARCADE_PAD      SDL_JOYSTICK_TYPE_ARCADE_PAD
 #define BGC_JOY_TYPE_THROTTLE        SDL_JOYSTICK_TYPE_THROTTLE
 
-/* nivel de batería (SDL_JoystickPowerLevel) */
+/* nivel de batería */
 #define BGC_JOY_POWER_UNKNOWN  SDL_JOYSTICK_POWER_UNKNOWN
 #define BGC_JOY_POWER_EMPTY    SDL_JOYSTICK_POWER_EMPTY
 #define BGC_JOY_POWER_LOW      SDL_JOYSTICK_POWER_LOW
@@ -286,7 +288,7 @@ BGC_API int64_t bgc_joy_is_attached(void);
 #define BGC_JOY_POWER_FULL     SDL_JOYSTICK_POWER_FULL
 #define BGC_JOY_POWER_WIRED    SDL_JOYSTICK_POWER_WIRED
 
-/* tipos de sensor (SDL_SensorType) */
+/* tipos de sensor */
 #define BGC_SENSOR_INVALID  SDL_SENSOR_INVALID
 #define BGC_SENSOR_UNKNOWN  SDL_SENSOR_UNKNOWN
 #define BGC_SENSOR_ACCEL    SDL_SENSOR_ACCEL

@@ -30,6 +30,7 @@
 #include <bgdcore/export.h>
 #include <bgdcore/instance.h>
 #include <bgdcore/config.h>
+#include <bgdcore/gfx/bitmap.h>
 
 BGC_BEGIN_DECLS
 
@@ -45,7 +46,7 @@ typedef struct bgc_thr_id {
     void *decoder;               /**< Decoder handle for media playback. */
     const void *video;           /**< Current video frame. */
     const void *audio;           /**< Current audio data. */
-    struct SDL_Surface *shadow;  /**< Surface used for video rendering. */
+    bgc_surface *shadow;  /**< Surface used for video rendering. */
     int has_audio;               /**< Flag indicating if audio is present. */
     int has_video;               /**< Flag indicating if video is present. */
     uint32_t framems;             /**< Frame duration in milliseconds. */
@@ -59,6 +60,8 @@ typedef struct bgc_thr_id {
     int paused;                 /**< Flag indicating if playback is paused. */
     uint32_t paused_ticks;        /**< Time when playback was paused. */
     unsigned int playms;        /**< Playback start time in milliseconds. */
+    int audio_starting;         /**< The audio device is open but waits for enough audio before playing. */
+    Uint32 audio_start_ticks;   /**< When that wait began. */
 } bgc_thr_id;
 
 /**

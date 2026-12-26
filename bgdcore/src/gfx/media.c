@@ -35,7 +35,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
-#if defined(PS3_PPU) || defined(__ORBIS__)
+#if defined(__lv2ppu__) || defined(__ORBIS__)
 #include "../internal.h"
 #endif
 
@@ -156,7 +156,13 @@ bgc_media *bgc_gfx_media_load(const char *media, int64_t *graph_id, int timeout)
     mh->is_muted = bgc_gfx_thr_get_mute(mh->m);
 
     if (bgc_gfx_thr_get_video_size(mh->m, &vw, &vh) != -1) {
-        mh->surface = SDL_CreateRGBSurface(0, vw, vh, 32, 0, 0, 0, 0 /* Force alpha to opaque */);
+        /* the masks say which bytes the decoder writes. Little endian: B,G,R (the SSE2 converter's order), no alpha mask.
+           Big endian (PS3): R,G,B,A, the order of the texture, or SDL_gpu converts the whole frame on every upload */
+#if SDL_BYTEORDER == SDL_BIG_ENDIAN
+        mh->surface = SDL_CreateRGBSurface(0, vw, vh, 32, 0xff000000, 0x00ff0000, 0x0000ff00, 0x000000ff);
+#else
+        mh->surface = SDL_CreateRGBSurface(0, vw, vh, 32, 0x00ff0000, 0x0000ff00, 0x000000ff, 0);
+#endif
         if (!mh->surface) {
             bgc_gfx_thr_close(mh->m);
             free(mh->media);
@@ -464,7 +470,7 @@ static void ogg_scan(const uint8_t *buf, size_t len, ogg_info *o) {
 static int64_t ogg_duration_ms(const char *fname) {
     ogg_info o;
     memset(&o, 0, sizeof(o));
-#if defined(PS3_PPU) || defined(__ORBIS__)
+#if defined(__lv2ppu__) || defined(__ORBIS__)
     char resolved[BGC_MAX_PATH];
     if (bgc__ps3_resolve_path(fname, resolved, sizeof(resolved))) fname = resolved;
 #endif

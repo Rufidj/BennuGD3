@@ -14,7 +14,7 @@ cd out && cmake -S . -B build && cmake --build build
 | opción | efecto |
 |---|---|
 | `--project <dir>` | genera el proyecto en `<dir>` (implica `-t c`); el .c va a `<dir>/<base>.c` |
-| `--platform <p>` | `linux` (por defecto), `appimage`, `windows`, `macos`, `android`, `switch`, `ps3`, `ps4`, `all` |
+| `--platform <p>` | `linux` (por defecto), `appimage`, `windows`, `macos`, `android`, `switch`, `ps3`, `ps4`, `web`, `all` |
 | `--bgdcore <raíz>` | dónde está libbgd3core: un prefijo de instalación (`include/bgdcore/native.h` + `lib`/`bin`) o una carpeta de build de BGD3 (`bgdcore/include/bgdcore/config.h`); sin ella se busca junto a bgd3c |
 | `--data <dir>` | copia esa carpeta junto al ejecutable (CMake: variable `ASSETS_DIR`) |
 
@@ -67,7 +67,7 @@ Salen de `cmake --build` (o de `build-switch.sh` / `build-ps3.sh`), sin scripts 
 Los datos (título, autor, versión, iconos, ID de PS3) se rellenan en `package.ini`, en la carpeta del juego (si la carpeta tiene varios `.prg`, en `<programa>.package.ini`, uno por programa). `bgd3c` crea la plantilla al generar para `switch`, `ps3` o `all` si falta
 y no la vuelve a tocar; no hay que pasar variables.
 
-Con `--platform ps3` `bgd3c` define `USE_SDL2`: PS3 no tiene SDL_gpu y el programa puede elegir su rama con `#ifdef USE_SDL2`.
+PS3 dibuja con SDL_gpu sobre OpenGL (RSXGL): si el `libbgd3core` de PS3 se compiló así (`build.sh ps3`), `build-ps3.sh` enlaza con las bibliotecas que dejó en `ps3-gl/`, junto a él.
 
 ## Paquete en un solo paso
 

@@ -13,11 +13,11 @@ else()
 endif()
 
 option(BGDCORE_WITH_SDL2 "Plataforma, input y audio sobre SDL2/SDL2_mixer (se desactivan solos si no se encuentran)" ON)
-option(BGDCORE_MULTIDRAW "primitivas multiples de dibujo (ENABLE_MULTIDRAW de BGD2)" OFF)
+option(BGDCORE_MULTIDRAW "primitivas multiples de dibujo (ENABLE_MULTIDRAW de BGD2)" ON)
 set(ENABLE_MULTIDRAW ${BGDCORE_MULTIDRAW})
 option(BGDCORE_GFX "Graficos 2D (necesita SDL2 y un backend de render)" ON)
-# Vulkan por defecto en toda plataforma que lo admita; OpenGL solo si se pide al arrancar. Switch, PS3 y Apple no tienen Vulkan.
-if(NINTENDO_SWITCH OR PS3_PPU OR APPLE)
+# Vulkan por defecto en toda plataforma que lo admita; OpenGL solo si se pide al arrancar. Switch, PS3, Apple y la web no tienen Vulkan.
+if(NINTENDO_SWITCH OR PS3_PPU OR APPLE OR EMSCRIPTEN)
     set(_bgc_vulkan_default OFF)
 else()
     set(_bgc_vulkan_default ON)
@@ -80,7 +80,8 @@ if(BGDCORE_WITH_SDL2)
     elseif(PS3_PPU AND EXISTS "$ENV{PS3DEV}/portlibs/ppu/lib/pkgconfig")
         # PS3 (ps3dev/PSL1GHT): portlibs del PPU, nunca los del host
         set(ENV{PKG_CONFIG_LIBDIR} "$ENV{PS3DEV}/portlibs/ppu/lib/pkgconfig")
-        set(ENV{PKG_CONFIG_PATH} "")
+        # PS3 with SDL_gpu: an SDL2 that leaves the RSX to OpenGL (experimental)
+        set(ENV{PKG_CONFIG_PATH} "$ENV{PS3_SDL2_PKGCONFIG}")
     elseif(PS4 AND EXISTS "$ENV{OPENORBIS}/usr/lib/pkgconfig")
         # PS4 (OpenOrbis): portlibs del toolchain, nunca las del host
         set(ENV{PKG_CONFIG_LIBDIR} "$ENV{OPENORBIS}/usr/lib/pkgconfig")
@@ -157,7 +158,12 @@ set(BGC_VIDEO_LIBS "")
 set(BGC_THEORAPLAY_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../vendor/theoraplay")
 option(BGDCORE_VIDEO "Reproduccion de video Ogg Theora (necesita theora, vorbis y ogg)" ON)
 if(BGDCORE_VIDEO AND BGC_WITH_SDL2 AND PKG_CONFIG_FOUND AND EXISTS "${BGC_THEORAPLAY_DIR}/theoraplay.c")
-    pkg_check_modules(BGC_PC_THEORA QUIET theoradec vorbis ogg)
+    if(NINTENDO_SWITCH)
+        # SDL2_mixer of devkitPro links Tremor (libvorbisidec), which has the symbols of libvorbis: the video uses it too
+        pkg_check_modules(BGC_PC_THEORA QUIET theoradec vorbisidec ogg)
+    else()
+        pkg_check_modules(BGC_PC_THEORA QUIET theoradec vorbis ogg)
+    endif()
     if(BGC_PC_THEORA_FOUND)
         set(BGC_VIDEO_LIBS ${BGC_PC_THEORA_LDFLAGS})
         set(BGC_WITH_VIDEO ON)
@@ -247,7 +253,7 @@ set(_bgc_sources
     src/base/list.c
     src/base/file.c
     src/base/regex.c src/base/strregex.c src/base/crypt.c src/base/text.c
-    src/base/dirs.c src/base/store.c src/base/net.c src/base/timefmt.c src/base/rterror.c src/base/nstring.c
+    src/base/dirs.c src/base/store.c src/base/steam.c src/base/net.c src/base/timefmt.c src/base/rterror.c src/base/nstring.c
 )
 if(BGC_WITH_SDL2)
     list(APPEND _bgc_sources
@@ -266,6 +272,9 @@ if(NOT BGC_WITH_GFX)
     set(BGC_WITH_VIDEO OFF)
 endif()
 if(BGC_WITH_VIDEO)
+    if(NINTENDO_SWITCH)
+        set_property(SOURCE "${BGC_THEORAPLAY_DIR}/theoraplay.c" APPEND PROPERTY COMPILE_DEFINITIONS THEORAPLAY_TREMOR)
+    endif()
     list(APPEND _bgc_gfx_sources src/gfx/media.c src/gfx/media_theora.c "${BGC_THEORAPLAY_DIR}/theoraplay.c")
 else()
     # sin video (consolas, plataformas sin theora): MEDIA_* existen pero siempre fallan
@@ -275,6 +284,10 @@ if(BGC_WITH_GFX)
     list(APPEND _bgc_sources ${_bgc_gfx_sources})
 endif()
 
+if(PS3_PPU)
+    list(APPEND _bgc_sources src/platform/ps3_savedata.c)
+    set_source_files_properties(src/platform/ps3_savedata.c PROPERTIES COMPILE_FLAGS "-std=gnu99")   # PSL1GHT headers
+endif()
 add_library(bgdcore ${_bgc_type} ${_bgc_sources})
 set_target_properties(bgdcore PROPERTIES OUTPUT_NAME bgd3core)
 
@@ -309,8 +322,14 @@ if(BGC_WITH_GFX)
         # devkitPro (Mesa): no hay libGL; el render va por GLES2 sobre EGL
         set(BGC_GL_LIBS GLESv2 EGL glapi drm_nouveau)
     elseif(PS3_PPU)
-        # PS3: render por SDL_Renderer (SDL2 de PSL1GHT); no hay libGL
-        set(BGC_GL_LIBS "")
+        if(BGC_GFX_SDL_GPU)
+            # OpenGL from RSXGL (experimental): PS3_GL_LIBS says where it is
+            set(BGC_GL_LIBS $ENV{PS3_GL_LIBS})
+            separate_arguments(BGC_GL_LIBS)
+        else()
+            # PS3: render por SDL_Renderer (SDL2 de PSL1GHT); no hay libGL
+            set(BGC_GL_LIBS "")
+        endif()
     elseif(PS4)
         # PS4: de momento render por SDL_Renderer
         set(BGC_GL_LIBS "")
@@ -363,6 +382,10 @@ endif()
 target_include_directories(bgdcore PRIVATE ${ZLIB_INCLUDE_DIRS})
 target_link_libraries(bgdcore PUBLIC ${ZLIB_LIBRARIES})
 set(BGC_NET_LIBS "")
+if(PS3_PPU)
+    set(BGC_NET_LIBS net sysmodule sysutil)    # sysutil: save data
+    target_link_libraries(bgdcore PUBLIC ${BGC_NET_LIBS})
+endif()
 if(WIN32 OR MINGW)
     set(BGC_NET_LIBS ws2_32)
     target_link_libraries(bgdcore PUBLIC ${BGC_NET_LIBS})
@@ -396,9 +419,6 @@ endif()
 # dirs.c usa opendir() en Android, Switch y PS3 (como el CMakeLists raiz de BGD2)
 if(ANDROID OR NINTENDO_SWITCH OR PS3_PPU OR PS4)
     target_compile_definitions(bgdcore PRIVATE USE_OPENDIR)
-endif()
-if(PS3_PPU)
-    target_compile_definitions(bgdcore PRIVATE PS3_PPU=1)
 endif()
 
 # gfx es el port de libbggfx de BGD2: heredado, con avisos que no se han tocado (sin -Werror); se compila en gnu99.

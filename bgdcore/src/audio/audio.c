@@ -101,7 +101,15 @@ int bgc_audio_init( int freq, int mode, int channels ) {
     Uint16 audio_format = MIX_DEFAULT_FORMAT;
     int audio_channels = mode;
 
-    if ( Mix_OpenAudio( audio_rate, audio_format, audio_channels, 4096 ) >= 0 ) {
+#ifdef __lv2ppu__
+    /* With the music volume below the maximum, SDL_mixer takes a buffer of one chunk from the stack of the audio
+       thread, which SDL creates with 16 KB: a 4096 sample chunk (16 KB) overflows it */
+    int audio_chunk = 1024;
+#else
+    int audio_chunk = 4096;
+#endif
+
+    if ( Mix_OpenAudio( audio_rate, audio_format, audio_channels, audio_chunk ) >= 0 ) {
         Mix_AllocateChannels( channels > 32 ? 32 : (channels > 0 ? channels : 32) );
         audio_initialized = 1;
         return 0;
@@ -147,18 +155,20 @@ int64_t bgc_audio_load_music( const char * filename ) {
     return (( int64_t )( intptr_t )music );
 }
 
+static Mix_Music * current_music = NULL;  /* the last one started; SDL_mixer does not tell */
+
 int bgc_audio_play_music( int64_t id, int loops ) {
-    if ( audio_initialized && id ) return Mix_PlayMusic(( Mix_Music * )( intptr_t )id, loops );
+    if ( audio_initialized && id ) return Mix_PlayMusic( current_music = ( Mix_Music * )( intptr_t )id, loops );
     return( -1 );
 }
 
 int bgc_audio_fade_music_in( int64_t id, int loops, int ms ) {
-    if ( audio_initialized && id ) return( Mix_FadeInMusic(( Mix_Music * )( intptr_t )id, loops, ms ) );
+    if ( audio_initialized && id ) return( Mix_FadeInMusic( current_music = ( Mix_Music * )( intptr_t )id, loops, ms ) );
     return( -1 );
 }
 
 int bgc_audio_fade_music_in_pos( int64_t id, int loops, int ms, double position ) {
-    if ( audio_initialized && id ) return( Mix_FadeInMusicPos(( Mix_Music * )( intptr_t )id, loops, ms, position ) );
+    if ( audio_initialized && id ) return( Mix_FadeInMusicPos( current_music = ( Mix_Music * )( intptr_t )id, loops, ms, position ) );
     return( -1 );
 }
 
@@ -174,7 +184,11 @@ int bgc_audio_is_fading_music(void) {
 
 int bgc_audio_unload_music( int64_t id ) {
     if ( audio_initialized && id && audio_unregister(( void * )( intptr_t )id, 1 ) ) {
-        if ( Mix_PlayingMusic() ) Mix_HaltMusic();
+        /* halt only if it is this one (and before freeing: Mix_FreeMusic waits for a fade out to end) */
+        if ( current_music == ( Mix_Music * )( intptr_t )id ) {
+            Mix_HaltMusic();
+            current_music = NULL;
+        }
         Mix_FreeMusic(( Mix_Music * )( intptr_t )id );
     }
     return ( 0 ) ;
@@ -209,9 +223,7 @@ int bgc_audio_set_music_volume( int volume ) {
     if ( !audio_initialized ) return ( -1 );
     if ( volume < 0 ) volume = 0;
     if ( volume > 128 ) volume = 128;
-#ifndef PS3_PPU
     Mix_VolumeMusic( volume );
-#endif
     return 0;
 }
 

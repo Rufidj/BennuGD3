@@ -54,7 +54,7 @@ float bgc_gfx_drawing_thickness = 1.0f;
         bgc_gfx_draw_set_blend( blend_mode, &bgc_gfx_drawing_custom_blendmode ); \
         SDL_SetRenderDrawColor( bgc_gfx_gRenderer, bgc_gfx_drawing_color_r, bgc_gfx_drawing_color_g, bgc_gfx_drawing_color_b, bgc_gfx_drawing_color_a )
 
-    #define DRAW_RELEASE_RENDERER() if ( dest ) SDL_SetRenderTarget( bgc_gfx_gRenderer, NULL )
+    #define DRAW_RELEASE_RENDERER() if ( dest ) bgc_gfx_target_screen()
 #endif
 #ifdef BGC_GFX_SDL_GPU
     #define DRAW_PREPARE_RENDERER()    bgc_blendmode blend_mode = bgc_gfx_drawing_blend_mode; \
@@ -137,6 +137,9 @@ void bgc_gfx_draw_set_blend(
                 GPU_FUNC_ONE_MINUS_SRC_ALPHA
             );
             GPU_SetShapeBlendEquation( GPU_EQ_ADD, GPU_EQ_ADD );
+        } else if ( blend_mode == BGC_BLEND_SUBTRACT ) {
+            GPU_SetShapeBlendFunction( GPU_FUNC_SRC_ALPHA, GPU_FUNC_ONE, GPU_FUNC_ZERO, GPU_FUNC_ONE );
+            GPU_SetShapeBlendEquation( GPU_EQ_REVERSE_SUBTRACT, GPU_EQ_ADD );
         }
 
         return;

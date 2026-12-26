@@ -2,13 +2,31 @@
 
 [English](README.md) · **Español**
 
+**[⬇ Descargar el último release](https://github.com/SplinterGU/BennuGD3/releases/latest)**: el SDK ya armado es `bgd3-sdk-linux-x86_64.tar.gz`.
+
 BennuGD 3 (BGD3) es un rediseño de BennuGD2: un motor en C (`libbgd3core`) con un compilador y un intérprete de BGDScript
 encima, y un modo nativo que traduce el `.prg` a C y lo compila para cada plataforma.
 
 - **Un solo lenguaje, dos caminos:** `bgd3c x.prg` genera un `.dcb3` que ejecuta `bgd3i`; `bgd3c -t c x.prg` genera C.
-- **Plataformas:** Linux (64 bits, también AppImage), Windows (64 y 32), Android, macOS, Nintendo Switch, PS3 y PS4.
+- **Plataformas:** escritorio, móvil, consolas y web (ver la tabla siguiente).
 - **Render:** Vulkan donde la plataforma lo tiene, con OpenGL de reserva (ver más abajo).
 - **Módulos:** gráficos, input (teclado, ratón, mandos con sensores, táctil), sonido, red, anuncios, compras, depuración.
+
+## Plataformas
+
+| Plataforma | `bgd3c -t` | Intérprete | Programa nativo | Probado en |
+|---|---|---|---|---|
+| Linux 64 bits | `linux`, `appimage` | sí | sí | PC |
+| Windows 64 y 32 bits | `windows` | sí | sí | Wine (64 bits) |
+| macOS, Intel y Apple Silicon | `macos` | sí | sí | Mac Intel |
+| Android | `android` | sí | sí | teléfono arm64 y emulador |
+| Nintendo Switch | `switch` | sí | sí | emulador |
+| PlayStation 3 | `ps3` | sí | sí | emulador (RPCS3) |
+| PlayStation 4 | `ps4` | no | sí | consola |
+| Navegador web (WebAssembly) | `web` | no | sí | Chromium |
+
+Las consolas necesitan sus *toolchains* de *homebrew*; no se incluye ningún archivo de los fabricantes. Lo que pide cada
+plataforma: [Instalar y compilar](docs/manual/es/00-building.md).
 
 ## Compilar el motor
 
@@ -25,7 +43,7 @@ cd vendor && ./build-sdl-gpu.sh linux && cd ..     # SDL_gpu (Windows y Android 
 ./build.sh linux                                   # deja los binarios en build/linux-gnu/bin
 ```
 
-`./build.sh` acepta `linux`, `linux32`, `windows`, `windows32`, `switch`, `macosx`, `ps3` y `ps4`
+`./build.sh` acepta `linux`, `linux32`, `windows`, `windows32`, `android`, `switch`, `macosx`, `ps3`, `ps4` y `web`
 (`./build.sh <plataforma> clean` para limpiar). Se prueban las versiones de 64 bits. `dependencies/` trae SDL_gpu ya compilado
 para varias plataformas. Requisitos y estado de cada una: `docs/bgd3/CROSS.md`.
 
@@ -95,7 +113,6 @@ cmake -S bgdcore -B build-core && cmake --build build-core && ctest --test-dir b
 
 - `docs/bgd3/`: diseño (`CAPAS.md`, `INSTANCES.md`), compilación (`NATIVE.md`, `PROYECTO_C.md`, `CROSS.md`,
   `HERRAMIENTAS.md`), `RENDER.md`, `SHADERS.md`, `ONERROR.md`, `MODULOS_USUARIO.md`.
-- `docs/referencia/`: referencia del lenguaje y de la API en C (generada; contratos por rellenar).
 - `bgdcore/README.md`: la librería de bajo nivel.
 
 ## Licencia

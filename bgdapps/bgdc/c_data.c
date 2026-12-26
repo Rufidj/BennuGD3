@@ -630,6 +630,14 @@ VARIABLE * varspace_search_in_current_scope( VARSPACE *n, int64_t code ) {
     return varspace_search( n, identifier_search( name ) );
 }
 
+PROTOTYPE_VARS prototype_vars[2];
+
+static int is_prototype_variable( VARSPACE *n, VARIABLE * var ) {
+    for ( int i = 0; i < 2; i++ )
+        if ( prototype_vars[i].vars == n && var - n->vars >= prototype_vars[i].first && var - n->vars < prototype_vars[i].end ) return 1;
+    return 0;
+}
+
 VARIABLE * validate_variable( VARSPACE *n, TYPEDEF type, int duplicateignore ) {
     VARIABLE * var = varspace_search_in_current_scope( n, token.code );
     if ( var ) {
@@ -637,7 +645,7 @@ VARIABLE * validate_variable( VARSPACE *n, TYPEDEF type, int duplicateignore ) {
 
         if ( !typedef_is_equal( type, var->type )) compile_error( MSG_VARIABLE_REDECLARE_DIFF );
 
-        compile_warning( 0, MSG_VARIABLE_REDECLARE );
+        if ( !is_prototype_variable( n, var ) ) compile_warning( 0, MSG_VARIABLE_REDECLARE );
     }
 
     return var;
@@ -666,6 +674,38 @@ VARIABLE * validate_variable( VARSPACE *n, TYPEDEF type, int duplicateignore ) {
  *
  */
 
+/* Global structures declared by modules (text, mouse, screen...) */
+static int64_t * system_structs = NULL;
+static int system_struct_count = 0;
+
+void add_system_structs( VARSPACE * v, int from ) {
+    for ( int i = from; i < v->count; i++ ) {
+        TYPEDEF type = v->vars[i].type;
+        while ( typedef_is_array( type ) ) type = typedef_reduce( type );
+        if ( !typedef_is_struct( type ) ) continue;
+        system_structs = realloc( system_structs, ( system_struct_count + 1 ) * sizeof( int64_t ) );
+        if ( !system_structs ) compile_error( MSG_OUT_OF_MEMORY );
+        system_structs[ system_struct_count++ ] = v->vars[i].code;
+    }
+}
+
+/* A private, public or parameter with one of those names is accepted, but "name.member" stops meaning the structure */
+void warn_system_struct_hidden( int64_t code, const char * kind ) {
+    for ( int i = 0; i < system_struct_count; i++ )
+        if ( system_structs[i] == code ) {
+            compile_warning( 1, MSG_HIDES_SYSTEM_STRUCT, kind, identifier_name( code ) );
+            return;
+        }
+}
+
+static void check_hidden_system_struct( VARSPACE * n, int64_t code ) {
+    for ( int i = 0; i <= procdef_maxid; i++ ) {
+        if ( !procs[i] ) continue;
+        if ( procs[i]->privars == n ) { warn_system_struct_hidden( code, "Private variable" ); return; }
+        if ( procs[i]->pubvars == n ) { warn_system_struct_hidden( code, "Public variable" ); return; }
+    }
+}
+
 int compile_varspace( VARSPACE * n, segment * data, int additive, int copies, VARSPACE ** collision, int alignment, int duplicateignore, int block_without_begin, int level, int is_inline ) {
     int i, j,
         total_count, last_count = 0,
@@ -680,6 +720,7 @@ int compile_varspace( VARSPACE * n, segment * data, int additive, int copies, VA
 
     /* Backup vars */
     BASETYPE basetype_last = TYPE_UNDEFINED;
+    int is_void = 0;                    /* "void", whose base type is TYPE_UNDEFINED */
     TYPEDEF type_last;
     segment * segm_last = NULL;
 
@@ -724,6 +765,7 @@ int compile_varspace( VARSPACE * n, segment * data, int additive, int copies, VA
 
             basetype = TYPE_UNDEFINED;
             set_type( &type, TYPE_UNDEFINED );
+            is_void = 0;
 
             basetype_last = basetype;
             type_last = type;
@@ -756,7 +798,8 @@ int compile_varspace( VARSPACE * n, segment * data, int additive, int copies, VA
 
         if ( identifier_is_basic_type(token.code) ) {
             basetype = typedef_basic_type_basetype_by_name( token.code, sign_prefix );
-            if ( basetype == TYPE_UNDEFINED ) compile_error( MSG_INVALID_TYPE );
+            is_void = token.code == identifier_void;
+            if ( basetype == TYPE_UNDEFINED && !is_void ) compile_error( MSG_INVALID_TYPE );
             token_next();
             sign_prefix = 0;
         }
@@ -794,7 +837,7 @@ int compile_varspace( VARSPACE * n, segment * data, int additive, int copies, VA
             }
         }
 
-        if ( block_without_begin && basetype == TYPE_UNDEFINED && varspace_search_in_current_scope( n, token.code ) ) { /* end */
+        if ( block_without_begin && basetype == TYPE_UNDEFINED && !is_void && varspace_search_in_current_scope( n, token.code ) ) { /* end */
             token_set_pos( tokp );
             break;
         }
@@ -809,7 +852,7 @@ int compile_varspace( VARSPACE * n, segment * data, int additive, int copies, VA
         token_set_pos( tokp1 );
 
         /* Variable type required */
-        if ( basetype == TYPE_UNDEFINED && token.code != identifier_struct ) compile_error( MSG_DATA_TYPE_REQUIRED ); /* Data Type Required */
+        if ( basetype == TYPE_UNDEFINED && !is_void && token.code != identifier_struct ) compile_error( MSG_DATA_TYPE_REQUIRED ); /* Data Type Required */
 
         if ( token.type == IDENTIFIER && token.code == identifier_struct ) {
             type.chunk[0].type = TYPE_STRUCT;
@@ -832,6 +875,8 @@ int compile_varspace( VARSPACE * n, segment * data, int additive, int copies, VA
             token_next();
         }
 
+        if ( is_void && basetype == TYPE_UNDEFINED ) compile_error( MSG_VOID_NO_POINTER );
+
         /* Data name */
         if ( token.type != IDENTIFIER ) compile_error( MSG_IDENTIFIER_EXP );
 
@@ -852,6 +897,8 @@ int compile_varspace( VARSPACE * n, segment * data, int additive, int copies, VA
         if ( collision )
             for ( i = 0; collision[i]; i++ )
                 if ( varspace_search( collision[i], token.code ) ) compile_error( MSG_VARIABLE_REDECLARE_IN_DIFF_CONTEXT );
+
+        if ( level == 0 && !varspace_search( n, token.code ) ) check_hidden_system_struct( n, token.code );
 
         tok_pos var_pos = token_pos();
 

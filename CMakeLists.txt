@@ -7,7 +7,6 @@ set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/Mod
 
 if(${PS3_PPU})
     set(PS3_PPU 1)
-    add_definitions(-DPS3_PPU=1)
     include_directories(${CMAKE_INCLUDE_DIRECTORIES} $ENV{PS3DEV}/ppu/include/ $ENV{PS3DEV}/portlibs/ppu/include $ENV{PSL1GHT}/ppu/include)
 endif()
 
@@ -20,6 +19,12 @@ if(NOT CMAKE_BUILD_TYPE MATCHES "^(RelWithDebInfo|Debug)$")
     if (CMAKE_COMPILER_IS_GNUCC)
         set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -s")
     endif()
+endif()
+
+# Runtime error ERR_NULL_POINTER on a null pointer access (bgd3i and bgd3c -t c). Partial: see docs/bgd3/ONERROR.md
+option(BGD3_NULL_CHECK "Runtime error on null pointer access" ON)
+if(BGD3_NULL_CHECK)
+    add_compile_definitions(BGD3_NULL_CHECK=1)
 endif()
 
 # BGD3: libbgdcore (motor de bajo nivel, C99). La capa BGD (bgdrtm y modulos) se construye sobre ella: fase 5.

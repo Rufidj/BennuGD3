@@ -34,6 +34,8 @@ extern unsigned char * string_mem;
 extern int64_t * string_offset;
 extern int64_t string_count;
 
+extern int bgdc_onerror_used;          /* token.c */
+
 static int cb_errors = 0;
 #define CB_ERROR(...) do { fprintf( stderr, "bgd3c -t c: " __VA_ARGS__ ); fputc( '\n', stderr ); cb_errors++; } while ( 0 )
 
@@ -77,7 +79,7 @@ static char * abs_path( const char * p ) {
 static int is_abs_path( const char * p ) { return p[0] == '/' || p[0] == '\\' || ( isalpha( (unsigned char) p[0] ) && p[1] == ':' ); }
 
 /* Expande la lista de plataformas de `[...]`: alias unix = linux,macos,android,ios; posix = unix,switch,ps3. */
-static const char * known_plats[] = { "linux", "windows", "macos", "ios", "android", "switch", "ps3", "bsd", NULL };
+static const char * known_plats[] = { "linux", "windows", "macos", "ios", "android", "switch", "ps3", "bsd", "web", NULL };
 static char * expand_plats( const char * list, size_t n, int * neg, int * err ) {
     char tmp[256] = ""; *neg = 0; *err = 0;
     char buf[256]; if ( n >= sizeof buf ) { *err = 1; return NULL; }
@@ -120,16 +122,16 @@ static int parse_directive( const char * line, const char * modname, const char 
     int k; for ( k = 0; dir_kinds[k]; k++ ) if ( strlen( dir_kinds[k] ) == kl && !strncmp( line + 1, dir_kinds[k], kl ) ) break;
     if ( !dir_kinds[k] ) return 0;
     const char * p = line + 1 + kl, * plist = NULL; size_t pl = 0;
-    if ( *p == '[' ) { const char * e = strchr( p, ']' ); if ( !e ) { fprintf( stderr, "bgd3c -t c: %s: falta ']' en la directiva '%s'\n", path, line ); cb_errors++; return 1; } plist = p + 1; pl = e - plist; p = e + 1; }
+    if ( *p == '[' ) { const char * e = strchr( p, ']' ); if ( !e ) { fprintf( stderr, "bgd3c -t c: %s: missing ']' in the directive '%s'\n", path, line ); cb_errors++; return 1; } plist = p + 1; pl = e - plist; p = e + 1; }
     else if ( *p && *p != ' ' && *p != '\t' ) return 0;
     while ( *p == ' ' || *p == '\t' ) p++;
     char val[8192]; snprintf( val, sizeof val, "%s", p );
     for ( char * c = val; *c; c++ ) if ( *c == '#' && c > val && ( c[-1] == ' ' || c[-1] == '\t' ) ) { *c = 0; break; }      /* comentario al final: " # ..." */
     { size_t vl = strlen( val ); while ( vl && ( val[vl - 1] == ' ' || val[vl - 1] == '\t' ) ) val[--vl] = 0; }
     p = val;
-    if ( !*p ) { fprintf( stderr, "bgd3c -t c: %s: la directiva @%s necesita un valor\n", path, dir_kinds[k] ); cb_errors++; return 1; }
+    if ( !*p ) { fprintf( stderr, "bgd3c -t c: %s: the @%s directive needs a value\n", path, dir_kinds[k] ); cb_errors++; return 1; }
     int neg = 0, err = 0; char * plats = NULL;
-    if ( plist ) { plats = expand_plats( plist, pl, &neg, &err ); if ( err ) { fprintf( stderr, "bgd3c -t c: %s: plataforma desconocida en '%s' (linux windows macos ios android switch ps3 bsd unix posix)\n", path, line ); cb_errors++; return 1; } }
+    if ( plist ) { plats = expand_plats( plist, pl, &neg, &err ); if ( err ) { fprintf( stderr, "bgd3c -t c: %s: unknown platform in '%s' (linux windows macos ios android switch ps3 bsd web unix posix)\n", path, line ); cb_errors++; return 1; } }
     dirs = realloc( dirs, ( n_dirs + 1 ) * sizeof *dirs );
     dirs[n_dirs].module = dupn( modname, strlen( modname ) ); dirs[n_dirs].kind = dupn( dir_kinds[k], strlen( dir_kinds[k] ) );
     dirs[n_dirs].value = dir_value( dir_kinds[k], p, basedir ); dirs[n_dirs].plats = plats; dirs[n_dirs].neg = neg; n_dirs++;
@@ -192,14 +194,14 @@ static void bgdn_load_file( const char * path, const char * modname ) {
             const char * hdr = line + 9; char * guard = NULL;
             if ( line[8] == '[' ) {       /* @include[windows] <winsock2.h> */
                 const char * e = strchr( line, ']' ); int neg = 0, err = 0;
-                if ( !e ) { fprintf( stderr, "bgd3c -t c: %s: falta ']' en '%s'\n", path, line ); cb_errors++; continue; }
+                if ( !e ) { fprintf( stderr, "bgd3c -t c: %s: missing ']' in '%s'\n", path, line ); cb_errors++; continue; }
                 char * pl = expand_plats( line + 9, e - line - 9, &neg, &err );
-                if ( err ) { fprintf( stderr, "bgd3c -t c: %s: plataforma desconocida en '%s'\n", path, line ); cb_errors++; continue; }
+                if ( err ) { fprintf( stderr, "bgd3c -t c: %s: unknown platform in '%s'\n", path, line ); cb_errors++; continue; }
                 hdr = e + 1; while ( *hdr == ' ' || *hdr == '\t' ) hdr++;
                 char g[1024] = ""; char * save = NULL;
                 for ( char * t = strtok_r( pl, ",", &save ); t; t = strtok_r( NULL, ",", &save ) ) {
                     const char * c = !strcmp( t, "windows" ) ? "defined(_WIN32)" : !strcmp( t, "linux" ) ? "(defined(__linux__) && !defined(__ANDROID__))" : !strcmp( t, "android" ) ? "defined(__ANDROID__)"
-                                   : ( !strcmp( t, "macos" ) || !strcmp( t, "ios" ) ) ? "defined(__APPLE__)" : !strcmp( t, "switch" ) ? "defined(__SWITCH__)" : !strcmp( t, "ps3" ) ? "(defined(__PPU__) || defined(PS3_PPU))" : !strcmp( t, "ps4" ) ? "defined(__ORBIS__)"
+                                   : ( !strcmp( t, "macos" ) || !strcmp( t, "ios" ) ) ? "defined(__APPLE__)" : !strcmp( t, "switch" ) ? "defined(__SWITCH__)" : !strcmp( t, "web" ) ? "defined(__EMSCRIPTEN__)" : !strcmp( t, "ps3" ) ? "(defined(__PPU__) || defined(__lv2ppu__))" : !strcmp( t, "ps4" ) ? "defined(__ORBIS__)"
                                    : "(defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__))";
                     if ( g[0] ) strcat( g, " || " ); strncat( g, c, sizeof g - strlen( g ) - 1 );
                 }
@@ -393,7 +395,7 @@ static void swap_vars( uint8_t * data, int64_t len, VARSPACE * v, int64_t base )
 static void emit_init_block( FILE * out, const char * decl, const uint8_t * le, int64_t len, VARSPACE * a, VARSPACE * b, int64_t bofs ) {
     int64_t n = len > 0 ? len : 1;
     uint8_t * be = calloc( n, 1 );
-    if ( !be ) { fprintf( stderr, "bgd3c: sin memoria\n" ); exit( 1 ); }
+    if ( !be ) { fprintf( stderr, "bgd3c: out of memory\n" ); exit( 1 ); }
     if ( len > 0 ) memcpy( be, le, len );
     swap_vars( be, len, a, 0 );
     swap_vars( be, len, b, bofs );
@@ -438,6 +440,17 @@ static int64_t pub_ofs( PROCDEF * p )  { return ( pri_size( p ) + 7 ) & ~(int64_
 static int64_t pub_size( PROCDEF * p ) { return p->pubdata ? p->pubdata->current : 0; }
 static int64_t blk_size( PROCDEF * p ) { return pub_size( p ) > 0 ? pub_ofs( p ) + pub_size( p ) : pri_size( p ); }
 
+/* Width in bits of parameter k when it is narrower than the 8-byte argument slot; 0 otherwise */
+static int param_bits( PROCDEF * p, int k ) {
+    if ( !p->privars || k >= p->privars->count ) return 0;
+    switch ( typedef_base( p->privars->vars[k].type ) ) {
+        case TYPE_BYTE: case TYPE_SBYTE: case TYPE_CHAR:   return 8;
+        case TYPE_WORD: case TYPE_SHORT:                   return 16;
+        case TYPE_DWORD: case TYPE_INT32: case TYPE_FLOAT: return 32;
+        default:                                           return 0;
+    }
+}
+
 static void gen_proc( int pn, PROCDEF * p ) {
     int64_t * code = p->code.data; int n = p->code.current;
     char * targets = calloc( n + 1, 1 );
@@ -475,13 +488,15 @@ static void gen_proc( int pn, PROCDEF * p ) {
     FILE * real_out = out; out = tmpfile();
     int d = 0, hi = 0;
     depth[0] = 0;
+    enum { MAXSAFE = 256 };
+    char safe[MAXSAFE] = { 0 };          /* stack slots that hold the address of a variable (never null) */
     for ( int i = 0; i < n; ) {
         int64_t op = code[i], arg = code[i + 1];
         int len = 1 + MN_PARAMS( op );
         if ( depth[i] >= 0 ) d = depth[i]; else depth[i] = d;
         if ( d > hi ) hi = d;
         if ( getenv( "BGDN_TRACE" ) ) fprintf( stderr, "[%d] op=0x%" PRIX64 " d=%d\n", i, op, d );
-        if ( targets[i] ) fprintf( out, "L%d:;\n", i );
+        if ( targets[i] ) { fprintf( out, "L%d:;\n", i ); memset( safe, 0, sizeof safe ); }
         tyinfo t = ty( op ); char b1[160], b2[160], b3[160];
         #define IS(mn) ( ( op & 0x7F ) == ( ( mn ) & 0x7F ) )
         #define PUSH(fmt, ...) do { fprintf( out, "    s%d = " fmt ";\n", d, ##__VA_ARGS__ ); d++; } while ( 0 )
@@ -489,6 +504,31 @@ static void gen_proc( int pn, PROCDEF * p ) {
         #define BAD(what) CB_ERROR( what " no soportado aun (proceso %d %s, offset %d, mnemonico 0x%" PRIX64 ")", pn, pname, i, op )
         #define A (d - 2)
         #define B (d - 1)
+        /* Null pointer check before reading or writing through the address in slot `sl`: only in programs that use ONERROR, and not for
+           the address of a variable. The statement to resume at (IGNORE) is set on the failing path, from the position in the code */
+#ifdef BGD3_NULL_CHECK
+        #define NEEDS_NULLCHK(sl) ( bgdc_onerror_used && !( ( sl ) >= 0 && ( sl ) < MAXSAFE && safe[sl] ) )
+#else
+        #define NEEDS_NULLCHK(sl) ( (void)safe, 0 )
+#endif
+        #define NULLCHK(sl) do { if ( NEEDS_NULLCHK( sl ) ) { \
+                EMIT( "if ( BGDN_NULL( s%d ) ) {", ( sl ) ); \
+                if ( has_err && nextstmt[i] >= 0 ) fprintf( out, " ( (bgdn_pd *)me->user )->stmt = &&Lst_%d;", nextstmt[i] ); \
+                else if ( has_err ) fprintf( out, " ( (bgdn_pd *)me->user )->stmt = &&Lst_end;" ); \
+                fprintf( out, " bgdn_null( me, \"%s\" ); }\n", pname ); \
+            } } while ( 0 )
+        /* after something that can stop the process (see bgdn_stopped): leave as the interpreter does; a paused one goes on from here
+           when it is resumed */
+        #define STOPCHK() do { \
+                EMIT( "if ( bgdn_stopped( me ) ) {\n" ); \
+                if ( d <= 16 ) { \
+                    EMIT( "    if ( me->h->status & BGC_STATUS_KILLED ) return BGC_END;\n" ); \
+                    for ( int k = 0; k < d; k++ ) EMIT( "    ( (bgdn_pd *)me->user )->sv[%d] = s%d;\n", k, k ); \
+                    EMIT( "    FRAME( 0 );\n" ); \
+                    for ( int k = 0; k < d; k++ ) EMIT( "    s%d = ( (bgdn_pd *)me->user )->sv[%d];\n", k, k ); \
+                } else EMIT( "    if ( me->h->status & BGC_STATUS_KILLED ) return BGC_END;\n" );   /* too deep to save: a paused one goes on */ \
+                EMIT( "}\n" ); \
+            } while ( 0 )
         #define SETTLE_DEPTH(t) do { if ( ( t ) >= 0 && ( t ) <= n && depth[t] < 0 ) depth[t] = d; } while ( 0 )
 
         if ( IS( MN_NOP ) || IS( MN_DEBUG ) ) {
@@ -550,6 +590,7 @@ static void gen_proc( int pn, PROCDEF * p ) {
             if ( rem ) EMIT( "s%d = %s;\n", B, val ); else PUSH( "%s", val );
             if ( t.kind == K_STR ) EMIT( "bgdn_use( s%d );\n", d - 1 );
         } else if ( IS( MN_PTR ) ) {
+            NULLCHK( B );
             if ( t.kind == K_DBL )      EMIT( "s%d = bgdn_ld8( (const void *)(intptr_t)s%d );\n", B, B );
             else if ( t.kind == K_FLT ) EMIT( "s%d = bgdn_ldf( (const void *)(intptr_t)s%d );\n", B, B );
             else if ( t.kind == K_STR ) EMIT( "s%d = *(bgdn_i64 *)(intptr_t)s%d; bgdn_use( s%d );\n", B, B, B );
@@ -561,6 +602,7 @@ static void gen_proc( int pn, PROCDEF * p ) {
         } else if ( IS( MN_LETNP ) || IS( MN_LET ) ) {
             int keep = IS( MN_LET );      /* LET deja la direccion en la pila; LETNP no deja nada */
             const char * addr_s = "(intptr_t)";
+            NULLCHK( A );
             if ( t.kind == K_STR )      EMIT( "{ bgdn_i64 * dp = (bgdn_i64 *)(intptr_t)s%d; bgdn_discard( *dp ); *dp = s%d; }\n", A, B );
             else if ( t.kind == K_DBL ) EMIT( "bgdn_st8( (void *)(intptr_t)s%d, s%d );\n", A, B );
             else if ( t.kind == K_FLT ) EMIT( "bgdn_stf( (void *)(intptr_t)s%d, s%d );\n", A, B );
@@ -570,13 +612,16 @@ static void gen_proc( int pn, PROCDEF * p ) {
                     || IS( MN_VARROR ) || IS( MN_VARROL ) || IS( MN_VARDIV ) || IS( MN_VARMOD ) ) {
             const char * o = IS( MN_VARADD ) ? "+" : IS( MN_VARSUB ) ? "-" : IS( MN_VARMUL ) ? "*" : IS( MN_VAROR ) ? "|" : IS( MN_VARXOR ) ? "^"
                            : IS( MN_VARAND ) ? "&" : IS( MN_VARROR ) ? ">>" : IS( MN_VARROL ) ? "<<" : IS( MN_VARDIV ) ? "/" : "%";
+            if ( NEEDS_NULLCHK( A ) && t.kind == K_INT && ( *o == '/' || *o == '%' ) )        /* same order as the interpreter: divider first */
+                EMIT( "if ( !(%s)s%d ) bgdn_error( me, \"%s\", \"Division by zero\" );\n", t.c, B, pname );
+            NULLCHK( A );
             if ( t.kind == K_STR ) {
-                if ( !IS( MN_VARADD ) ) BAD( "operacion de cadena" );
+                if ( !IS( MN_VARADD ) ) BAD( "string operation" );
                 else EMIT( "{ bgdn_i64 * sp = (bgdn_i64 *)(intptr_t)s%d; int64_t o1 = *sp, o2 = s%d; *sp = (int64_t)(intptr_t)bgdn_strcat( bgdn_sg( (const void *)(intptr_t)o1 ), bgdn_sg( (const void *)(intptr_t)o2 ) ); bgdn_use( *sp ); bgdn_discard( o1 ); bgdn_discard( o2 ); }\n", A, B );
             } else if ( t.kind == K_DBL || t.kind == K_FLT ) {
                 const char * T = t.kind == K_DBL ? "double" : "float"; const char * L = t.kind == K_DBL ? "bgdn_dbl" : "bgdn_f";
                 if ( *o == '%' ) EMIT( "{ %s * vp = (%s *)(intptr_t)s%d; *vp = (%s) fmod( *vp, %s( s%d ) ); }\n", T, T, A, T, L, B );
-                else if ( *o == '<' || *o == '>' || *o == '|' || *o == '^' || *o == '&' ) BAD( "operador de bits con coma flotante" );
+                else if ( *o == '<' || *o == '>' || *o == '|' || *o == '^' || *o == '&' ) BAD( "bit operator on floating point" );
                 else EMIT( "{ %s * vp = (%s *)(intptr_t)s%d; %s tmp; memcpy( &tmp, vp, sizeof tmp ); tmp %s= %s( s%d ); memcpy( vp, &tmp, sizeof tmp ); }\n", T, T, A, T, o, L, B );
             } else {
                 if ( *o == '/' || *o == '%' ) EMIT( "{ %s dv = (%s)s%d; if ( !dv ) bgdn_error( me, \"%s\", \"Division by zero\" ); *(%s *)(intptr_t)s%d %s= dv; }\n", t.c, t.c, B, pname, t.c, A, o );
@@ -586,7 +631,7 @@ static void gen_proc( int pn, PROCDEF * p ) {
         } else if ( IS( MN_ADD ) || IS( MN_SUB ) || IS( MN_MUL ) || IS( MN_DIV ) || IS( MN_MOD ) ) {
             const char * o = IS( MN_ADD ) ? "+" : IS( MN_SUB ) ? "-" : IS( MN_MUL ) ? "*" : IS( MN_DIV ) ? "/" : "%";
             if ( t.kind == K_STR ) {
-                if ( !IS( MN_ADD ) ) BAD( "operacion de cadena" );
+                if ( !IS( MN_ADD ) ) BAD( "string operation" );
                 else EMIT( "{ int64_t o1 = s%d, o2 = s%d; s%d = (int64_t)(intptr_t)bgdn_strcat( bgdn_sg( (const void *)(intptr_t)o1 ), bgdn_sg( (const void *)(intptr_t)o2 ) ); bgdn_use( s%d ); bgdn_discard( o1 ); bgdn_discard( o2 ); }\n", A, B, A, A );
             } else if ( t.kind == K_DBL || t.kind == K_FLT ) {
                 const char * L = t.kind == K_DBL ? "bgdn_dbl" : "bgdn_f";
@@ -602,11 +647,11 @@ static void gen_proc( int pn, PROCDEF * p ) {
             d--;
         } else if ( IS( MN_ROR ) || IS( MN_ROL ) || IS( MN_BAND ) || IS( MN_BOR ) || IS( MN_BXOR ) ) {
             const char * o = IS( MN_ROR ) ? ">>" : IS( MN_ROL ) ? "<<" : IS( MN_BAND ) ? "&" : IS( MN_BOR ) ? "|" : "^";
-            if ( t.kind != K_INT ) BAD( "operador de bits con ese tipo" );
+            if ( t.kind != K_INT ) BAD( "bit operator on that type" );
             else EMIT( "s%d %s= (%s)s%d;\n", A, o, t.c, B );
             d--;
         } else if ( IS( MN_BNOT ) ) {
-            if ( t.kind != K_INT ) BAD( "BNOT con ese tipo" ); else EMIT( "s%d = (%s)~s%d;\n", B, t.c, B );
+            if ( t.kind != K_INT ) BAD( "BNOT on that type" ); else EMIT( "s%d = (%s)~s%d;\n", B, t.c, B );
         } else if ( IS( MN_NEG ) ) {
             if ( t.kind == K_DBL || t.kind == K_FLT ) EMIT( "s%d = %s;\n", B, wr( t.kind, b1, ( snprintf( b2, sizeof b2, "-%s", rd( t.kind, b3, B ) ), b2 ) ) );
             else EMIT( "s%d = -s%d;\n", B, B );
@@ -623,6 +668,7 @@ static void gen_proc( int pn, PROCDEF * p ) {
             else EMIT( "s%d = (%s)s%d %s (%s)s%d;\n", A, t.c, A, o, t.c, B );
             d--;
         } else if ( IS( MN_INC ) || IS( MN_DEC ) || IS( MN_POSTINC ) || IS( MN_POSTDEC ) ) {
+            NULLCHK( B );
             int post = IS( MN_POSTINC ) || IS( MN_POSTDEC ); const char * o = ( IS( MN_INC ) || IS( MN_POSTINC ) ) ? "+" : "-";
             if ( t.kind == K_DBL || t.kind == K_FLT ) {
                 const char * T = t.c;
@@ -633,7 +679,7 @@ static void gen_proc( int pn, PROCDEF * p ) {
                 EMIT( "{ %s * vp = (%s *)(intptr_t)s%d; %s cur = *vp; *vp = cur %s INT64_C(%" PRId64 ");", t.c, t.c, B, t.c, o, arg );
                 if ( post ) fprintf( out, " s%d = 0; memcpy( &s%d, &cur, sizeof cur );", B, B );
                 fprintf( out, " }\n" );
-            } else BAD( "INC/DEC con ese tipo" );
+            } else BAD( "INC/DEC on that type" );
         } else if ( IS( MN_INT2STR ) || IS( MN_FLOAT2STR ) || IS( MN_DOUBLE2STR ) || IS( MN_CHR2STR ) ) {
             int k = d - 1 - (int) arg;
             if ( IS( MN_INT2STR ) && t.kind == K_INT )
@@ -690,7 +736,7 @@ static void gen_proc( int pn, PROCDEF * p ) {
             EMIT( "if ( ( (bgdn_pd *)me->user )->cased < 1 ) goto L%" PRId64 ";\n", arg ); SETTLE_DEPTH( arg );
         } else if ( IS( MN_FRAME ) ) {
             d--;
-            if ( d > 16 ) { CB_ERROR( "FRAME con la pila muy profunda: %d (proceso %d %s, offset %d)", d, pn, pname, i ); }
+            if ( d > 16 ) { CB_ERROR( "FRAME with a very deep stack: %d (process %d %s, offset %d)", d, pn, pname, i ); }
             for ( int k = 0; k < d; k++ ) EMIT( "( (bgdn_pd *)me->user )->sv[%d] = s%d;\n", k, k );
             if ( has_err ) EMIT( "( (bgdn_pd *)me->user )->errdepth = 0;\n" );
             EMIT( "FRAME( (int)s%d );\n", d );
@@ -701,7 +747,11 @@ static void gen_proc( int pn, PROCDEF * p ) {
             else {
                 int np = (int) cp->params; d -= np;
                 fprintf( out, "    {\n        int64_t a[%d] = { ", np > 0 ? np : 1 );
-                for ( int k = 0; k < np; k++ ) fprintf( out, "%ss%d", k ? ", " : "", d + k );
+                for ( int k = 0; k < np; k++ ) {
+                    int bits = param_bits( cp, k );
+                    if ( bits ) fprintf( out, "%sbgdn_arg( s%d, %d )", k ? ", " : "", d + k, bits );
+                    else        fprintf( out, "%ss%d", k ? ", " : "", d + k );
+                }
                 if ( !np ) fputs( "0", out );
                 fputs( " };\n        ", out );
                 if ( IS( MN_CALL ) ) fprintf( out, "s%d = ", d ); else fputs( "(void) ", out );
@@ -711,7 +761,7 @@ static void gen_proc( int pn, PROCDEF * p ) {
                 else fprintf( out, "bgdn_call( me, proc_%" PRId64 ", %" PRId64 ", bgdn_locinit, sizeof bgdn_locinit, NULL, 0, NULL, 0, 0, a, %d, %d );\n", arg, arg, np, ( cp->flags & PROC_FUNCTION ) ? 1 : 0 );
                 if ( cp->flags & PROC_FUNCTION ) {
                     /* una funcion que hace FRAME deja al llamador en espera: se suspende aqui y se reanuda con el valor de retorno */
-                    if ( d > 16 ) { CB_ERROR( "llamada a funcion con la pila muy profunda: %d (proceso %d %s, offset %d)", d, pn, pname, i ); }
+                    if ( d > 16 ) { CB_ERROR( "function call with a very deep stack: %d (process %d %s, offset %d)", d, pn, pname, i ); }
                     fprintf( out, "        if ( bgdn_is_waiting( me ) ) {\n" );
                     for ( int k = 0; k < d; k++ ) fprintf( out, "            ( (bgdn_pd *)me->user )->sv[%d] = s%d;\n", k, k );
                     fprintf( out, "            FRAME( 0 );\n            s%d = ( (bgdn_pd *)me->user )->waitret;\n", d );
@@ -720,6 +770,7 @@ static void gen_proc( int pn, PROCDEF * p ) {
                 }
                 fprintf( out, "    }\n" );
                 if ( IS( MN_CALL ) ) d++;
+                STOPCHK();
             }
         } else if ( IS( MN_CLONE ) ) {
             /* el duplicado ejecuta el bloque (siguiente instruccion); el original salta a `arg` */
@@ -729,6 +780,7 @@ static void gen_proc( int pn, PROCDEF * p ) {
             depth[i + len] = d;
         } else if ( IS( MN_COPY_ARRAY ) || IS( MN_COPY_ARRAY_REPEAT ) ) {
             int sz = t.kind == K_STR ? 8 : ( ( op & 0x7000 ) == MN_QWORD || ( op & 0x7000 ) == MN_DOUBLE ) ? 8 : ( ( op & 0x7000 ) == MN_DWORD || ( op & 0x7000 ) == MN_FLOAT ) ? 4 : ( ( op & 0x7000 ) == MN_WORD ) ? 2 : 1;
+            NULLCHK( d - 3 ); NULLCHK( d - 2 );
             if ( t.kind == K_STR ) {
                 if ( IS( MN_COPY_ARRAY ) ) EMIT( "{ bgdn_i64 * dp = (bgdn_i64 *)(intptr_t)s%d, * sp = (bgdn_i64 *)(intptr_t)s%d, n_ = s%d; while ( n_-- > 0 ) { bgdn_discard( *dp ); *dp = *sp; bgdn_use( *dp ); dp++; sp++; } }\n", d - 3, d - 2, d - 1 );
                 else EMIT( "{ bgdn_i64 * dp = (bgdn_i64 *)(intptr_t)s%d, * sp = (bgdn_i64 *)(intptr_t)s%d; for ( int64_t r_ = 0; r_ < %" PRId64 "; r_++ ) { bgdn_i64 * q_ = sp; for ( int64_t n_ = s%d; n_-- > 0; ) { bgdn_discard( *dp ); *dp = *q_; bgdn_use( *dp ); dp++; q_++; } } }\n", d - 3, d - 2, arg, d - 1 );
@@ -739,12 +791,12 @@ static void gen_proc( int pn, PROCDEF * p ) {
         } else if ( IS( MN_SYSCALL ) || IS( MN_SYSPROC ) ) {
             SYSPROC * sp = NULL;
             for ( SYSPROC * s = sysprocs; s->name; s++ ) if ( s->code == arg ) { sp = s; break; }
-            if ( !sp ) { CB_ERROR( "funcion de sistema %" PRId64 " desconocida (proceso %d)", arg, pn ); }
+            if ( !sp ) { CB_ERROR( "unknown system function %" PRId64 " (process %d)", arg, pn ); }
             else {
                 bgdn_entry * e = bgdn_find( sp->name, sp->paramtypes );
                 if ( !e ) {
                     bgdn_entry * pe = bgdn_find_pending( sp->name, sp->paramtypes );
-                    CB_ERROR( "la funcion %s(%s) no tiene traduccion nativa (%s)", sp->name, sp->paramtypes, pe ? pe->tpl : "no esta en ningun .bgdn" );
+                    CB_ERROR( "function %s(%s) has no native translation (%s)", sp->name, sp->paramtypes, pe ? pe->tpl : "it is in no .bgdn file" );
                     d -= (int) sp->params; if ( IS( MN_SYSCALL ) ) d++;     /* mantener la profundidad para no encadenar errores */
                 } else {
                     int np = (int) sp->params, base_d = d - np, raw = 0;
@@ -798,18 +850,23 @@ static void gen_proc( int pn, PROCDEF * p ) {
                     }
                     /* error de ejecucion levantado por el modulo (bgc_rt_error_raise): lo trata ONERROR como en el interprete */
                     EMIT( "bgdn_check_error( me, \"%s\" );\n", pname );
+                    if ( !strcmp( sp->name, "EXIT" ) || !strcmp( sp->name, "SIGNAL" ) ) STOPCHK();
                 }
             }
         } else if ( IS( MN_STRI2CHR ) ) {
             d--; EMIT( "{ const unsigned char * q = (const unsigned char *)bgdn_sg( (const void *)(intptr_t)s%d ); int64_t n = s%d, o1 = s%d; if ( n < 0 ) n += (int64_t)strlen( (const char *)q ); s%d = n < 0 ? 0 : q[n]; bgdn_discard( o1 ); }\n", d - 1, d, d - 1, d - 1 );
         } else if ( IS( MN_A2STR ) ) {
             int k = d - 1 - (int) arg;
+            NULLCHK( k );
             EMIT( "s%d = bgdn_newu( bgdn_str_dup( bgdn_sg( (const void *)(intptr_t)s%d ) ) );\n", k, k );
         } else if ( IS( MN_STR2A ) ) {
+            NULLCHK( d - 2 );
             d--; EMIT( "{ char * dst = (char *)(intptr_t)s%d; strncpy( dst, bgdn_sg( (const void *)(intptr_t)s%d ), %" PRId64 " ); dst[%" PRId64 "] = 0; s%d = s%d; }\n", d - 1, d, arg, arg, d - 1, d );
         } else if ( IS( MN_STR2CHARNUL ) ) {
+            NULLCHK( d - 2 );
             d--; EMIT( "strcpy( (char *)(intptr_t)s%d, bgdn_sg( (const void *)(intptr_t)s%d ) ); bgdn_discard( s%d );\n", d - 1, d, d );
         } else if ( IS( MN_STRACAT ) ) {
+            NULLCHK( d - 2 );
             d--; EMIT( "{ char * dst = (char *)(intptr_t)s%d; size_t l = strlen( dst ); if ( l < %" PRId64 " ) strncat( dst, bgdn_sg( (const void *)(intptr_t)s%d ), %" PRId64 " - l ); dst[%" PRId64 "] = 0; s%d = s%d; }\n", d - 1, arg - 1, d, arg - 1, arg - 1, d - 1, d );
         } else if ( IS( MN_NCALL ) ) {
             /* CALL etiqueta;  subrutina dentro del proceso: la direccion de retorno va a una pila aparte (la de evaluacion sigue vacia) */
@@ -817,6 +874,7 @@ static void gen_proc( int pn, PROCDEF * p ) {
             EMIT( "goto L%" PRId64 ";\n", arg ); SETTLE_DEPTH( arg );
             fprintf( out, "Lnc_%d:;\n", i );
         } else if ( IS( MN_COPY_STRUCT ) ) {
+            NULLCHK( d - 5 ); NULLCHK( d - 4 );
             EMIT( "bgdn_copytypes( (void *)(intptr_t)s%d, (void *)(intptr_t)s%d, (DCB_TYPEDEF *)(intptr_t)s%d, s%d, s%d );\n", d - 5, d - 4, d - 3, d - 2, d - 1 );
             d -= 4;
         } else if ( IS( MN_END ) ) {
@@ -830,11 +888,17 @@ static void gen_proc( int pn, PROCDEF * p ) {
             BAD( "mnemonico" );
         }
         if ( d > hi ) hi = d;
+        if ( d > 0 && d <= MAXSAFE ) {
+            if ( IS( MN_GLOBAL ) || IS( MN_LOCAL ) || IS( MN_PRIVATE ) || IS( MN_PUBLIC ) || IS( MN_REMOTE ) || IS( MN_REMOTE_PUBLIC ) ) safe[d - 1] = 1;
+            else if ( IS( MN_DUP ) ) safe[d - 1] = d > 1 && safe[d - 2];
+            else if ( !( IS( MN_INDEX ) || IS( MN_ARRAY ) || IS( MN_LET ) || IS( MN_NOP ) || IS( MN_DEBUG ) || IS( MN_STMT ) || IS( MN_SENTENCE ) ) ) safe[d - 1] = 0;
+        }
         i += len;
     }
     if ( has_err ) {
         fprintf( out, "Lst_end:;\n    return BGC_END;\n" );
-        fprintf( out, "Lerr:;\n    {\n        bgdn_pd * pd = (bgdn_pd *)me->user;\n        pd->errdepth++; pd->errres = pd->stmt;\n"
+        /* reached with a goto from ahead of BEGIN: set again the instance that FRAME uses */
+        fprintf( out, "Lerr:;\n    bgc__me = me;\n    {\n        bgdn_pd * pd = (bgdn_pd *)me->user;\n        pd->errdepth++; pd->errres = pd->stmt;\n"
                       "        switch ( pd->errmode ) {\n            case 1: goto *pd->errh;\n            case 2: if ( pd->errres ) goto *pd->errres; return BGC_END;\n"
                       "            case 4: bgc_quit( 0 ); return BGC_END;\n            default: return BGC_END;\n        }\n    }\n" );
     }
@@ -844,7 +908,7 @@ static void gen_proc( int pn, PROCDEF * p ) {
     fprintf( out, "static int proc_%d( bgc_instance * me ) {\n    uint8_t * loc = (uint8_t *) me->h, * pri = BGDN_PRI( me );\n    (void) loc; (void) pri;\n    int64_t ", pn );
     for ( int i = 0; i < hi + 2; i++ ) fprintf( out, "%ss%d", i ? ", " : "", i );
     fprintf( out, ";\n" );
-    if ( p->exitcode > 0 && p->exitcode < n ) fprintf( out, "    if ( bgdn_dead_first( me ) ) me->resume = &&L%d;      /* ONEXIT: el nucleo vuelve a llamar con la instancia DEAD */\n", p->exitcode );
+    if ( p->exitcode > 0 && p->exitcode < n ) fprintf( out, "    if ( bgdn_dead_first( me ) ) { if ( bgc_quit_requested() ) return BGC_END; me->resume = &&L%d; }      /* ONEXIT: el nucleo vuelve a llamar con la instancia DEAD; no tras EXIT */\n", p->exitcode );
     if ( has_err ) {
         fprintf( out, "    jmp_buf bgdn_jb;\n    { bgdn_pd * pd = (bgdn_pd *)me->user; pd->jb = &bgdn_jb;\n" );
         if ( p->errorcode > 0 && p->errorcode < n ) fprintf( out, "      if ( !pd->errinit ) { pd->errinit = 1; pd->errmode = 1; pd->errh = &&L%" PRId64 "; }   /* ONERROR: */\n", p->errorcode );
@@ -888,7 +952,7 @@ static char * resolve_tokens( const char * text, const char * what ) {
             if ( !e || (size_t)( e - q - 5 ) >= sizeof nm ) { CB_ERROR( "%s: referencia mal formada", what ); break; }
             memcpy( nm, q + 5, e - q - 5 ); nm[e - q - 5] = 0;
             int ok; int64_t off = lookup_offset( isloc ? &local : &global, nm, &ok );
-            if ( !ok ) CB_ERROR( "%s: la variable %s '%s' no existe en el programa", what, isloc ? "local" : "global", nm );
+            if ( !ok ) CB_ERROR( "%s: the %s variable '%s' does not exist in the program", what, isloc ? "local" : "global", nm );
             if ( o + 32 >= cap ) { cap *= 2; r = realloc( r, cap ); }
             o += sprintf( r + o, "%" PRId64, off ); q = e + 1;
         } else { if ( o + 2 >= cap ) { cap *= 2; r = realloc( r, cap ); } r[o++] = *q++; }
@@ -954,6 +1018,32 @@ int c_backend_directives( const c_dir ** list ) {
     return n;
 }
 
+/* the name of an imported module as part of a C identifier */
+static const char * module_ident( int i ) {
+    static char buf[128];
+    snprintf( buf, sizeof buf, "%s", imp_name( i ) );
+    for ( char * c = buf; *c; c++ ) if ( !isalnum( (unsigned char) *c ) ) *c = '_';
+    return buf;
+}
+
+/* bgd_module_initialize("name") in an @init block is a direct call to that module's init function; frees text */
+static char * resolve_module_init( char * text, const char * module ) {
+    static const char call[] = "bgd_module_initialize";
+    char * at;
+    while ( ( at = strstr( text, call ) ) ) {
+        char * q = strchr( at, '"' ), * q2 = q ? strchr( q + 1, '"' ) : NULL, * end = q2 ? strchr( q2, ')' ) : NULL;
+        if ( !end ) { CB_ERROR( "%s: bgd_module_initialize needs the module name between quotes", module ); break; }
+        int i;
+        for ( i = 0; i < nimports; i++ )
+            if ( (int) strlen( imp_name( i ) ) == (int)( q2 - q - 1 ) && !strncasecmp( imp_name( i ), q + 1, q2 - q - 1 ) ) break;
+        if ( i == nimports ) { CB_ERROR( "%s: bgd_module_initialize asks for a module that is not imported: it must be in its dependencies", module ); break; }
+        size_t n = strlen( text ) + 160; char * r = malloc( n );
+        snprintf( r, n, "%.*sbgd_init_%s()%s", (int)( at - text ), text, module_ident( i ), end + 1 );
+        free( text ); text = r;
+    }
+    return text;
+}
+
 /* Escribe en `f` las funciones de ciclo de vida. Los textos usan `me`, `loc` (locales del proceso) y bgdn_glo (globales). */
 static void emit_lifecycle( FILE * f ) {
     if ( getenv( "BGDN_TRACE" ) ) { fprintf( stderr, "blocks=%d imports=%d\n", n_blocks, (int) nimports ); for ( int i = 0; i < nimports; i++ ) fprintf( stderr, " imp %s\n", imp_name( i ) ); }
@@ -974,23 +1064,36 @@ static void emit_lifecycle( FILE * f ) {
                 char * t = resolve_tokens( blocks[b].text, blocks[b].module ); use_helpers( t );
                 fprintf( f, "static void bgdn_hk_%d( void * u ) { (void) u; %s; }\n", nh++, t ); free( t );
             }
-    fprintf( f, "\nstatic void bgdn_modules_init( void ) {\n" );
-    for ( int i = 0; i < nimports; i++ )
+    /* one init function per imported module, run once: a block may ask for another module first with
+       bgd_module_initialize("name"). The finalization runs backwards from the order in which they ended */
+    for ( int i = 0; i < nimports; i++ ) fprintf( f, "static void bgd_init_%s( void );\n", module_ident( i ) );
+    fprintf( f, "static int bgdn_init_order[%d], bgdn_init_count;\n", (int) nimports + 1 );
+    for ( int i = 0; i < nimports; i++ ) {
+        fprintf( f, "\nstatic void bgd_init_%s( void ) {\n    static int done;\n    if ( done ) return;\n    done = 1;\n", module_ident( i ) );
         for ( int b = 0; b < n_blocks; b++ )
             if ( !strcmp( blocks[b].kind, "init" ) && !strcasecmp( blocks[b].module, imp_name( i ) ) ) {
-                char * t = resolve_tokens( blocks[b].text, blocks[b].module ); use_helpers( t ); fprintf( f, "%s\n", t ); free( t );
+                char * t = resolve_tokens( blocks[b].text, blocks[b].module ); t = resolve_module_init( t, blocks[b].module );
+                use_helpers( t ); fprintf( f, "%s\n", t ); free( t );
             }
+        fprintf( f, "    bgdn_init_order[bgdn_init_count++] = %d;\n}\n", i );
+    }
+    fprintf( f, "\nstatic void bgdn_modules_init( void ) {\n" );
+    for ( int i = 0; i < nimports; i++ ) fprintf( f, "    bgd_init_%s();\n", module_ident( i ) );
     nh = 0;
     for ( int i = 0; i < nimports; i++ )
         for ( int b = 0; b < n_blocks; b++ )
             if ( !strcmp( blocks[b].kind, "hook" ) && !strcasecmp( blocks[b].module, imp_name( i ) ) )
                 fprintf( f, "    bgc_frame_hook_add( %" PRId64 ", bgdn_hk_%d, NULL );\n", blocks[b].prio, nh++ );
-    fprintf( f, "}\n\nstatic void bgdn_modules_fini( void ) {\n" );
-    for ( int i = nimports - 1; i >= 0; i-- )
+    fprintf( f, "}\n\nstatic void bgdn_modules_fini( void ) {\n    while ( bgdn_init_count ) switch ( bgdn_init_order[--bgdn_init_count] ) {\n" );
+    for ( int i = 0; i < nimports; i++ ) {
+        fprintf( f, "    case %d: {\n", i );
         for ( int b = 0; b < n_blocks; b++ )
             if ( !strcmp( blocks[b].kind, "fini" ) && !strcasecmp( blocks[b].module, imp_name( i ) ) ) {
                 char * t = resolve_tokens( blocks[b].text, blocks[b].module ); use_helpers( t ); fprintf( f, "%s\n", t ); free( t );
             }
+        fprintf( f, "    } break;\n" );
+    }
+    fprintf( f, "    }\n" );
     fprintf( f, "}\n\n" );
 }
 
@@ -1022,9 +1125,12 @@ int c_backend_save( const char * filename ) {
     emit_lifecycle( lifef );
     out = real;
 
-    fprintf( out, "/* Generado por bgd3c -t c. No editar. */\n#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n" );
+    fprintf( out, "/* Generated by bgd3c -t c. Do not edit. */\n#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n" );
     /* el mismo backend de render con el que se compilo libbgd3core (lo dice su config.h): los envoltorios copiados de los modulos lo usan en #ifdef */
-    fprintf( out, "#include <bgdcore/config.h>\n#if defined(BGC_GFX_SDL_GPU)\n#define USE_SDL2_GPU 1\n#elif defined(BGC_GFX_SDL_RENDERER)\n#define USE_SDL2 1\n#include <SDL.h>   /* los envoltorios de gfx con SDL_Renderer tocan SDL_Surface: hace falta -I<SDL2> (BGDCORE_SDL_INCLUDE_DIRS en el CMake generado) */\n#endif\n" );
+#ifdef BGD3_NULL_CHECK
+    fprintf( out, "#define BGD3_NULL_CHECK 1\n" );
+#endif
+    fprintf( out, "#include <bgdcore/config.h>\n#if defined(BGC_GFX_SDL_GPU)\n#define USE_SDL2_GPU 1\n#elif defined(BGC_GFX_SDL_RENDERER)\n#define USE_SDL2 1\n#include <SDL.h>   /* the gfx wrappers with SDL_Renderer touch SDL_Surface: they need -I<SDL2> (BGDCORE_SDL_INCLUDE_DIRS in the generated CMake) */\n#endif\n" );
     for ( int i = 0; i < n_includes; i++ ) { if ( include_guard[i] ) fprintf( out, "#if %s\n#include %s\n#endif\n", include_guard[i], includes[i] ); else fprintf( out, "#include %s\n", includes[i] ); }
     fputs( "#include <bgdcore/native.h>\n\n", out );
 
@@ -1049,7 +1155,7 @@ int c_backend_save( const char * filename ) {
         int64_t ps = blk_size( procs[pi] );
         if ( ps <= 0 ) continue;
         uint8_t * pri = calloc( ps, 1 );
-        if ( !pri ) { fprintf( stderr, "bgd3c: sin memoria\n" ); exit( 1 ); }
+        if ( !pri ) { fprintf( stderr, "bgd3c: out of memory\n" ); exit( 1 ); }
         for ( int64_t i = 0; i < ps; i++ ) {
             if ( i < pri_size( procs[pi] ) ) pri[i] = ( (unsigned char *) procs[pi]->pridata->bytes )[i];
             else if ( pub_size( procs[pi] ) > 0 && i >= pub_ofs( procs[pi] ) ) pri[i] = ( (unsigned char *) procs[pi]->pubdata->bytes )[i - pub_ofs( procs[pi] )];
@@ -1103,7 +1209,7 @@ int c_backend_save( const char * filename ) {
         {   /* os_id: en el interprete lo rellena bgdrtm; aqui, el programa generado (mismos valores, commons_defs.h) */
             int ok; int64_t off = lookup_offset( &global, "os_id", &ok );
             if ( ok ) fprintf( out,
-                "#if defined(__ORBIS__)\n#define BGDN_OS_ID 1006\n#elif defined(PS3_PPU)\n#define BGDN_OS_ID 1005\n#elif defined(__SWITCH__)\n#define BGDN_OS_ID 1004\n"
+                "#if defined(__EMSCRIPTEN__)\n#define BGDN_OS_ID 1007\n#elif defined(__ORBIS__)\n#define BGDN_OS_ID 1006\n#elif defined(__lv2ppu__)\n#define BGDN_OS_ID 1005\n#elif defined(__SWITCH__)\n#define BGDN_OS_ID 1004\n"
                 "#elif defined(__ANDROID__)\n#define BGDN_OS_ID 1003\n#elif defined(_WIN32)\n#define BGDN_OS_ID 0\n#elif defined(__APPLE__)\n#define BGDN_OS_ID 3\n"
                 "#elif defined(__FreeBSD__)\n#define BGDN_OS_ID 6\n#else\n#define BGDN_OS_ID 1\n#endif\n"
                 "    { const char * e = getenv( \"OS_ID\" ); *( int64_t * )( bgdn_glo + %" PRId64 " ) = e ? atoll( e ) : BGDN_OS_ID; }\n", off );
@@ -1115,10 +1221,10 @@ int c_backend_save( const char * filename ) {
             if ( ok_v ) fprintf( out, "    for ( int i = 0; i < argc && i < 32; i++ ) { bgdn_i64 * a = (bgdn_i64 *)( bgdn_glo + %" PRId64 " ) + i; bgdn_discard( *a ); *a = bgdn_newu( bgdn_str_dup( argv[i] ) ); }\n", ofs_v );
         }
         fprintf( out, "    bgdn_modules_init();\n" );
-        fprintf( out, "    bgdn_call( NULL, proc_0, 0, bgdn_locinit, sizeof bgdn_locinit, %s, %" PRId64 ", NULL, 0, 0 );\n    int64_t r = bgc_run();\n    bgdn_modules_fini();\n    bgc_shutdown();\n    if ( getenv( \"BGDN_STRSTATS\" ) ) fprintf( stderr, \"cadenas vivas: %%lld\\n\", ( long long ) bgc_nstr_live() );\n    return (int) r;\n}\n",
+        fprintf( out, "    bgdn_call( NULL, proc_0, 0, bgdn_locinit, sizeof bgdn_locinit, %s, %" PRId64 ", NULL, 0, 0 );\n    int64_t r = bgc_quit_requested() ? bgdn_exit_code : bgc_run();\n    bgdn_modules_fini();\n    bgc_shutdown();\n    if ( getenv( \"BGDN_STRSTATS\" ) ) fprintf( stderr, \"cadenas vivas: %%lld\\n\", ( long long ) bgc_nstr_live() );\n    return (int) r;\n}\n",
                  blk_size( procs[0] ) > 0 ? "bgdn_priinit_0, sizeof bgdn_priinit_0, bgdn_pristr_0, bgdn_npristr_0" : "NULL, 0, NULL, 0", pub_size( procs[0] ) > 0 ? pub_ofs( procs[0] ) : blk_size( procs[0] ) );
     }
     fclose( out );
-    if ( cb_errors ) { remove( filename ); fprintf( stderr, "bgd3c -t c: %d error(es); no se genera %s\n", cb_errors, filename ); return 0; }
+    if ( cb_errors ) { remove( filename ); fprintf( stderr, "bgd3c -t c: %d error(s); %s is not generated\n", cb_errors, filename ); return 0; }
     return 1;
 }

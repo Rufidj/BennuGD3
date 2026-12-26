@@ -20,13 +20,22 @@ compilar/ejecutar en ella (`bgd3c.exe` bajo wine, por ejemplo).
 | Nintendo Switch | `switch` | `build/aarch64-none-elf` |
 | PS3 | `ps3` | `build/powerpc64-ps3-elf` |
 | PS4 (solo programa nativo, sin `bgd3i`) | `ps4` | `build/x86_64-ps4-elf-vulkan` |
-| macOS | `macosx` | `build/x86_64-apple-darwin14` |
+| Web, Emscripten (solo programa nativo) | `web` | `build/wasm32-emscripten` |
+| macOS nativo (Apple Silicon) | `macosx` desde macOS | `build/macos-arm64` |
+| macOS con osxcross | `macosx` desde Linux o con `OSXCROSS` | `build/x86_64-apple-darwin14` |
+| macOS arm64 con osxcross | `macosx` con `OSXCROSS_ARCH=arm64` | `build/arm64-apple-darwin21.4` |
 
 Las salidas van a `build/<triplete>/bin`. Requisitos de cada plataforma: `DEVKIT.md`, sección 2.
 
+Fuera de macOS, `install_name_tool` deja inválida la firma que pone el enlazador, y macOS en Apple Silicon mata un
+proceso con la firma inválida. Los paquetes de macOS (`./build.sh ... packages`, `bgd3c -t macos`) se firman ad hoc con
+[`rcodesign`](https://github.com/indygreg/apple-platform-rs) (`RCODESIGN=<ruta>` si no está en el `PATH`); para arm64 es
+obligatorio.
+
 ## Comandos
 
-Desde la raíz del repositorio. SDL_gpu se compila antes, una vez por plataforma y cuando cambie: `cd vendor && ./build-sdl-gpu.sh <plataforma>`.
+Desde la raíz del repositorio. Para los destinos que usan SDL_gpu, compílalo antes, una vez por plataforma y cuando cambie:
+`cd vendor && ./build-sdl-gpu.sh <plataforma>`.
 
 ```bash
 ./build.sh windows     # Windows 64
@@ -34,8 +43,9 @@ Desde la raíz del repositorio. SDL_gpu se compila antes, una vez por plataforma
 ./build.sh android     # los 4 ABI (o uno: aarch64-linux-android, ...)
 ./build.sh switch      # Nintendo Switch (estático)
 ./build.sh ps3         # PS3 (estático)
-./build.sh macosx      # macOS (osxcross)
+./build.sh macosx      # macOS nativo desde un Mac, osxcross desde Linux
 ./build.sh ps4         # PS4, motor Vulkan
+./build.sh web         # navegador (WebAssembly); antes, cd vendor && ./build-sdl-gpu.sh web
 ```
 
 `build.sh` configura `build/<triplete>` y compila ahí; no toca `build/linux-gnu`. Si cambias de toolchain o de rutas en un
@@ -111,8 +121,8 @@ usar `PKG_CONFIG_PATH_CUSTOM`.
 
 ## Problemas conocidos y límites
 
-- **Vídeo Theora (`MEDIA_LOAD`) no está disponible en Switch**: `libvorbis` (theoraplay) y `libvorbisidec`/Tremor (SDL2_mixer de devkitPro)
-  definen los mismos símbolos y chocan al enlazar. `MEDIA_LOAD` devuelve 0 (media_stub). PS3 compila con video.
+- **Vídeo en Switch:** `SDL2_mixer` de devkitPro usa `libvorbisidec` (Tremor), que define los mismos símbolos que `libvorbis`; el
+  vídeo usa también Tremor (`THEORAPLAY_TREMOR` en `vendor/theoraplay`).
 - **Android**: el APK de depuración sin anuncios ni compras se arma solo con el SDK; con ellos o con `--release`, con Gradle.
 - **wine**: la primera ejecución crea el prefijo y tarda; cada ejecución de wine tarda varios segundos. Los avisos `MESA-EGL`/`DRI3` son del xvfb.
 - Tras cambiar un `.bgdn` hay que volver a construir: el build lo copia a `<bin>/bgdn/` (objetivo `bgdn_files`).
