@@ -16,7 +16,7 @@ Cada plataforma necesita su propia `libbgd3core`, así que hay que compilarla un
 ```sh
 git clone --recursive https://github.com/SplinterGU/BennuGD3.git
 cd BennuGD3                       # si clonaste sin --recursive: git submodule update --init
-sudo pacman -S git cmake make gcc pkgconf curl zlib sdl2 sdl2_image sdl2_mixer libtheora libogg libvorbis vulkan-headers
+sudo pacman -S git cmake make gcc pkgconf curl zlib sdl2 sdl2_image sdl2_mixer libtheora libogg libvorbis vulkan-headers glslang
 cd vendor && ./build-sdl-gpu.sh linux && cd ..
 ./build.sh linux
 export PATH=$PATH:$PWD/build/linux-gnu/bin

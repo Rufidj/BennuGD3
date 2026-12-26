@@ -36,7 +36,7 @@ cd BennuGD3                                        # ya clonado sin --recursive:
 ```
 
 Dependencias (Arch; en otras distribuciones, los equivalentes): `git cmake gcc zlib sdl2 sdl2_image sdl2_mixer libtheora
-libogg libvorbis vulkan-headers`.
+libogg libvorbis vulkan-headers glslang`.
 
 ```bash
 cd vendor && ./build-sdl-gpu.sh linux && cd ..     # SDL_gpu (Windows y Android compilan también glslang)
