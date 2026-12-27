@@ -1,9 +1,10 @@
 # libmod_netx: UDP/STUN/IP local y chat de voz traidos de BennuGD2 (ver libmod_netx.c). Voz con Opus si se encuentra.
 project(mod_netx C)
+include(${CMAKE_SOURCE_DIR}/bgdmodules/bgd2x/bgd2x.cmake)
 if(LIBRARY_BUILD_TYPE STREQUAL "STATIC" OR PS3_PPU)
+    bgd2x_empty_lib(mod_netx)
     return()
 endif()
-include(${CMAKE_SOURCE_DIR}/bgdmodules/bgd2x/bgd2x.cmake)
 set(CMAKE_MODULE_PATH ${CMAKE_SOURCE_DIR}/cmake/Modules)
 find_package(SDL2 REQUIRED)
 find_package(PkgConfig QUIET)

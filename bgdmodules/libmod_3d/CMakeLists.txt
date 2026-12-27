@@ -19,6 +19,12 @@ if(NOT EXISTS ${G3D_ENGINE}/libmod_3d.c)
 endif()
 if(LIBRARY_BUILD_TYPE STREQUAL "STATIC" OR NOT OPENGL_FOUND OR NOT BGC_SDL_GPU_LIBRARY OR ANDROID)
     message(STATUS "libmod_3d: needs a desktop build with OpenGL and SDL_gpu: not built")
+    if(LIBRARY_BUILD_TYPE STREQUAL "STATIC")
+        # static interpreters (bgdapps/bgdi) link every bgdmodules/* folder as a library: leave an empty mod_3d so they
+        # still link. fake_dl.h lists libmod_3d without functions, so a program that uses it does not compile.
+        file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/mod_3d_empty.c "/* libmod_3d is not available in this build */\n")
+        add_library(mod_3d STATIC ${CMAKE_CURRENT_BINARY_DIR}/mod_3d_empty.c)
+    endif()
     return()
 endif()
 

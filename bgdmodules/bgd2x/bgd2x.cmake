@@ -2,9 +2,19 @@
 #   mod_<x>   (libmod3_<x>, para bgd3i) y <x>native (libnative, para bgd3c -t c). El .bgdn del modulo esta en su carpeta (los
 #   .bgdn se recogen al configurar); si cambian sus funciones, regenerarlo con gen_native_wrap.py (lo hace tambien el build).
 set(BGD2X_DIR ${CMAKE_CURRENT_LIST_DIR})
-find_package(Python3 COMPONENTS Interpreter REQUIRED)
+# Compilaciones estaticas (consolas, web): bgdapps/bgdi enlaza como libreria cada carpeta de bgdmodules/, tambien esta
+# (bgd2x) y los modulos que se saltan. bgd2x_empty_lib deja una libreria vacia con ese nombre para que bgdi enlace;
+# fake_dl.h lista el modulo sin funciones, asi que un programa que lo use no compila en esa plataforma.
+function(bgd2x_empty_lib name)
+    if(LIBRARY_BUILD_TYPE STREQUAL "STATIC" AND NOT TARGET ${name})
+        file(WRITE ${CMAKE_BINARY_DIR}/bgd2x_empty/${name}.c "/* ${name}: no disponible en esta compilacion */\n")
+        add_library(${name} STATIC ${CMAKE_BINARY_DIR}/bgd2x_empty/${name}.c)
+    endif()
+endfunction()
+bgd2x_empty_lib(bgd2x)
 function(bgd2x_module x)
     cmake_parse_arguments(A "" "WRAPPERS" "SOURCES;INCLUDES;LIBS;DEFS" ${ARGN})
+    find_package(Python3 COMPONENTS Interpreter REQUIRED)
     set(dir ${CMAKE_CURRENT_SOURCE_DIR})
     set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/build/${TARGET}/bin/")
     set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/build/${TARGET}/bin/")

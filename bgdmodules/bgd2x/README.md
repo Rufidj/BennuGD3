@@ -53,4 +53,8 @@ con `@wrap` a ese envoltorio, así que DCB y C nativo ejecutan exactamente el mi
   pueden distinguir sin el core y salen con la letra de `C3` (por ejemplo, ¡ sale como á). `BGD_TTF_UTF8=0` usa Latin-1 puro.
 - **Vídeo:** BennuGD3 crea la textura de un gráfico en el primer uso; `libmod_video` la crea al abrir el vídeo
   (`video_host.h`), porque escribe en ella directamente. Funciona con OpenGL y con Vulkan.
-- `libmod_3d/rhi/g_rhi.c` es una copia de `modules/libbggpu` de BennuGD2 (solo la parte común; el backend GL está en el motor).
+- `libmod_3d/src/rhi/` (dentro del submódulo) es el mismo código que `modules/libbggpu` de BennuGD2 (solo la parte común; el
+  backend GL está en el motor); `src/tools/sync_rhi.sh` los compara.
+- **Compilaciones estáticas** (consolas, web): estos módulos no se compilan. `bgdapps/bgdi` enlaza como librería cada carpeta de
+  `bgdmodules/`, así que dejan una librería vacía con su nombre (`bgd2x_empty_lib` en `bgd2x.cmake`) para que el intérprete
+  enlace; un programa que los importe no compila en esa plataforma.
