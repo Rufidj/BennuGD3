@@ -10,9 +10,10 @@
 # Necesita el backend SDL_GPU de bgdcore y escritorio (Linux/Windows). G3D_BGD3_VULKAN=0 en ejecucion vuelve a pedir OpenGL.
 project(mod_3d C CXX)
 
-set(G3D_SRC ${CMAKE_CURRENT_LIST_DIR}/src)
+set(G3D_SRC ${CMAKE_CURRENT_LIST_DIR}/src)        # el submodulo (raiz del repositorio libmod_3d)
+set(G3D_ENGINE ${G3D_SRC}/src)                    # sus fuentes
 find_package(OpenGL QUIET)
-if(NOT EXISTS ${G3D_SRC}/libmod_3d.c)
+if(NOT EXISTS ${G3D_ENGINE}/libmod_3d.c)
     message(STATUS "libmod_3d: falta el submodulo (git submodule update --init bgdmodules/libmod_3d/src): no se compila")
     return()
 endif()
@@ -48,13 +49,13 @@ if(G3D_VULKAN AND NOT APPLE)
     list(APPEND SOURCES_LIBMOD_3D ${G3D_SRC}/rhi/vulkan/g_rhi_vk.c ${G3D_SRC}/third_party/vulkan/volk.c)
     set(G3D_VK ON)
 endif()
-set_source_files_properties(${G3D_SRC}/libmod_3d_shader.c ${G3D_SRC}/libmod_3d_fsr.c ${G3D_SRC}/libmod_3d_smaa.c ${G3D_SRC}/third_party/ufbx.c
+set_source_files_properties(${G3D_ENGINE}/libmod_3d_shader.c ${G3D_ENGINE}/libmod_3d_fsr.c ${G3D_ENGINE}/libmod_3d_smaa.c ${G3D_SRC}/third_party/ufbx.c
                             PROPERTIES LANGUAGE CXX)
 
 # Jolt (fisica), incluido en src/third_party/jolt
 option(G3D_USE_JOLT "libmod_3d: fisica con Jolt" ON)
 if(G3D_USE_JOLT AND EXISTS ${G3D_SRC}/third_party/jolt/Build/CMakeLists.txt)
-    list(APPEND SOURCES_LIBMOD_3D ${G3D_SRC}/libmod_3d_jolt.cpp)
+    list(APPEND SOURCES_LIBMOD_3D ${G3D_ENGINE}/libmod_3d_jolt.cpp)
     set(TARGET_UNIT_TESTS OFF CACHE BOOL "" FORCE)
     set(TARGET_HELLO_WORLD OFF CACHE BOOL "" FORCE)
     set(TARGET_PERFORMANCE_TEST OFF CACHE BOOL "" FORCE)
@@ -69,7 +70,7 @@ if(G3D_USE_JOLT AND EXISTS ${G3D_SRC}/third_party/jolt/Build/CMakeLists.txt)
     set(G3D_JOLT ON)
 endif()
 
-set(G3D_INCLUDES ${G3D_SRC} ${G3D_SRC}/rhi
+set(G3D_INCLUDES ${G3D_ENGINE} ${G3D_SRC}/rhi
     ${CMAKE_SOURCE_DIR}/bgdcore/include ${BGC_SDL_GPU_INCLUDE_DIR}
     ${SDL2_INCLUDE_DIR} ${SDL2_INCLUDE_DIRS} ${G3D_IMAGE_INCLUDE_DIRS} ${INCLUDE_DIRECTORIES})
 set(G3D_LIBS ${BGC_SDL_GPU_LIBRARY} ${SDL2_LIBRARY} ${SDL2_LIBRARIES} ${G3D_IMAGE_LINK_LIBRARIES} ${OPENGL_LIBRARIES})
@@ -127,7 +128,7 @@ find_package(Python3 COMPONENTS Interpreter REQUIRED)
 set(G3D_NATIVE_WRAP ${CMAKE_CURRENT_BINARY_DIR}/g3d_native_wrap.c)
 add_custom_command(OUTPUT ${G3D_NATIVE_WRAP}
     COMMAND ${Python3_EXECUTABLE} ${G3D_SRC}/bgd3/gen_native.py ${CMAKE_CURRENT_BINARY_DIR} "\${DIR}/.."
-    DEPENDS ${G3D_SRC}/bgd3/gen_native.py ${G3D_SRC}/libmod_3d_exports.h ${G3D_SRC}/libmod_3d.c
+    DEPENDS ${G3D_SRC}/bgd3/gen_native.py ${G3D_ENGINE}/libmod_3d_exports.h ${G3D_ENGINE}/libmod_3d.c
     VERBATIM)  # VERBATIM: sin el, make pasa ${DIR} al shell, que lo deja vacio, y el .bgdn salia con @libdir /
 set(G3D_NATIVE_SOURCES ${SOURCES_LIBMOD_3D})
 list(FILTER G3D_NATIVE_SOURCES EXCLUDE REGEX "/libmod_3d\\.c$")
