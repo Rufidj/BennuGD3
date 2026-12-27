@@ -100,6 +100,8 @@ function(g3d_target t)
     target_include_directories(${t} PRIVATE ${G3D_INCLUDES})
     if(G3D_VK)
         target_compile_definitions(${t} PRIVATE G3D_HAVE_VULKAN)
+        # builds from this tree can generate the missing SPIR-V at run time (python3 and glslangValidator)
+        target_compile_definitions(${t} PRIVATE BGD_GLSL2SPV="${G3D_SRC}/tools/rhi_vk/glsl2spv.py")
         target_include_directories(${t} PRIVATE ${G3D_SRC}/third_party/vulkan)
         target_link_libraries(${t} ${CMAKE_DL_LIBS})
     endif()
@@ -144,3 +146,41 @@ target_compile_definitions(g3dnative PRIVATE G3D_NATIVE)
 target_link_libraries(g3dnative bgdcore)
 # libmod_3d.bgdn is in the repo (bgdc picks them up when configuring). If the module's functions change, regenerate it:
 #   python3 bgdmodules/libmod_3d/src/bgd3/gen_native.py /tmp/g3d '${DIR}/..' && cp /tmp/g3d/libmod_3d.bgdn bgdmodules/libmod_3d/
+
+# Tests of the engine (tests/ of the submodule), off by default. The list mirrors the CMakeLists.txt of the submodule
+# (the BennuGD2 build). Contributed by SplinterGU.
+#   cmake -DG3D_TESTS=ON build/<target> && cmake --build build/<target> --target g3d_tests
+#   ctest --test-dir build/<target>/bgdmodules/libmod_3d -L cpu      (no window needed)
+#   ctest --test-dir build/<target>/bgdmodules/libmod_3d -L gpu      (opens windows: needs a display)
+option(G3D_TESTS "libmod_3d: build the tests in tests/ of the submodule and register them in ctest" OFF)
+if(G3D_TESTS)
+    enable_testing()
+    set(G3D_ENGINE_SOURCES ${SOURCES_LIBMOD_3D})
+    list(FILTER G3D_ENGINE_SOURCES EXCLUDE REGEX "/libmod_3d\\.c$")
+    add_library(g3d_engine STATIC EXCLUDE_FROM_ALL ${G3D_ENGINE_SOURCES})
+    g3d_target(g3d_engine)
+    target_compile_definitions(g3d_engine PRIVATE G3D_NATIVE)
+    set(G3D_TESTS_CPU
+        test_math test_erosion test_water_field test_water_manual test_water_no_flood
+        test_water_obstacle test_water_placed_persists)
+    set(G3D_TESTS_GPU
+        test_scatter test_water_beach test_water_caustics test_water_falls_mesh
+        test_water_falls_scale test_water_fft test_water_foam_excess
+        test_water_foam_persist test_water_gl test_water_legacy_off test_water_no_wall
+        test_water_plain_foam test_water_shore_visible test_water_splash test_water_underwater
+        test_water_wave_dir test_water_falls_rock test_water_falls_spray)
+    add_custom_target(g3d_tests)
+    foreach(t ${G3D_TESTS_CPU} ${G3D_TESTS_GPU})
+        add_executable(${t} EXCLUDE_FROM_ALL ${G3D_SRC}/tests/${t}.c ${G3D_SRC}/tests/g3d_test_support.c)
+        g3d_target(${t})
+        target_link_libraries(${t} g3d_engine bgdrtm bgdcore)
+        set_target_properties(${t} PROPERTIES LINKER_LANGUAGE CXX RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/tests)
+        add_dependencies(g3d_tests ${t})
+        add_test(NAME ${t} COMMAND ${t} WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/tests)
+    endforeach()
+    # counts the drops by intercepting the particle system (see the test)
+    target_link_options(test_water_falls_spray PRIVATE -Wl,--wrap=g3d_particles_burst)
+    target_link_options(test_water_splash PRIVATE -Wl,--wrap=g3d_particles_burst)
+    set_tests_properties(${G3D_TESTS_CPU} PROPERTIES LABELS cpu TIMEOUT 120)
+    set_tests_properties(${G3D_TESTS_GPU} PROPERTIES LABELS gpu TIMEOUT 300)
+endif()

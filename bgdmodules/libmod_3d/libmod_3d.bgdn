@@ -1556,6 +1556,9 @@ int64_t g3dn_water_clear_ripple_sources( void );
 @helper g3dn_water_create
 int64_t g3dn_water_create( float p0, float p1, int64_t p2 );
 @end
+@helper g3dn_water_destroy
+int64_t g3dn_water_destroy( void );
+@end
 @helper g3dn_water_level_at
 float g3dn_water_level_at( float p0, float p1 );
 @end
@@ -2122,6 +2125,7 @@ G3D_RIVER_END                      -            : g3dn_river_end(  )
 G3D_WATER_SET_WAVES                FFF          : g3dn_water_set_waves( $0, $1, $2 )
 G3D_WATER_SET_COLOR                FFFFFF       : g3dn_water_set_color( $0, $1, $2, $3, $4, $5 )
 G3D_WATER_SET_ENABLED              I            : g3dn_water_set_enabled( $0 )
+G3D_WATER_DESTROY                  -            : g3dn_water_destroy(  )
 G3D_WATER_SET_TEXTURE              I            : g3dn_water_set_texture( $0 )
 G3D_FLUID_SET_TEXTURE              I            : g3dn_fluid_set_texture( $0 )
 G3D_WATER_SET_REFLECTION           IF           : g3dn_water_set_reflection( $0, $1 )
