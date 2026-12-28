@@ -161,7 +161,7 @@ if(G3D_TESTS)
     g3d_target(g3d_engine)
     target_compile_definitions(g3d_engine PRIVATE G3D_NATIVE)
     set(G3D_TESTS_CPU
-        test_ids test_math test_erosion test_water_field test_water_manual test_water_no_flood
+        test_ids test_wld_format test_wld_layers test_math test_erosion test_water_field test_water_manual test_water_no_flood
         test_water_obstacle test_water_placed_persists)
     set(G3D_TESTS_GPU
         test_scatter test_water_beach test_water_caustics test_water_falls_mesh
