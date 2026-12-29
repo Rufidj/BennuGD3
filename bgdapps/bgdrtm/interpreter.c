@@ -837,7 +837,15 @@ case case_value: \
             /* Bitwise operations */
 
             OP_EXPR_WITH_ARG(MN_ROR | MN_QWORD, int64_t, >>)
-            OP_EXPR_WITH_ARG(MN_ROR | MN_UNSIGNED | MN_QWORD, uint64_t, >>)
+            /* The stack is signed: an unsigned 64-bit value must be converted too, or ">>" keeps its sign */
+            case MN_ROR | MN_UNSIGNED | MN_QWORD:
+            {
+                r->stack_ptr[-2] = ( uint64_t ) r->stack_ptr[-2] >> ( uint64_t ) r->stack_ptr[-1];
+                --r->stack_ptr;
+                ++pc;
+                break;
+            }
+
             OP_EXPR_WITH_ARG(MN_ROR | MN_DWORD, int32_t, >>)
             OP_EXPR_WITH_ARG(MN_ROR | MN_UNSIGNED | MN_DWORD, uint32_t, >>)
             OP_EXPR_WITH_ARG(MN_ROR | MN_WORD, int16_t, >>)

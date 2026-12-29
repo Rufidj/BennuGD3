@@ -648,6 +648,7 @@ static void gen_proc( int pn, PROCDEF * p ) {
         } else if ( IS( MN_ROR ) || IS( MN_ROL ) || IS( MN_BAND ) || IS( MN_BOR ) || IS( MN_BXOR ) ) {
             const char * o = IS( MN_ROR ) ? ">>" : IS( MN_ROL ) ? "<<" : IS( MN_BAND ) ? "&" : IS( MN_BOR ) ? "|" : "^";
             if ( t.kind != K_INT ) BAD( "bit operator on that type" );
+            else if ( op == ( MN_ROR | MN_UNSIGNED | MN_QWORD ) ) EMIT( "s%d = (uint64_t)s%d >> (uint64_t)s%d;\n", A, A, B ); /* as the interpreter */
             else EMIT( "s%d %s= (%s)s%d;\n", A, o, t.c, B );
             d--;
         } else if ( IS( MN_BNOT ) ) {
