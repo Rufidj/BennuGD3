@@ -74,7 +74,9 @@ if [ ! -f "$W/install/ppu/lib/libGL.a" ]; then
     # libGL and libEGL again with the old C++ ABI, the one of the PS3 toolchain libraries
     cxx=$(sed -n 's/^CXX = //p' src/library/Makefile)
     touch "$W"/rsxgl/src/library/*.c "$W"/rsxgl/src/library/*.cc
-    run rsxgl-abi make -C src/library CXX="$cxx -D_GLIBCXX_USE_CXX11_ABI=0"
+    cc=$(sed -n 's/^CC = //p' src/library/Makefile)
+    run rsxgl-abi-clean make -C src/library clean
+    run rsxgl-abi make -C src/library CC="$cc" CXX="$cxx -D_GLIBCXX_USE_CXX11_ABI=0"
     cp src/library/libGL.a src/library/libEGL.a "$W/install/ppu/lib/"
 fi
 
@@ -86,7 +88,7 @@ if [ ! -f "$W/sdl2/lib/libSDL2.a" ]; then
         mkdir -p "$W/sdl2-src"
         tar -xzf "$W/dl/sdl2_psl1ght.tar.gz" --strip-components=1 -C "$W/sdl2-src"
         for p in sdl2_psl1ght-cmdbuf-wrap sdl2-psl1ght-teclado-pantalla-completa sdl2-psl1ght-opengl-hint \
-                 sdl2-psl1ght-joystick-events sdl2-psl1ght-joystick-sensors; do
+                 sdl2-psl1ght-joystick-events sdl2-psl1ght-joystick-sensors sdl2-psl1ght-video-wait; do
             case $p in sdl2_psl1ght-cmdbuf-wrap) n=0 ;; *) n=1 ;; esac
             run sdl2-patch-$p patch -d "$W/sdl2-src" -p$n -i "$HERE/patches/$p.patch"
         done
@@ -95,7 +97,8 @@ if [ ! -f "$W/sdl2/lib/libSDL2.a" ]; then
     run sdl2-autogen ./autogen.sh
     run sdl2-configure ./configure --prefix="$W/sdl2" --host=powerpc64-ps3-elf --enable-atomic=yes \
         --enable-video-psl1ght=yes --enable-joystick=yes --enable-audio=yes
-    run sdl2-make make -j"$J"
+    run sdl2-clean make clean
+    run sdl2-make make -j"$J" CC=powerpc64-ps3-elf-gcc
     run sdl2-install make install
 fi
 

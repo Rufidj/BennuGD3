@@ -21,11 +21,76 @@ index ec8b1d1..4d19f57 100644
     /* Use wpos_temp as position input from here on:
      */
     t->inputs[t->inputMapping[FRAG_ATTRIB_WPOS]] = ureg_src(wpos_temp);
+diff --git a/src/library/draw.cc b/src/library/draw.cc
+index 1980e45..c02bfee 100644
+--- a/src/library/draw.cc
++++ b/src/library/draw.cc
+@@ -204,9 +204,12 @@ void rsxgl_process_batch(gcmContextData * context,const uint32_t n,const Operati
+ 
+   operations.begin(context,ninvoc,ninvocremainder,info.nbatchremainder);
+ 
+-  operations.begin_group(1);
+-  operations.n_batch(0,info.nbatchremainder);
+-  operations.end_group(1);
++  // nothing left over (e.g. 85 quads = 510 indices = 2 batches of 255): a batch of 0 is encoded as 256 and shifts all the triangles after it
++  if(info.nbatchremainder > 0) {
++    operations.begin_group(1);
++    operations.n_batch(0,info.nbatchremainder);
++    operations.end_group(1);
++  }
+ 
+   for(;ninvoc > 0;--ninvoc) {
+     operations.begin_group(max_method_args);
 diff --git a/src/library/egl.c b/src/library/egl.c
-index 48baae1..f0d2a38 100644
+index 48baae1..e034d83 100644
 --- a/src/library/egl.c
 +++ b/src/library/egl.c
-@@ -962,12 +962,15 @@ EGLAPI EGLBoolean eglSwapBuffers(EGLDisplay dpy,EGLSurface _surface)
+@@ -94,6 +94,20 @@ static struct rsxegl_display_t {
+   
+ } rsxegl_display;
+ 
++extern int usleep(unsigned long microseconds);
++
++// videoConfigure returns before the mode change is over: on a console the state goes through 2 and 1 before 0 (ready).
++// RPCS3 is always ready. Waits up to 5 seconds; returns 0 when ready.
++static int
++rsxegl_wait_video(videoState * state)
++{
++  for(int i = 0;i < 500;++i) {
++    if(videoGetState(0, 0, state) == 0 && state -> state == 0) return 0;
++    usleep(10000);
++  }
++  return -1;
++}
++
+ EGLAPI EGLDisplay EGLAPIENTRY
+ eglGetDisplay(EGLNativeDisplayType display_id)
+ {
+@@ -103,11 +117,7 @@ eglGetDisplay(EGLNativeDisplayType display_id)
+   }
+   
+   // Get the video state:
+-  if(videoGetState(0, 0, &rsxegl_display.state) != 0) {
+-    RSXEGL_ERROR(EGL_BAD_ALLOC,EGL_NO_DISPLAY);
+-  }
+-  
+-  if(rsxegl_display.state.state != 0) {
++  if(rsxegl_wait_video(&rsxegl_display.state) != 0) {
+     RSXEGL_ERROR(EGL_BAD_ALLOC,EGL_NO_DISPLAY);
+   }
+   
+@@ -561,7 +571,9 @@ eglCreateWindowSurface(EGLDisplay _dpy,EGLConfig _config,EGLNativeWindowType win
+     RSXEGL_ERROR(EGL_BAD_ALLOC,EGL_NO_SURFACE);
+   }
+   
+-  if(videoGetState(0, 0, &(dpy -> state))) {
++  // the display buffers and the first flip need the video to be ready; the change may take a moment to show in the state
++  usleep(10000);
++  if(rsxegl_wait_video(&(dpy -> state))) {
+     RSXEGL_ERROR(EGL_BAD_ALLOC,EGL_NO_SURFACE);
+   }
+ 
+@@ -962,12 +974,15 @@ EGLAPI EGLBoolean eglSwapBuffers(EGLDisplay dpy,EGLSurface _surface)
  
    if(surface -> double_buffered == EGL_BACK_BUFFER) {
      assert(rsx_gcm_context != 0);
@@ -42,7 +107,7 @@ index 48baae1..f0d2a38 100644
      (*current_rsxgl_ctx -> callback)(current_rsxgl_ctx,RSXEGL_POST_CPU_SWAP);
  
 diff --git a/src/library/framebuffer.cc b/src/library/framebuffer.cc
-index b31c10c..478f871 100644
+index b31c10c..0ee6e08 100644
 --- a/src/library/framebuffer.cc
 +++ b/src/library/framebuffer.cc
 @@ -13,6 +13,8 @@
@@ -74,7 +139,45 @@ index b31c10c..478f871 100644
      framebuffer.attachment_layers[rsx_attachment] = layer;
      framebuffer.attachment_levels[rsx_attachment] = level;
    }
-@@ -1293,6 +1297,8 @@ glCheckFramebufferStatus (GLenum target)
+@@ -1167,7 +1171,12 @@ rsxgl_framebuffer_validate_complete(rsxgl_context_t * ctx,framebuffer_t & frameb
+ 	  if(complete) {
+ 	    w = std::min(w,renderbuffer.size[0]);
+ 	    h = std::min(h,renderbuffer.size[1]);
+-	    complete_write_mask.all |= mask.all;
++	    // only the colour: write_masks[0] also holds the depth and stencil flags, and with them glClear cleared a depth
++	    // buffer that is not attached (offset 0, pitch 64): a real RSX hangs there
++	    write_mask_t color_mask = mask;
++	    color_mask.parts.depth = false;
++	    color_mask.parts.stencil = false;
++	    complete_write_mask.all |= color_mask.all;
+ 	  }
+ 	}
+ 	else if(type == RSXGL_ATTACHMENT_TYPE_TEXTURE) {
+@@ -1196,7 +1205,12 @@ rsxgl_framebuffer_validate_complete(rsxgl_context_t * ctx,framebuffer_t & frameb
+ 	  if(complete) {
+ 	    w = std::min(w,texture.size[0]);
+ 	    h = std::min(h,texture.size[1]);
+-	    complete_write_mask.all |= mask.all;
++	    // only the colour: write_masks[0] also holds the depth and stencil flags, and with them glClear cleared a depth
++	    // buffer that is not attached (offset 0, pitch 64): a real RSX hangs there
++	    write_mask_t color_mask = mask;
++	    color_mask.parts.depth = false;
++	    color_mask.parts.stencil = false;
++	    complete_write_mask.all |= color_mask.all;
+ 	  }
+ 	}
+       }
+@@ -1240,7 +1254,8 @@ rsxgl_framebuffer_validate_complete(rsxgl_context_t * ctx,framebuffer_t & frameb
+ 	  }
+ 	}
+ 
+-	if(complete) {
++	// without a depth attachment there is nowhere to write: a depth clear would go to whatever the surface points at
++	if(complete && depth_pformat != PIPE_FORMAT_NONE) {
+ 	  complete_write_mask.parts.depth |= framebuffer.write_masks[0].parts.depth;
+ 	  complete_write_mask.parts.stencil |= framebuffer.write_masks[0].parts.stencil;
+ 	}
+@@ -1293,6 +1308,8 @@ glCheckFramebufferStatus (GLenum target)
    }
  }
  
@@ -83,7 +186,7 @@ index b31c10c..478f871 100644
  GLAPI void APIENTRY
  glReadPixels (GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GLenum type, GLvoid *pixels)
  {
-@@ -1334,8 +1340,45 @@ glReadPixels (GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GL
+@@ -1334,8 +1351,47 @@ glReadPixels (GLint x, GLint y, GLsizei width, GLsizei height, GLenum format, GL
        RSXGL_ERROR_(GL_INVALID_OPERATION);
      }
    }
@@ -111,7 +214,9 @@ index b31c10c..478f871 100644
 +    for(GLsizei j = 0;j < height && width <= 4096;++j) {
 +      // the window buffers are stored top row first; textures and renderbuffers as GL counts them
 +      const GLint line = framebuffer.is_default ? (GLint)framebuffer.size[1] - 1 - (y + j) : y + j;
-+      const uint32_t * src = (const uint32_t *)((const uint8_t *)framebuffer.read_address + (size_t)line * framebuffer.read_surface.pitch) + x;
++      // volatile: one 32 bit load per pixel. Without it GCC reads the video memory with 16 byte vector loads (lvx), and a real
++      // PS3 stopped here (RPCS3 does not)
++      const volatile uint32_t * src = (const volatile uint32_t *)((const uint8_t *)framebuffer.read_address + (size_t)line * framebuffer.read_surface.pitch) + x;
 +      for(GLsizei i = 0;i < width;++i) {
 +	const uint32_t argb = src[i];
 +	row[i*4] = argb >> 16;  row[i*4+1] = argb >> 8;  row[i*4+2] = argb;  row[i*4+3] = argb >> 24;
@@ -130,6 +235,15 @@ index b31c10c..478f871 100644
  }
  
  void
+@@ -1457,7 +1513,7 @@ rsxgl_framebuffer_validate(rsxgl_context_t * ctx,framebuffer_t & framebuffer,uin
+ 	  }
+ 
+ 	  const write_mask_t mask = framebuffer.write_masks[0];
+-	  depth_mask = mask.parts.depth ? 1 : 0;
++	  depth_mask = (mask.parts.depth && framebuffer.depth_pformat != PIPE_FORMAT_NONE) ? 1 : 0;
+ 	}
+ 
+ 	// Read buffer:
 diff --git a/src/library/program.h b/src/library/program.h
 index 5106309..19ca265 100644
 --- a/src/library/program.h
