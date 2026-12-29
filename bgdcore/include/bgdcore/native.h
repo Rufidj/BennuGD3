@@ -39,20 +39,27 @@ static inline int64_t bgdn_arg( int64_t v, int bits ) {
 #endif
 }
 
+/* PowerPC (PS3): an FP load or store on an unaligned address stops the thread, and the compiler turns a memcpy into one. The value goes
+   through an integer register, which may be unaligned; the empty asm keeps the compiler from merging it back. */
+#if defined( __lv2ppu__ )
+#  define BGDN_INT_ONLY( v ) __asm__( "" : "+r"( v ) )
+#else
+#  define BGDN_INT_ONLY( v ) ( (void) 0 )
+#endif
 /* doubles en la pila de enteros del codigo generado */
-static inline double  bgdn_dbl( int64_t b ) { double d; memcpy( &d, &b, 8 ); return d; }
-static inline int64_t bgdn_bits( double d ) { int64_t b; memcpy( &b, &d, 8 ); return b; }
+static inline double  bgdn_dbl( int64_t b ) { double d; BGDN_INT_ONLY( b ); memcpy( &d, &b, 8 ); return d; }
+static inline int64_t bgdn_bits( double d ) { int64_t b; memcpy( &b, &d, 8 ); BGDN_INT_ONLY( b ); return b; }
 
 /* A float in a 64 bit slot is in the low 32 bits of the number, on every endianness (as _STACK_FPTR in the interpreter
    and the float constants of the generated code) */
-static inline float   bgdn_f( int64_t b )  { uint32_t u = (uint32_t) b; float f; memcpy( &f, &u, 4 ); return f; }
-static inline int64_t bgdn_fb( float f )   { uint32_t u; memcpy( &u, &f, 4 ); return (int64_t) u; }
+static inline float   bgdn_f( int64_t b )  { uint32_t u = (uint32_t) b; float f; BGDN_INT_ONLY( u ); memcpy( &f, &u, 4 ); return f; }
+static inline int64_t bgdn_fb( float f )   { uint32_t u; memcpy( &u, &f, 4 ); BGDN_INT_ONLY( u ); return (int64_t) u; }
 
 /* acceso a double/float en memoria sin alinear ni romper el aliasing */
-static inline int64_t bgdn_ld8( const void * p ) { double d; memcpy( &d, p, 8 ); int64_t b; memcpy( &b, &d, 8 ); return b; }
-static inline int64_t bgdn_ldf( const void * p ) { uint32_t u; memcpy( &u, p, 4 ); return (int64_t) u; }
-static inline void bgdn_st8( void * p, int64_t b ) { memcpy( p, &b, 8 ); }
-static inline void bgdn_stf( void * p, int64_t b ) { uint32_t u = (uint32_t) b; memcpy( p, &u, 4 ); }
+static inline int64_t bgdn_ld8( const void * p ) { int64_t b; memcpy( &b, p, 8 ); BGDN_INT_ONLY( b ); return b; }
+static inline int64_t bgdn_ldf( const void * p ) { uint32_t u; memcpy( &u, p, 4 ); BGDN_INT_ONLY( u ); return (int64_t) u; }
+static inline void bgdn_st8( void * p, int64_t b ) { BGDN_INT_ONLY( b ); memcpy( p, &b, 8 ); }
+static inline void bgdn_stf( void * p, int64_t b ) { uint32_t u = (uint32_t) b; BGDN_INT_ONLY( u ); memcpy( p, &u, 4 ); }
 
 #include <bgdcore/rterror.h>
 static inline void bgdn_fatal( const char * m ) {

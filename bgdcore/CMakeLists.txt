@@ -287,6 +287,8 @@ endif()
 if(PS3_PPU)
     list(APPEND _bgc_sources src/platform/ps3_savedata.c)
     set_source_files_properties(src/platform/ps3_savedata.c PROPERTIES COMPILE_FLAGS "-std=gnu99")   # PSL1GHT headers
+    # A real PS3 stops at a float load or store on an unaligned address: the global struct background has 3 BYTE before its DOUBLE
+    set_source_files_properties(src/gfx/state.c src/gfx/frame.c PROPERTIES COMPILE_OPTIONS "-mstrict-align")
 endif()
 add_library(bgdcore ${_bgc_type} ${_bgc_sources})
 set_target_properties(bgdcore PROPERTIES OUTPUT_NAME bgd3core)
