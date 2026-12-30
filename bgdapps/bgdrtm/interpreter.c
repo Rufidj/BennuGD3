@@ -42,6 +42,7 @@
 #include "bgd_dispatch.h"
 #include <bgdcore/bgdcore.h>
 #include <bgdcore/rterror.h>
+#include <bgdcore/unaligned.h>
 #include "offsets.h"
 #include "xstrings.h"
 
@@ -1270,8 +1271,9 @@ case case_value: \
             OP_LETNP(MN_LETNP | MN_UNSIGNED | MN_WORD, uint16_t)
             OP_LETNP(MN_LETNP | MN_BYTE, int8_t)
             OP_LETNP(MN_LETNP | MN_UNSIGNED | MN_BYTE, uint8_t)
-            OP_LETNP(MN_LETNP | MN_DOUBLE, double)
-            OP_LETNP(MN_LETNP | MN_FLOAT, float)
+            /* the bits are copied as an integer: the variable may not be aligned */
+            OP_LETNP(MN_LETNP | MN_DOUBLE, uint64_t)
+            OP_LETNP(MN_LETNP | MN_FLOAT, uint32_t)
 
             case MN_LETNP | MN_STRING:
             {
@@ -1302,8 +1304,9 @@ case case_value: \
             OP_LET(MN_LET | MN_UNSIGNED | MN_WORD, uint16_t)
             OP_LET(MN_LET | MN_BYTE, int8_t)
             OP_LET(MN_LET | MN_UNSIGNED | MN_BYTE, uint8_t)
-            OP_LET(MN_LET | MN_DOUBLE, double)
-            OP_LET(MN_LET | MN_FLOAT, float)
+            /* the bits are copied as an integer: the variable may not be aligned */
+            OP_LET(MN_LET | MN_DOUBLE, uint64_t)
+            OP_LET(MN_LET | MN_FLOAT, uint32_t)
 
             case MN_LET | MN_STRING:
             {
@@ -1327,6 +1330,17 @@ case case_value: \
     break; \
 }
 
+#define OP_VARF(case_value, ctype, oper) \
+case case_value: \
+{ \
+    NULL_CHECK( r->stack_ptr[-2] ) \
+    void * var_ptr = ( void * )( intptr_t )( r->stack_ptr[-2] ); \
+    bgc_st_##ctype( var_ptr, bgc_ld_##ctype( var_ptr ) oper *_STACK_FPTR( ctype, &r->stack_ptr[-1] ) ); \
+    --r->stack_ptr; \
+    ++pc; \
+    break; \
+}
+
             OP_VAR(MN_VARADD | MN_QWORD, int64_t, +)
             OP_VAR(MN_VARADD | MN_UNSIGNED | MN_QWORD, uint64_t, +)
             OP_VAR(MN_VARADD | MN_DWORD, int32_t, +)
@@ -1335,8 +1349,8 @@ case case_value: \
             OP_VAR(MN_VARADD | MN_UNSIGNED | MN_WORD, uint16_t, +)
             OP_VAR(MN_VARADD | MN_BYTE, int8_t, +)
             OP_VAR(MN_VARADD | MN_UNSIGNED | MN_BYTE, uint8_t, +)
-            OP_VAR(MN_VARADD | MN_DOUBLE, double, +)
-            OP_VAR(MN_VARADD | MN_FLOAT, float, +)
+            OP_VARF(MN_VARADD | MN_DOUBLE, double, +)
+            OP_VARF(MN_VARADD | MN_FLOAT, float, +)
 
             case MN_VARADD | MN_STRING:
             {
@@ -1360,8 +1374,8 @@ case case_value: \
             OP_VAR(MN_VARSUB | MN_UNSIGNED | MN_WORD, uint16_t, -)
             OP_VAR(MN_VARSUB | MN_BYTE, int8_t, -)
             OP_VAR(MN_VARSUB | MN_UNSIGNED | MN_BYTE, uint8_t, -)
-            OP_VAR(MN_VARSUB | MN_DOUBLE, double, -)
-            OP_VAR(MN_VARSUB | MN_FLOAT, float, -)
+            OP_VARF(MN_VARSUB | MN_DOUBLE, double, -)
+            OP_VARF(MN_VARSUB | MN_FLOAT, float, -)
 
             OP_VAR(MN_VARMUL | MN_QWORD, int64_t, *)
             OP_VAR(MN_VARMUL | MN_UNSIGNED | MN_QWORD, uint64_t, *)
@@ -1371,8 +1385,8 @@ case case_value: \
             OP_VAR(MN_VARMUL | MN_UNSIGNED | MN_WORD, uint16_t, *)
             OP_VAR(MN_VARMUL | MN_BYTE, int8_t, *)
             OP_VAR(MN_VARMUL | MN_UNSIGNED | MN_BYTE, uint8_t, *)
-            OP_VAR(MN_VARMUL | MN_DOUBLE, double, *)
-            OP_VAR(MN_VARMUL | MN_FLOAT, float, *)
+            OP_VARF(MN_VARMUL | MN_DOUBLE, double, *)
+            OP_VARF(MN_VARMUL | MN_FLOAT, float, *)
 
             OP_VAR(MN_VAROR | MN_QWORD, int64_t, |)
             OP_VAR(MN_VAROR | MN_UNSIGNED | MN_QWORD, uint64_t, |)
@@ -1436,21 +1450,14 @@ case case_value: \
 #define op_VARDIV(case_value, ctype) op_VARDIVMOD(case_value, ctype, /)
 #define op_VARMOD(case_value, ctype) op_VARDIVMOD(case_value, ctype, %)
 
-#define op_VARDIVF(case_value, ctype) \
-case case_value: \
-{ \
-    NULL_CHECK( r->stack_ptr[-2] ) \
-    *( ctype * )( intptr_t )( r->stack_ptr[-2] ) /= *_STACK_FPTR( ctype, &r->stack_ptr[-1] ); \
-    --r->stack_ptr; \
-    ++pc; \
-    break; \
-}
+#define op_VARDIVF(case_value, ctype) OP_VARF(case_value, ctype, /)
 
 #define op_VARMODF(case_value, ctype) \
 case case_value: \
 { \
     NULL_CHECK( r->stack_ptr[-2] ) \
-    *( ctype * )( intptr_t )( r->stack_ptr[-2] ) = fmod( *( ctype * )( intptr_t )( r->stack_ptr[-2] ), *_STACK_FPTR( ctype, &r->stack_ptr[-1] ) ); \
+    void * var_ptr = ( void * )( intptr_t )( r->stack_ptr[-2] ); \
+    bgc_st_##ctype( var_ptr, fmod( bgc_ld_##ctype( var_ptr ), *_STACK_FPTR( ctype, &r->stack_ptr[-1] ) ) ); \
     --r->stack_ptr; \
     ++pc; \
     break; \
@@ -1507,6 +1514,16 @@ case case_value: \
     break; \
 }
 
+#define OP_DECINCF(case_value, ctype, oper) \
+case case_value: \
+{ \
+    NULL_CHECK( r->stack_ptr[-1] ) \
+    void * var_ptr = ( void * )( intptr_t )( r->stack_ptr[-1] ); \
+    bgc_st_##ctype( var_ptr, bgc_ld_##ctype( var_ptr ) oper pc[1] ); \
+    pc += 2; \
+    break; \
+}
+
             OP_DECINC(MN_INC | MN_QWORD, int64_t, +)
             OP_DECINC(MN_INC | MN_UNSIGNED | MN_QWORD, uint64_t, +)
             OP_DECINC(MN_INC | MN_DWORD, int32_t, +)
@@ -1515,8 +1532,8 @@ case case_value: \
             OP_DECINC(MN_INC | MN_UNSIGNED | MN_WORD, uint16_t, +)
             OP_DECINC(MN_INC | MN_BYTE, int8_t, +)
             OP_DECINC(MN_INC | MN_UNSIGNED | MN_BYTE, uint8_t, +)
-            OP_DECINC(MN_INC | MN_DOUBLE, double, +)
-            OP_DECINC(MN_INC | MN_FLOAT, float, +)
+            OP_DECINCF(MN_INC | MN_DOUBLE, double, +)
+            OP_DECINCF(MN_INC | MN_FLOAT, float, +)
 
             OP_DECINC(MN_DEC | MN_QWORD, int64_t, -)
             OP_DECINC(MN_DEC | MN_UNSIGNED | MN_QWORD, uint64_t, -)
@@ -1526,8 +1543,8 @@ case case_value: \
             OP_DECINC(MN_DEC | MN_UNSIGNED | MN_WORD, uint16_t, -)
             OP_DECINC(MN_DEC | MN_BYTE, int8_t, -)
             OP_DECINC(MN_DEC | MN_UNSIGNED | MN_BYTE, uint8_t, -)
-            OP_DECINC(MN_DEC | MN_DOUBLE, double, -)
-            OP_DECINC(MN_DEC | MN_FLOAT, float, -)
+            OP_DECINCF(MN_DEC | MN_DOUBLE, double, -)
+            OP_DECINCF(MN_DEC | MN_FLOAT, float, -)
 
 #define OP_POSTDECINC(case_value, ctype, oper) \
 case case_value: \
@@ -1542,6 +1559,19 @@ case case_value: \
     break; \
 }
 
+#define OP_POSTDECINCF(case_value, ctype, oper) \
+case case_value: \
+{ \
+    NULL_CHECK( r->stack_ptr[-1] ) \
+    void * var_ptr = ( void * )( intptr_t ) r->stack_ptr[-1]; \
+    ctype current_value = bgc_ld_##ctype( var_ptr ); \
+    bgc_st_##ctype( var_ptr, current_value oper pc[1] ); \
+    r->stack_ptr[-1] = 0; \
+    *_STACK_FPTR( ctype, &r->stack_ptr[-1] ) = current_value; \
+    pc += 2; \
+    break; \
+}
+
             case MN_POSTDEC | MN_UNSIGNED | MN_QWORD:
             OP_POSTDECINC(MN_POSTDEC | MN_QWORD, int64_t, -)
             OP_POSTDECINC(MN_POSTDEC | MN_DWORD, int32_t, -)
@@ -1550,8 +1580,8 @@ case case_value: \
             OP_POSTDECINC(MN_POSTDEC | MN_UNSIGNED | MN_WORD, uint16_t, -)
             OP_POSTDECINC(MN_POSTDEC | MN_BYTE, int8_t, -)
             OP_POSTDECINC(MN_POSTDEC | MN_UNSIGNED | MN_BYTE, uint8_t, -)
-            OP_POSTDECINC(MN_POSTDEC | MN_DOUBLE, double, -)
-            OP_POSTDECINC(MN_POSTDEC | MN_FLOAT, float, -)
+            OP_POSTDECINCF(MN_POSTDEC | MN_DOUBLE, double, -)
+            OP_POSTDECINCF(MN_POSTDEC | MN_FLOAT, float, -)
 
             case MN_POSTINC | MN_UNSIGNED | MN_QWORD:
             OP_POSTDECINC(MN_POSTINC | MN_QWORD, int64_t, +)
@@ -1561,8 +1591,8 @@ case case_value: \
             OP_POSTDECINC(MN_POSTINC | MN_UNSIGNED | MN_WORD, uint16_t, +)
             OP_POSTDECINC(MN_POSTINC | MN_BYTE, int8_t, +)
             OP_POSTDECINC(MN_POSTINC | MN_UNSIGNED | MN_BYTE, uint8_t, +)
-            OP_POSTDECINC(MN_POSTINC | MN_DOUBLE, double, +)
-            OP_POSTDECINC(MN_POSTINC | MN_FLOAT, float, +)
+            OP_POSTDECINCF(MN_POSTINC | MN_DOUBLE, double, +)
+            OP_POSTDECINCF(MN_POSTINC | MN_FLOAT, float, +)
 
             /* Jumps */
 

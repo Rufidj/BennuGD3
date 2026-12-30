@@ -240,6 +240,7 @@ El cuerpo de una función del `.bgdn` es código en C que se coloca en el progra
 | `double bgdn_dbl(int64_t b)`, `int64_t bgdn_bits(double d)` | Un `double` transportado en un entero de 64 bits |
 | `float bgdn_f(int64_t b)`, `int64_t bgdn_fb(float f)` | Un `float` transportado en un entero de 64 bits |
 | `bgdn_i64`, `bgdn_u64`, `bgdn_i32`, `bgdn_u32`, `bgdn_i16`, `bgdn_u16` | Tipos enteros para leer y escribir variables del programa, que pueden no estar alineadas |
+| `bgc_ld_double(p)`, `bgc_ld_float(p)`, `bgc_st_double(p, d)`, `bgc_st_float(p, f)` | Leer y escribir un `double` o un `float` del programa a través de un puntero, que puede no estar alineado: en PlayStation 3 `*(double *) p` detiene el programa (`<bgdcore/unaligned.h>`, que `native.h` ya incluye) |
 
 ## Con una biblioteca externa
 

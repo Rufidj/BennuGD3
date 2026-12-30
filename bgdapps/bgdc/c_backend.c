@@ -7,6 +7,7 @@
  * El C generado no incluye ni el intérprete ni los mnemonicos: la pila se simula en compilacion (una variable C por nivel).
  */
 
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -391,6 +392,29 @@ static void swap_vars( uint8_t * data, int64_t len, VARSPACE * v, int64_t base )
     }
 }
 
+/* Descriptores de tipo (DCB_TYPEDEF) que el compilador deja entre los datos globales para KSORT, SAVE, copia de estructuras...:
+   no son variables, asi que swap_vars no los ve. */
+static int64_t * type_marks = NULL;
+static int64_t type_marks_count = 0, type_marks_size = 0;
+
+void c_backend_mark_type( int64_t offset ) {
+    if ( type_marks_count == type_marks_size ) {
+        type_marks_size += 256;
+        type_marks = realloc( type_marks, type_marks_size * sizeof( int64_t ) );
+        if ( !type_marks ) { fprintf( stderr, "bgd3c: out of memory\n" ); exit( 1 ); }
+    }
+    type_marks[type_marks_count++] = offset;
+}
+
+static void swap_type_marks( uint8_t * data, int64_t len ) {
+    for ( int64_t n = 0; n < type_marks_count; n++ ) {
+        if ( type_marks[n] + (int64_t) sizeof( DCB_TYPEDEF ) > len ) continue;
+        DCB_TYPEDEF * t = ( DCB_TYPEDEF * )( data + type_marks[n] );
+        for ( int k = 0; k < MAX_TYPECHUNKS; k++ ) swap_scalar( ( uint8_t * ) t->Count + k * sizeof( t->Count[0] ), sizeof( t->Count[0] ) );
+        swap_scalar( ( uint8_t * ) t + offsetof( DCB_TYPEDEF, Members ), sizeof( t->Members ) );
+    }
+}
+
 /* "decl[n] = { ... };" con la version big endian si cambia algo */
 static void emit_init_block( FILE * out, const char * decl, const uint8_t * le, int64_t len, VARSPACE * a, VARSPACE * b, int64_t bofs ) {
     int64_t n = len > 0 ? len : 1;
@@ -399,6 +423,7 @@ static void emit_init_block( FILE * out, const char * decl, const uint8_t * le, 
     if ( len > 0 ) memcpy( be, le, len );
     swap_vars( be, len, a, 0 );
     swap_vars( be, len, b, bofs );
+    if ( a == &global ) swap_type_marks( be, len );
     int differs = len > 0 && memcmp( le, be, len );
     for ( int v = differs ? 1 : 0; v >= 0; v-- ) {
         const uint8_t * d = v ? be : le;
@@ -620,9 +645,9 @@ static void gen_proc( int pn, PROCDEF * p ) {
                 else EMIT( "{ bgdn_i64 * sp = (bgdn_i64 *)(intptr_t)s%d; int64_t o1 = *sp, o2 = s%d; *sp = (int64_t)(intptr_t)bgdn_strcat( bgdn_sg( (const void *)(intptr_t)o1 ), bgdn_sg( (const void *)(intptr_t)o2 ) ); bgdn_use( *sp ); bgdn_discard( o1 ); bgdn_discard( o2 ); }\n", A, B );
             } else if ( t.kind == K_DBL || t.kind == K_FLT ) {
                 const char * T = t.kind == K_DBL ? "double" : "float"; const char * L = t.kind == K_DBL ? "bgdn_dbl" : "bgdn_f";
-                if ( *o == '%' ) EMIT( "{ %s * vp = (%s *)(intptr_t)s%d; *vp = (%s) fmod( *vp, %s( s%d ) ); }\n", T, T, A, T, L, B );
+                if ( *o == '%' ) EMIT( "{ void * vp = (void *)(intptr_t)s%d; bgc_st_%s( vp, (%s) fmod( bgc_ld_%s( vp ), %s( s%d ) ) ); }\n", A, T, T, T, L, B );
                 else if ( *o == '<' || *o == '>' || *o == '|' || *o == '^' || *o == '&' ) BAD( "bit operator on floating point" );
-                else EMIT( "{ %s * vp = (%s *)(intptr_t)s%d; %s tmp; memcpy( &tmp, vp, sizeof tmp ); tmp %s= %s( s%d ); memcpy( vp, &tmp, sizeof tmp ); }\n", T, T, A, T, o, L, B );
+                else EMIT( "{ void * vp = (void *)(intptr_t)s%d; bgc_st_%s( vp, bgc_ld_%s( vp ) %s %s( s%d ) ); }\n", A, T, T, o, L, B );
             } else {
                 if ( *o == '/' || *o == '%' ) EMIT( "{ %s dv = (%s)s%d; if ( !dv ) bgdn_error( me, \"%s\", \"Division by zero\" ); *(%s *)(intptr_t)s%d %s= dv; }\n", t.c, t.c, B, pname, t.c, A, o );
                 else EMIT( "*(%s *)(intptr_t)s%d %s= (%s)s%d;\n", t.c, A, o, t.c, B );
@@ -673,8 +698,8 @@ static void gen_proc( int pn, PROCDEF * p ) {
             int post = IS( MN_POSTINC ) || IS( MN_POSTDEC ); const char * o = ( IS( MN_INC ) || IS( MN_POSTINC ) ) ? "+" : "-";
             if ( t.kind == K_DBL || t.kind == K_FLT ) {
                 const char * T = t.c;
-                EMIT( "{ %s cur, nv; %s * vp = (%s *)(intptr_t)s%d; memcpy( &cur, vp, sizeof cur ); nv = cur %s %" PRId64 "; memcpy( vp, &nv, sizeof nv );", T, T, T, B, o, arg );
-                if ( post ) fprintf( out, " s%d = 0; memcpy( &s%d, &cur, sizeof cur );", B, B );
+                EMIT( "{ void * vp = (void *)(intptr_t)s%d; %s cur = bgc_ld_%s( vp ); bgc_st_%s( vp, cur %s %" PRId64 " );", B, T, T, T, o, arg );
+                if ( post ) fprintf( out, " s%d = %s( cur );", B, t.kind == K_DBL ? "bgdn_bits" : "bgdn_fb" );
                 fprintf( out, " }\n" );
             } else if ( t.kind == K_INT ) {
                 EMIT( "{ %s * vp = (%s *)(intptr_t)s%d; %s cur = *vp; *vp = cur %s INT64_C(%" PRId64 ");", t.c, t.c, B, t.c, o, arg );

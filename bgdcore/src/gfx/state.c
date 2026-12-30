@@ -4,6 +4,7 @@
  * las tablas globals_fixup/locals_fixup: el estado vive en estructuras del core.
  */
 #include <stdlib.h>
+#include <bgdcore/unaligned.h>
 #include <string.h>
 #include <bgdcore/gfx.h>
 #include <SDL_image.h>
@@ -55,7 +56,9 @@ void bgc_gfx_state_reset(void) {
     custom_blend_reset(&bgc_gfx_state.text.custom_blendmode);
 
     bgc_gfx_state.background.color_r = bgc_gfx_state.background.color_g = bgc_gfx_state.background.color_b = 255;
-    bgc_gfx_state.background.size = bgc_gfx_state.background.size_x = bgc_gfx_state.background.size_y = 100.0;
+    bgc_st_double(&bgc_gfx_state.background.size, 100.0);      /* after 3 BYTE: not aligned */
+    bgc_st_double(&bgc_gfx_state.background.size_x, 100.0);
+    bgc_st_double(&bgc_gfx_state.background.size_y, 100.0);
     bgc_gfx_state.background.blendmode = BGC_BLEND_DISABLED;
     custom_blend_reset(&bgc_gfx_state.background.custom_blendmode);
 

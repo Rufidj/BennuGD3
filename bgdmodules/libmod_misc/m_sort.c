@@ -32,6 +32,7 @@
 
 #include "bgddl.h"
 
+#include <bgdcore/unaligned.h>
 #include "arrange.h"
 #include "xstrings.h"
 #include "dcb.h"
@@ -85,14 +86,14 @@ static int compare_sbyte( const int8_t * a, const int8_t * b ) {
 }
 
 static int compare_double( const double * a, const double * b ) {
-    double x = *( double * )(( uint8_t * )a + keyoffset );
-    double y = *( double * )(( uint8_t * )b + keyoffset );
+    double x = bgc_ld_double(( uint8_t * )a + keyoffset );
+    double y = bgc_ld_double(( uint8_t * )b + keyoffset );
     return x < y ? -1 : x > y;
 }
 
 static int compare_float( const float * a, const float * b ) {
-    float x = *( float * )(( uint8_t * )a + keyoffset );
-    float y = *( float * )(( uint8_t * )b + keyoffset );
+    float x = bgc_ld_float(( uint8_t * )a + keyoffset );
+    float y = bgc_ld_float(( uint8_t * )b + keyoffset );
     return x < y ? -1 : x > y;
 }
 
@@ -549,8 +550,8 @@ static double GetData( uint8_t *Data, int pos, int64_t * params ) {
     if ( params[4] == sizeof( uint16_t ) ) return *( uint16_t * )( &Data[pos*params[1] + params[3]] );
     if ( params[4] == sizeof( uint32_t ) && params[5] == 0 ) return *( uint32_t * )( &Data[pos*params[1] + params[3]] );
     if ( params[4] == sizeof( uint64_t ) && params[5] == 0 ) return *( uint64_t * )( &Data[pos*params[1] + params[3]] );
-    if ( params[4] == sizeof( float ) && params[5] == 1 ) return *( float * )( &Data[pos*params[1] + params[3]] );
-    if ( params[4] == sizeof( double ) && params[5] == 1 ) return *( double * )( &Data[pos*params[1] + params[3]] );
+    if ( params[4] == sizeof( float ) && params[5] == 1 ) return bgc_ld_float( &Data[pos*params[1] + params[3]] );
+    if ( params[4] == sizeof( double ) && params[5] == 1 ) return bgc_ld_double( &Data[pos*params[1] + params[3]] );
     return 1 ;
 }
 

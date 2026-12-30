@@ -32,6 +32,7 @@
  * con dispositivos tactiles, ON/OFF para forzarlo.
  */
 #include <SDL.h>
+#include <bgdcore/unaligned.h>
 #include <bgdcore/bgdcore.h>
 #include "../internal.h"
 
@@ -72,9 +73,9 @@ void bgc__touch_process(void) {
                     touches[free_index].active = 1;
                     touches[free_index].touch_id = e.tfinger.touchId;
                     touches[free_index].finger_id = id;
-                    touches[free_index].x = view_x(e.tfinger.x);
-                    touches[free_index].y = view_y(e.tfinger.y);
-                    touches[free_index].pressure = e.tfinger.pressure;
+                    bgc_st_float(&touches[free_index].x, view_x(e.tfinger.x));
+                    bgc_st_float(&touches[free_index].y, view_y(e.tfinger.y));
+                    bgc_st_float(&touches[free_index].pressure, e.tfinger.pressure);
                 }
                 break;
             }
@@ -84,9 +85,9 @@ void bgc__touch_process(void) {
                 id = (int64_t)e.tfinger.fingerId;
                 for (i = 0; i < BGC_MAX_TOUCHES; i++) {
                     if (touches[i].active && touches[i].finger_id == id) {
-                        touches[i].x = view_x(e.tfinger.x);
-                        touches[i].y = view_y(e.tfinger.y);
-                        touches[i].pressure = e.tfinger.pressure;
+                        bgc_st_float(&touches[i].x, view_x(e.tfinger.x));
+                        bgc_st_float(&touches[i].y, view_y(e.tfinger.y));
+                        bgc_st_float(&touches[i].pressure, e.tfinger.pressure);
                         break;
                     }
                 }
@@ -101,7 +102,7 @@ void bgc__touch_process(void) {
                         touches[i].active = 0;
                         touches[i].touch_id = -1;
                         touches[i].finger_id = -1;
-                        touches[i].pressure = 0;
+                        bgc_st_float(&touches[i].pressure, 0);
                         break;
                     }
                 }
@@ -114,7 +115,7 @@ void bgc__touch_process(void) {
                         touches[i].active = 0;
                         touches[i].touch_id = -1;
                         touches[i].finger_id = -1;
-                        touches[i].pressure = 0;
+                        bgc_st_float(&touches[i].pressure, 0);
                     }
                 }
                 break;

@@ -27,6 +27,7 @@
  */
 
 #include <bgdcore/gfx.h>
+#include <bgdcore/unaligned.h>
 #include "gfx_priv.h"
 #include <stdlib.h>
 #include <string.h>
@@ -232,9 +233,9 @@ void bgc_gfx_draw_frame() {
 
     /* Put background */
     if ( background_graph && ( background = bgc_gfx_bitmap_get( bgc_gfx_state.background.file, background_graph ) ) ) {
-        double sizex = bgc_gfx_state.background.size_x,
-               sizey = bgc_gfx_state.background.size_y;
-        if ( sizex == 100.0 && sizey == 100.0 ) sizex = sizey = bgc_gfx_state.background.size;
+        double sizex = bgc_ld_double( &bgc_gfx_state.background.size_x ),
+               sizey = bgc_ld_double( &bgc_gfx_state.background.size_y );
+        if ( sizex == 100.0 && sizey == 100.0 ) sizex = sizey = bgc_ld_double( &bgc_gfx_state.background.size );
 
         bgc_gfx_shader_activate( ( bgc_shader * ) ( intptr_t ) bgc_gfx_state.background.shader );
         bgc_shader_parameters * shader_params = ( bgc_shader_parameters * ) ( intptr_t ) bgc_gfx_state.background.shader_params;

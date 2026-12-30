@@ -34,6 +34,7 @@
 #include <string.h>
 #include <ctype.h>
 
+#include <bgdcore/unaligned.h>
 #include "bgdrtm.h"
 #include "bgddl.h"
 
@@ -1685,11 +1686,11 @@ static char * show_value( DCB_TYPEDEF type, void * data ) {
             return buffer ;
 
         case TYPE_FLOAT:
-            _snprintf( buffer, sizeof( buffer ), "= %f", *( float * )data ) ;
+            _snprintf( buffer, sizeof( buffer ), "= %f", bgc_ld_float( data ) ) ;
             return buffer ;
 
         case TYPE_DOUBLE:
-            _snprintf( buffer, sizeof( buffer ), "= %F", *( double * )data ) ;
+            _snprintf( buffer, sizeof( buffer ), "= %F", bgc_ld_double( data ) ) ;
             return buffer ;
 
         case TYPE_WORD:
@@ -1907,13 +1908,13 @@ static void var2const() {
 
     if ( result.type == RT_VARIABLE && result.var.Type.BaseType[0] == TYPE_FLOAT ) {
         result.type = RT_CONSTANT_DOUBLE ;
-        result.double_value = *( float * )( result.data ) ;
+        result.double_value = bgc_ld_float( result.data ) ;
         result.int_value = ( int64_t ) result.double_value ;
     }
 
     if ( result.type == RT_VARIABLE && result.var.Type.BaseType[0] == TYPE_DOUBLE ) {
         result.type = RT_CONSTANT_DOUBLE ;
-        result.double_value = *( double * )( result.data ) ;
+        result.double_value = bgc_ld_double( result.data ) ;
         result.int_value = ( int64_t ) result.double_value ;
     }
 
@@ -2460,10 +2461,10 @@ static char * eval_expression( const char * here, int interactive ) {
                 *( uint8_t * )( lvalue.data ) = ( uint8_t )result.int_value ;
             else
             if ( lvalue.var.Type.BaseType[0] == TYPE_DOUBLE && result.type == RT_CONSTANT )
-                *( double * )( lvalue.data ) = ( double )result.int_value ;
+                bgc_st_double( lvalue.data, ( double )result.int_value ) ;
             else
             if ( lvalue.var.Type.BaseType[0] == TYPE_FLOAT && result.type == RT_CONSTANT )
-                *( float * )( lvalue.data ) = ( float )result.int_value ;
+                bgc_st_float( lvalue.data, ( float )result.int_value ) ;
             else
             if (( lvalue.var.Type.BaseType[0] == TYPE_QWORD || lvalue.var.Type.BaseType[0] == TYPE_INT ) && result.type == RT_CONSTANT_DOUBLE )
                 *( int64_t * )( lvalue.data ) = ( int64_t )result.double_value ;
@@ -2478,10 +2479,10 @@ static char * eval_expression( const char * here, int interactive ) {
                 *( uint8_t * )( lvalue.data ) = ( uint8_t )result.double_value ;
             else
             if ( lvalue.var.Type.BaseType[0] == TYPE_DOUBLE && result.type == RT_CONSTANT_DOUBLE )
-                *( double * )( lvalue.data ) = ( double )result.double_value ;
+                bgc_st_double( lvalue.data, ( double )result.double_value ) ;
             else
             if ( lvalue.var.Type.BaseType[0] == TYPE_FLOAT && result.type == RT_CONSTANT_DOUBLE )
-                *( float * )( lvalue.data ) = ( float )result.double_value ;
+                bgc_st_float( lvalue.data, ( float )result.double_value ) ;
             else
             if ( lvalue.var.Type.BaseType[0] == TYPE_CHAR && result.type == RT_STRING ) {
                 if ( *result.name == '\\' && *( result.name + 1 ) == 'x' )

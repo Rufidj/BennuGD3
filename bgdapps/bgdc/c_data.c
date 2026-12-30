@@ -39,6 +39,8 @@
 #include "xctype.h"
 #include "levelstack.h"
 
+extern void c_backend_mark_type( int64_t offset );    /* c_backend.c */
+
 int compile_struct_data( VARSPACE * n, segment * data, int size, int sub, int is_inline );
 
 /* Valores iniciales de un tipo ya declarado. compile_struct_data anota las cadenas en el varspace que recibe, con offsets
@@ -471,6 +473,7 @@ int compile_struct_data( VARSPACE * n, segment * data, int size, int sub, int is
                     for ( int nvar = 0 ; nvar < res.type.varspace->count ; nvar++ ) {
                         DCB_TYPEDEF dcbtype;
                         dcb_settype( &dcbtype, &res.type.varspace->vars[nvar].type );
+                        c_backend_mark_type( globaldata->current );
                         memcpy(( uint8_t* )globaldata->bytes + globaldata->current, &dcbtype, sizeof( DCB_TYPEDEF ) );
                         globaldata->current += sizeof( DCB_TYPEDEF );
                     }

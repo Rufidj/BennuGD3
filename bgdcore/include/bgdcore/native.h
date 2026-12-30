@@ -39,13 +39,9 @@ static inline int64_t bgdn_arg( int64_t v, int bits ) {
 #endif
 }
 
-/* PowerPC (PS3): an FP load or store on an unaligned address stops the thread, and the compiler turns a memcpy into one. The value goes
-   through an integer register, which may be unaligned; the empty asm keeps the compiler from merging it back. */
-#if defined( __lv2ppu__ )
-#  define BGDN_INT_ONLY( v ) __asm__( "" : "+r"( v ) )
-#else
-#  define BGDN_INT_ONLY( v ) ( (void) 0 )
-#endif
+/* PS3: the bits of an FP value go through an integer register (see unaligned.h) */
+#include <bgdcore/unaligned.h>
+#define BGDN_INT_ONLY( v ) BGC_INT_ONLY( v )
 /* doubles en la pila de enteros del codigo generado */
 static inline double  bgdn_dbl( int64_t b ) { double d; BGDN_INT_ONLY( b ); memcpy( &d, &b, 8 ); return d; }
 static inline int64_t bgdn_bits( double d ) { int64_t b; memcpy( &b, &d, 8 ); BGDN_INT_ONLY( b ); return b; }

@@ -240,6 +240,7 @@ there for it:
 | `double bgdn_dbl(int64_t b)`, `int64_t bgdn_bits(double d)` | A `double` carried in a 64 bit integer |
 | `float bgdn_f(int64_t b)`, `int64_t bgdn_fb(float f)` | A `float` carried in a 64 bit integer |
 | `bgdn_i64`, `bgdn_u64`, `bgdn_i32`, `bgdn_u32`, `bgdn_i16`, `bgdn_u16` | Integer types to read and write variables of the program, which may not be aligned |
+| `bgc_ld_double(p)`, `bgc_ld_float(p)`, `bgc_st_double(p, d)`, `bgc_st_float(p, f)` | Read and write a `double` or a `float` of the program through a pointer, which may not be aligned: on PlayStation 3 `*(double *) p` stops the program (`<bgdcore/unaligned.h>`, already included by `native.h`) |
 
 ## With an external library
 

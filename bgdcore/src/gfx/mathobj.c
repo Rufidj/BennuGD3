@@ -5,6 +5,7 @@
  *  Licencia zlib, como el original.
  */
 #include <bgdcore/bgdcore.h>
+#include <bgdcore/unaligned.h>
 #include "gfx_priv.h"
 #include <math.h>
 
@@ -110,8 +111,8 @@ static void real_point( bgc_instance * o, bgc_graph * g, double px, double py, d
     out[1] = oy + ( dx * s - dy * c ) * sy / 100.0;
     scale_resolution( out, 2, R( o )->resolution );
 
-    *x = out[0];
-    *y = out[1];
+    bgc_st_double( x, out[0] );
+    bgc_st_double( y, out[1] );
 }
 
 int bgc_gfx_get_real_point( bgc_instance * o, double px, double py, double * x, double * y ) {
@@ -129,8 +130,8 @@ int bgc_gfx_get_real_cpoint( bgc_instance * o, int64_t index, double * x, double
     if ( !( index >= 0 && index < ( int64_t ) g->ncpoints ) ) return 0;
 
     if ( g->cpoints[index].x == BGC_CPOINT_UNDEFINED || g->cpoints[index].y == BGC_CPOINT_UNDEFINED ) {
-        *x = R( o )->x;
-        *y = R( o )->y;
+        bgc_st_double( x, R( o )->x );
+        bgc_st_double( y, R( o )->y );
         return 1;
     }
 
@@ -141,7 +142,8 @@ int bgc_gfx_get_real_cpoint( bgc_instance * o, int64_t index, double * x, double
 int bgc_gfx_get_real_box_vertex( bgc_instance * o, bgc_graph * graph, int64_t code, double * vertices, int64_t * radius ) {
     int64_t width = 0, height = 0;
     double x = 0.0, y = 0.0, center_x, center_y, scale_x, scale_y, x0, y0, sx, sy, c, s;
-    double lef_x, top_y, rig_x, bot_y, delta_x, delta_y;
+    double lef_x, top_y, rig_x, bot_y, delta_x, delta_y, out[8];
+    int i;
     bgc_cbox vcbox = { 0 };
     bgc_cbox * cbox = &vcbox;
     bgc_render * r;
@@ -211,23 +213,25 @@ int bgc_gfx_get_real_box_vertex( bgc_instance * o, bgc_graph * graph, int64_t co
             rig_x = scale_x * ( width - 1 ) + lef_x;
             top_y = scale_y * ( y - center_y );
             bot_y = scale_y * ( height - 1 ) + top_y;
-            vertices[0] = ( lef_x * c + top_y * s ) * sx + x0;
-            vertices[1] = ( lef_x * s - top_y * c ) * sy + y0;
-            vertices[2] = ( rig_x * c + top_y * s ) * sx + x0;
-            vertices[3] = ( rig_x * s - top_y * c ) * sy + y0;
-            vertices[4] = ( rig_x * c + bot_y * s ) * sx + x0;
-            vertices[5] = ( rig_x * s - bot_y * c ) * sy + y0;
-            vertices[6] = ( lef_x * c + bot_y * s ) * sx + x0;
-            vertices[7] = ( lef_x * s - bot_y * c ) * sy + y0;
-            scale_resolution( vertices, 8, r->resolution );
+            out[0] = ( lef_x * c + top_y * s ) * sx + x0;
+            out[1] = ( lef_x * s - top_y * c ) * sy + y0;
+            out[2] = ( rig_x * c + top_y * s ) * sx + x0;
+            out[3] = ( rig_x * s - top_y * c ) * sy + y0;
+            out[4] = ( rig_x * c + bot_y * s ) * sx + x0;
+            out[5] = ( rig_x * s - bot_y * c ) * sy + y0;
+            out[6] = ( lef_x * c + bot_y * s ) * sx + x0;
+            out[7] = ( lef_x * s - bot_y * c ) * sy + y0;
+            scale_resolution( out, 8, r->resolution );
+            for ( i = 0; i < 8; i++ ) bgc_st_double( ( uint8_t * ) vertices + i * sizeof( double ), out[i] );
             break;
 
         case BGC_BITMAP_CB_SHAPE_CIRCLE:
             delta_x = scale_x * ( x - center_x );
             delta_y = scale_y * ( y - center_y );
-            vertices[0] = ( c * delta_x + s * delta_y ) * sx + x0;
-            vertices[1] = ( s * delta_x - c * delta_y ) * sy + y0;
-            scale_resolution( vertices, 2, r->resolution );
+            out[0] = ( c * delta_x + s * delta_y ) * sx + x0;
+            out[1] = ( s * delta_x - c * delta_y ) * sy + y0;
+            scale_resolution( out, 2, r->resolution );
+            for ( i = 0; i < 2; i++ ) bgc_st_double( ( uint8_t * ) vertices + i * sizeof( double ), out[i] );
             if ( radius ) *radius = width * scale_x;
             break;
     }

@@ -33,6 +33,8 @@
 #include "bgdc.h"
 #include "levelstack.h"
 
+extern void c_backend_mark_type( int64_t offset );    /* c_backend.c */
+
 extern int autodeclare;
 
 int reduce_arrays = 1;
@@ -1268,6 +1270,7 @@ SYSPROC * compile_bestproc( SYSPROC ** procs ) {
                     for ( nvar = 0; nvar < res.type.varspace->count; nvar++ ) {
                         DCB_TYPEDEF dcbtype;
                         dcb_settype( &dcbtype, &res.type.varspace->vars[nvar].type );
+                        c_backend_mark_type( globaldata->current );
                         memcpy(( uint8_t* )globaldata->bytes + globaldata->current, &dcbtype, sizeof( DCB_TYPEDEF ) );
                         globaldata->current += sizeof( DCB_TYPEDEF );
                     }
@@ -1278,6 +1281,7 @@ SYSPROC * compile_bestproc( SYSPROC ** procs ) {
                     dcb_settype( &dcbtype, &res.type );
                     segment_ensure_capacity(globaldata, sizeof( DCB_TYPEDEF ));
                     codeblock_add( code, MN_GLOBAL, globaldata->current );
+                    c_backend_mark_type( globaldata->current );
                     memcpy(( uint8_t* )globaldata->bytes + globaldata->current, &dcbtype, sizeof( DCB_TYPEDEF ) );
                     globaldata->current += sizeof( DCB_TYPEDEF );
                     codeblock_add( code, MN_PUSH, 1 );
@@ -3899,6 +3903,7 @@ expresion_result compile_subexpresion() {
                     for ( int nvar = 0 ; nvar < right.type.varspace->count ; nvar++ ) {
                         DCB_TYPEDEF dcbtype;
                         dcb_settype( &dcbtype, &right.type.varspace->vars[nvar].type );
+                        c_backend_mark_type( globaldata->current );
                         memcpy(( uint8_t* )globaldata->bytes + globaldata->current, &dcbtype, sizeof( DCB_TYPEDEF ) );
                         globaldata->current += sizeof( DCB_TYPEDEF );
                     }
