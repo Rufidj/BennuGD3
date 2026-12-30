@@ -29,6 +29,7 @@
 /* --------------------------------------------------------------------------- */
 
 #include <bgdcore/gfx.h>
+#include <bgdcore/unaligned.h>
 #include "gfx_priv.h"
 #include <stdlib.h>
 #include <string.h>
@@ -1102,7 +1103,9 @@ void bgc_gfx_draw_polygon( bgc_graph * dest, bgc_region * clip, int nun_vertices
 
     DRAW_PREPARE_RENDERER();
 
-    GPU_Polygon( target, nun_vertices, vertices, color );
+    float * copy, * v = bgc_float_array( vertices, ( int64_t ) nun_vertices * 2, &copy );
+    if ( v ) GPU_Polygon( target, nun_vertices, v, color );
+    free( copy );
 
     DRAW_RELEASE_RENDERER();
 
@@ -1128,7 +1131,9 @@ void bgc_gfx_draw_polygon_filled( bgc_graph * dest, bgc_region * clip, int nun_v
 
     DRAW_PREPARE_RENDERER();
 
-    GPU_PolygonFilled( target, nun_vertices, vertices, color );
+    float * copy, * v = bgc_float_array( vertices, ( int64_t ) nun_vertices * 2, &copy );
+    if ( v ) GPU_PolygonFilled( target, nun_vertices, v, color );
+    free( copy );
 
     DRAW_RELEASE_RENDERER();
 
@@ -1156,7 +1161,9 @@ void bgc_gfx_draw_polyline( bgc_graph * dest, bgc_region * clip, int nun_vertice
 
     DRAW_PREPARE_RENDERER();
 
-    GPU_Polyline( target, nun_vertices, vertices, color, close_loop );
+    float * copy, * v = bgc_float_array( vertices, ( int64_t ) nun_vertices * 2, &copy );
+    if ( v ) GPU_Polyline( target, nun_vertices, v, color, close_loop );
+    free( copy );
 
     DRAW_RELEASE_RENDERER();
 

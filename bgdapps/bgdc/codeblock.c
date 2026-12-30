@@ -250,7 +250,7 @@ int64_t codeblock_label_get_id_by_name(CODEBLOCK * c, int64_t identifier) {
 
 void codeblock_stepback(CODEBLOCK * c) {
 	int64_t code  = c->data[c->previous];
-	int param = 0;
+	int64_t param = 0;
 
 	if (MN_PARAMS(code) > 0) param = c->data[c->previous+1];
 

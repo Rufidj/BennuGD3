@@ -33,6 +33,8 @@
 #include "bgdc.h"
 #include "levelstack.h"
 
+extern void c_backend_mark_type( int64_t offset );    /* c_backend.c */
+
 extern int autodeclare;
 
 int reduce_arrays = 1;
@@ -274,7 +276,6 @@ static int64_t check_numeric_types( expresion_result *left, expresion_result *ri
         if ( typedef_is_float( right->type ) ) {
             codeblock_add( code, MN_FLOAT2DOUBLE, 0 );
             left->type = typedef_new( TYPE_DOUBLE );
-            right->fvalue = ( double )right->value;
             return MN_DOUBLE;
         }
 
@@ -910,6 +911,7 @@ expresion_result convert_result_type( expresion_result res, BASETYPE t ) {
     if ( t == TYPE_FLOAT && typedef_is_double( res.type ) ) {
         codeblock_add( code, MN_DOUBLE2FLOAT, 0 );
         res.type = typedef_new( t );
+        res.fvalue = ( float ) res.fvalue;
     }
     else
     if (( t == TYPE_BYTE || t == TYPE_WORD || t == TYPE_DWORD || t == TYPE_QWORD ) && typedef_is_integer( res.type ) ) {
@@ -1268,6 +1270,7 @@ SYSPROC * compile_bestproc( SYSPROC ** procs ) {
                     for ( nvar = 0; nvar < res.type.varspace->count; nvar++ ) {
                         DCB_TYPEDEF dcbtype;
                         dcb_settype( &dcbtype, &res.type.varspace->vars[nvar].type );
+                        c_backend_mark_type( globaldata->current );
                         memcpy(( uint8_t* )globaldata->bytes + globaldata->current, &dcbtype, sizeof( DCB_TYPEDEF ) );
                         globaldata->current += sizeof( DCB_TYPEDEF );
                     }
@@ -1278,6 +1281,7 @@ SYSPROC * compile_bestproc( SYSPROC ** procs ) {
                     dcb_settype( &dcbtype, &res.type );
                     segment_ensure_capacity(globaldata, sizeof( DCB_TYPEDEF ));
                     codeblock_add( code, MN_GLOBAL, globaldata->current );
+                    c_backend_mark_type( globaldata->current );
                     memcpy(( uint8_t* )globaldata->bytes + globaldata->current, &dcbtype, sizeof( DCB_TYPEDEF ) );
                     globaldata->current += sizeof( DCB_TYPEDEF );
                     codeblock_add( code, MN_PUSH, 1 );
@@ -1501,6 +1505,11 @@ expresion_result compile_factor();
  *
  */
 
+static int is_narrow_integer( TYPEDEF type ) { /* narrower than 64 bits */
+    BASETYPE t = typedef_base( type );
+    return t >= TYPE_INT32 && t <= TYPE_CHAR;
+}
+
 expresion_result compile_cast_cstr() {
     expresion_result res = compile_value();
 
@@ -1596,7 +1605,9 @@ expresion_result compile_cast() {
     cast_operand_level = saved_level;
     cast_operand_suffix = saved_suffix;
 
-    if ( typedef_is_equal( res.type, type ) ) return res;
+    /* A cast to a type narrower than 64 bits always cuts, even when the value already has that type: an expression
+       of that type may hold more bits. A variable holds only its own bits, so it stays as it is */
+    if ( typedef_is_equal( res.type, type ) && ( res.lvalue || !is_narrow_integer( type ) ) ) return res;
 
     if ( typedef_is_pointer( type ) ) {
         /* Conversion of pointer to pointer of another type */
@@ -1685,6 +1696,7 @@ expresion_result compile_cast() {
                 res.lvalue = 0;
             }
             codeblock_add( code, MN_DOUBLE2FLOAT, 0 );
+            res.fvalue = ( float ) res.fvalue;
             res.type = type;
             return res;
         } else {
@@ -1708,6 +1720,13 @@ expresion_result compile_cast() {
             res.type = typedef_new( TYPE_CHAR );
             res.count = 0;
             res.lvalue = 0;
+        } else if ( typedef_is_integer( res.type ) ) {
+            /* ( char ) <any integer>: truncate at run time, as for constants */
+            if ( res.lvalue ) {
+                codeblock_add( code, mntype( res.type, 0 ) | MN_PTR, 0 );
+                res.lvalue = 0;
+            }
+            codeblock_add( code, MN_INT2BYTE | MN_UNSIGNED, 0 );
         }
 
         if ( res.constant ) {
@@ -1928,6 +1947,345 @@ expresion_result compile_cast() {
 
 /* Compiles a value (the smallest element of the language) */
 
+/* Emits the single PUSH of a value known at compile time */
+static void push_constant( expresion_result res ) {
+    if ( typedef_is_double( res.type ) ) {
+        codeblock_add( code, MN_PUSH, *( int64_t * )&res.fvalue );
+    } else if ( typedef_is_float( res.type ) ) {
+        float f = ( float ) res.fvalue;
+        codeblock_add( code, MN_PUSH, *( int32_t * )&f );
+    } else if ( typedef_base( res.type ) == TYPE_STRING ) {
+        codeblock_add( code, MN_PUSH | MN_STRING, res.value );
+    } else {
+        codeblock_add( code, MN_PUSH, res.value );
+    }
+}
+
+/* Constants outside any code (CONST, initial values, array sizes) are compiled here, evaluated, and discarded */
+static CODEBLOCK constant_code;
+static int constant_context = 0;
+static BASETYPE source_type = TYPE_UNDEFINED; /* type of the last expression, before conversion */
+
+/* Current position of the code block, if there is one (constant declarations have none) */
+static CODEBLOCK_POS code_here() {
+    CODEBLOCK_POS p = { 0 };
+    if ( code ) p = codeblock_pos( code );
+    return p;
+}
+
+/* "~" of a constant, truncated to its type, as the typed BNOT instruction does at run time */
+static int64_t complement_of( TYPEDEF type, int64_t value ) {
+    switch ( typedef_base( type ) ) {
+        case TYPE_BYTE  :
+        case TYPE_CHAR  : return ( uint8_t ) ~value;
+        case TYPE_SBYTE : return ( int8_t ) ~value;
+        case TYPE_WORD  : return ( uint16_t ) ~value;
+        case TYPE_SHORT : return ( int16_t ) ~value;
+        case TYPE_DWORD : return ( uint32_t ) ~value;
+        case TYPE_INT32 : return ( int32_t ) ~value;
+        default         : return ~value;
+    }
+}
+
+/* Value of a binary operation between two literals, computed with the same C expressions the interpreter
+   uses. Returns 0 if the operation is not handled (or would fail at run time). */
+static int eval_binary( int64_t op, int64_t sa, int64_t sb, int64_t * out ) {
+    int64_t base = op & ~( int64_t )( MN_UNSIGNED | 0x7000 ), type = op & 0x7000, r = sa;
+    int uns = ( op & MN_UNSIGNED ) != 0;
+
+    if ( type == MN_FLOAT || type == MN_DOUBLE ) {
+        double a, b, d;
+        float fa, fb;
+        if ( type == MN_DOUBLE ) {
+            memcpy( &a, &sa, sizeof( a ) );
+            memcpy( &b, &sb, sizeof( b ) );
+        } else {
+            int32_t ia = ( int32_t ) sa, ib = ( int32_t ) sb;
+            memcpy( &fa, &ia, sizeof( fa ) );
+            memcpy( &fb, &ib, sizeof( fb ) );
+            a = fa;
+            b = fb;
+        }
+        switch ( base ) {
+            case MN_EQ:  *out = a == b; return 1;
+            case MN_NE:  *out = a != b; return 1;
+            case MN_GT:  *out = a >  b; return 1;
+            case MN_LT:  *out = a <  b; return 1;
+            case MN_GTE: *out = a >= b; return 1;
+            case MN_LTE: *out = a <= b; return 1;
+            case MN_ADD: d = a + b; break;
+            case MN_SUB: d = a - b; break;
+            case MN_MUL: d = a * b; break;
+            case MN_DIV: if ( b == 0.0 ) return 0; d = a / b; break;
+            default: return 0;
+        }
+        if ( type == MN_DOUBLE ) {
+            memcpy( out, &d, sizeof( d ) );
+        } else {
+            /* one float operation: rounding the double result gives the float result */
+            float f = ( float ) d;
+            int32_t i;
+            memcpy( &i, &f, sizeof( i ) );
+            *out = i;
+        }
+        return 1;
+    }
+
+    if ( type == 0x4000 ) return 0; /* strings */
+
+    if ( base == MN_AND ) { *out = sa && sb; return 1; }
+    if ( base == MN_OR )  { *out = sa || sb; return 1; }
+    if ( base == MN_XOR ) { *out = ( sa != 0 ) ^ ( sb != 0 ); return 1; }
+
+    /* + - * / work on the whole slot, whatever the type */
+    if ( base == MN_ADD ) { *out = ( int64_t )( ( uint64_t ) sa + ( uint64_t ) sb ); return 1; }
+    if ( base == MN_SUB ) { *out = ( int64_t )( ( uint64_t ) sa - ( uint64_t ) sb ); return 1; }
+    if ( base == MN_MUL ) { *out = ( int64_t )( ( uint64_t ) sa * ( uint64_t ) sb ); return 1; }
+    if ( base == MN_DIV ) {
+        if ( !sb || ( !uns && sa == INT64_MIN && sb == -1 ) ) return 0;
+        *out = uns ? ( int64_t )( ( uint64_t ) sa / ( uint64_t ) sb ) : sa / sb;
+        return 1;
+    }
+
+#define EVAL_TYPED( ctype ) { \
+        ctype a = ( ctype ) sa, b = ( ctype ) sb; \
+        switch ( base ) { \
+            case MN_EQ:   r = a == b; break; \
+            case MN_NE:   r = a != b; break; \
+            case MN_GT:   r = a >  b; break; \
+            case MN_LT:   r = a <  b; break; \
+            case MN_GTE:  r = a >= b; break; \
+            case MN_LTE:  r = a <= b; break; \
+            case MN_BAND: r &= b; break; \
+            case MN_BOR:  r |= b; break; \
+            case MN_BXOR: r ^= b; break; \
+            case MN_MOD:  if ( !b || ( !uns && sa == INT64_MIN && ( int64_t ) b == -1 ) ) return 0; r %= b; break; \
+            case MN_ROR:  if ( ( uint64_t ) b > 63 ) return 0; r = ( uns && type == MN_QWORD ) ? ( int64_t )( ( uint64_t ) r >> b ) : r >> b; break; \
+            case MN_ROL:  if ( ( uint64_t ) b > 63 ) return 0; r = ( int64_t )( ( uint64_t ) r << b ); break; \
+            default: return 0; \
+        } \
+    }
+
+    switch ( type | ( op & MN_UNSIGNED ) ) {
+        case MN_QWORD:               EVAL_TYPED( int64_t );  break;
+        case MN_QWORD | MN_UNSIGNED: EVAL_TYPED( uint64_t ); break;
+        case MN_DWORD:               EVAL_TYPED( int32_t );  break;
+        case MN_DWORD | MN_UNSIGNED: EVAL_TYPED( uint32_t ); break;
+        case MN_WORD:                EVAL_TYPED( int16_t );  break;
+        case MN_WORD | MN_UNSIGNED:  EVAL_TYPED( uint16_t ); break;
+        case MN_BYTE:                EVAL_TYPED( int8_t );   break;
+        case MN_BYTE | MN_UNSIGNED:  EVAL_TYPED( uint8_t );  break;
+        default: return 0;
+    }
+#undef EVAL_TYPED
+
+    *out = r;
+    return 1;
+}
+
+/* Type conversion of a literal, with the same C casts the interpreter uses. Returns 0 if not handled. */
+static int eval_conversion( int64_t op, int64_t * v ) {
+    int64_t base = op & ~( int64_t )( MN_UNSIGNED | 0x7000 ), type = op & ( MN_UNSIGNED | 0x7000 );
+    int32_t i32 = ( int32_t ) *v;
+    float f;
+    double d;
+
+#define EVAL_INT_TYPES( M ) \
+    switch ( type ) { \
+        case MN_QWORD:               M( int64_t );  break; \
+        case MN_QWORD | MN_UNSIGNED: M( uint64_t ); break; \
+        case MN_DWORD:               M( int32_t );  break; \
+        case MN_DWORD | MN_UNSIGNED: M( uint32_t ); break; \
+        case MN_WORD:                M( int16_t );  break; \
+        case MN_WORD | MN_UNSIGNED:  M( uint16_t ); break; \
+        case MN_BYTE:                M( int8_t );   break; \
+        case MN_BYTE | MN_UNSIGNED:  M( uint8_t );  break; \
+        default: return 0; \
+    }
+#define EVAL_I2D( ctype ) d = ( double )( ctype ) *v
+#define EVAL_I2F( ctype ) f = ( float )( ctype ) *v
+#define EVAL_D2I( ctype ) *v = ( int64_t )( ctype ) d
+#define EVAL_F2I( ctype ) *v = ( int64_t )( ctype ) f
+
+    if ( base == MN_INT2BYTE || base == MN_INT2WORD || base == MN_INT2DWORD ) {
+        if ( op == MN_INT2BYTE )                          *v = ( int8_t ) *v;
+        else if ( op == ( MN_INT2BYTE | MN_UNSIGNED ) )   *v = ( uint8_t ) *v;
+        else if ( op == MN_INT2WORD )                     *v = ( int16_t ) *v;
+        else if ( op == ( MN_INT2WORD | MN_UNSIGNED ) )   *v = ( uint16_t ) *v;
+        else if ( op == MN_INT2DWORD )                    *v = ( int32_t ) *v;
+        else if ( op == ( MN_INT2DWORD | MN_UNSIGNED ) )  *v = ( uint32_t ) *v;
+        else return 0;
+    } else if ( base == MN_INT2DOUBLE ) {
+        EVAL_INT_TYPES( EVAL_I2D );
+        memcpy( v, &d, sizeof( d ) );
+    } else if ( base == MN_INT2FLOAT ) {
+        EVAL_INT_TYPES( EVAL_I2F );
+        memcpy( &i32, &f, sizeof( i32 ) );
+        *v = i32;
+    } else if ( base == MN_DOUBLE2INT ) {
+        memcpy( &d, v, sizeof( d ) );
+        EVAL_INT_TYPES( EVAL_D2I );
+    } else if ( base == MN_FLOAT2INT ) {
+        memcpy( &f, &i32, sizeof( f ) );
+        EVAL_INT_TYPES( EVAL_F2I );
+    } else if ( op == MN_FLOAT2DOUBLE ) {
+        memcpy( &f, &i32, sizeof( f ) );
+        d = f;
+        memcpy( v, &d, sizeof( d ) );
+    } else if ( op == MN_DOUBLE2FLOAT ) {
+        memcpy( &d, v, sizeof( d ) );
+        f = ( float ) d;
+        memcpy( &i32, &f, sizeof( i32 ) );
+        *v = i32;
+    } else {
+        return 0;
+    }
+#undef EVAL_INT_TYPES
+#undef EVAL_I2D
+#undef EVAL_I2F
+#undef EVAL_D2I
+#undef EVAL_F2I
+    return 1;
+}
+
+static int is_small_integer( TYPEDEF type ) { /* 8 or 16 bits */
+    BASETYPE t = typedef_base( type );
+    return t >= TYPE_SHORT && t <= TYPE_BYTE;
+}
+
+static int is_integer_value( TYPEDEF type ) {
+    BASETYPE b = typedef_base( type );
+    return b >= TYPE_INT && b <= TYPE_BYTE;
+}
+
+/* A function of a narrow type returns a value cut to that type */
+static void emit_return_cut( BASETYPE t ) {
+    switch ( t ) {
+        case TYPE_INT32: codeblock_add( code, MN_INT2DWORD, 0 ); break;
+        case TYPE_DWORD: codeblock_add( code, MN_INT2DWORD | MN_UNSIGNED, 0 ); break;
+        case TYPE_SHORT: codeblock_add( code, MN_INT2WORD, 0 ); break;
+        case TYPE_WORD:  codeblock_add( code, MN_INT2WORD | MN_UNSIGNED, 0 ); break;
+        case TYPE_SBYTE: codeblock_add( code, MN_INT2BYTE, 0 ); break;
+        case TYPE_BYTE:
+        case TYPE_CHAR:  codeblock_add( code, MN_INT2BYTE | MN_UNSIGNED, 0 ); break;
+        default:         break;
+    }
+}
+
+/* Type of an integer operation: INT (UINT64 if an operand is UINT64), so the result always fits its type.
+   It is cut only when it is stored in a narrower variable or cast */
+static TYPEDEF result_type( TYPEDEF left, TYPEDEF right ) {
+    if ( !is_integer_value( left ) || !is_integer_value( right ) ) return left;
+    if ( typedef_base( left ) == TYPE_QWORD || typedef_base( right ) == TYPE_QWORD ) return typedef_new( TYPE_QWORD );
+    return typedef_new( TYPE_INT );
+}
+
+static int64_t integer_operation( TYPEDEF left, TYPEDEF right, int64_t type ) {
+    if ( !is_integer_value( left ) || !is_integer_value( right ) ) return type;
+    return typedef_base( result_type( left, right ) ) == TYPE_QWORD ? MN_QWORD | MN_UNSIGNED : MN_QWORD;
+}
+
+/* The parser result of a constant takes the value given by the code, not by the parser arithmetic */
+static void set_constant_value( expresion_result * res, int64_t v ) {
+    if ( typedef_is_double( res->type ) ) {
+        memcpy( &res->fvalue, &v, sizeof( res->fvalue ) );
+        res->value = 0;
+    } else if ( typedef_is_float( res->type ) ) {
+        int32_t i = ( int32_t ) v;
+        float f;
+        memcpy( &f, &i, sizeof( f ) );
+        res->fvalue = f;
+        res->value = 0;
+    } else if ( typedef_is_integer( res->type ) || typedef_base( res->type ) == TYPE_CHAR ) {
+        res->value = v;
+        res->fvalue = typedef_is_unsigned( res->type ) ? ( double )( uint64_t ) v : ( double ) v;
+    }
+}
+
+/* A constant subexpression: if the code emitted since "start" only does arithmetic on literals, replace it
+   with a single PUSH of the result, as a declared constant would. The code itself is evaluated, so the value
+   is the run time one, and "res" is updated with it. Anything else (variables, calls...) is left untouched. */
+static void fold_constant( CODEBLOCK_POS start, expresion_result * res ) {
+    int64_t stack[32];
+    int n = 0, count = 0;
+
+    if ( !code ) return;
+
+    for ( int i = start.current; i < code->current; count++ ) {
+        int64_t op = code->data[i], arg = MN_PARAMS( op ) ? code->data[i + 1] : 0;
+        int64_t base = op & ~( int64_t )( MN_UNSIGNED | 0x7000 );
+        i += 1 + MN_PARAMS( op );
+
+        if ( op == MN_PUSH ) {
+            if ( n == 32 ) return;
+            stack[n++] = arg;
+            continue;
+        }
+        if ( op == MN_NOP ) continue;
+        if ( op == MN_JUMP || op == MN_JTFALSE ) { /* "&&" and "||": only forward jumps inside the range */
+            if ( arg < 0 || arg >= code->label_count || code->labels[arg] < i || code->labels[arg] > code->current ) return;
+            if ( op == MN_JUMP || ( n && !stack[n - 1] ) ) i = code->labels[arg];
+            else if ( !n ) return;
+            continue;
+        }
+        if ( !n ) return;
+        if ( op == MN_POP ) {
+            n--;
+            continue;
+        }
+
+        uint64_t b = ( uint64_t ) stack[n - 1];
+
+        if ( op == MN_INDEX )                    stack[n - 1] = ( int64_t )( b + ( uint64_t ) arg );
+        else if ( op == MN_NEG )                 stack[n - 1] = ( int64_t )( 0 - b );
+        else if ( base == MN_BNOT ) {
+            switch ( op & ( MN_UNSIGNED | 0x7000 ) ) {
+                case MN_QWORD:
+                case MN_QWORD | MN_UNSIGNED: stack[n - 1] = ( int64_t ) ~b; break;
+                case MN_DWORD:               stack[n - 1] = ( int32_t ) ~b; break;
+                case MN_DWORD | MN_UNSIGNED: stack[n - 1] = ( uint32_t ) ~b; break;
+                case MN_WORD:                stack[n - 1] = ( int16_t ) ~b; break;
+                case MN_WORD | MN_UNSIGNED:  stack[n - 1] = ( uint16_t ) ~b; break;
+                case MN_BYTE:                stack[n - 1] = ( int8_t ) ~b; break;
+                case MN_BYTE | MN_UNSIGNED:  stack[n - 1] = ( uint8_t ) ~b; break;
+                default: return;
+            }
+        }
+        else if ( base == MN_NOT && ( op & 0x7000 ) == MN_DOUBLE ) {
+            double d;
+            memcpy( &d, &stack[n - 1], sizeof( d ) );
+            d = !d;
+            memcpy( &stack[n - 1], &d, sizeof( d ) );
+        }
+        else if ( base == MN_NOT && ( op & 0x7000 ) == MN_FLOAT ) {
+            int32_t i32 = ( int32_t ) b;
+            float f;
+            memcpy( &f, &i32, sizeof( f ) );
+            f = !f;
+            memcpy( &i32, &f, sizeof( i32 ) );
+            stack[n - 1] = i32;
+        }
+        else if ( base == MN_NOT && ( op & 0x7000 ) != 0x4000 ) stack[n - 1] = !b;
+        else if ( op == ( MN_NEG | MN_DOUBLE ) ) stack[n - 1] = ( int64_t )( b ^ UINT64_C( 0x8000000000000000 ) );
+        else if ( op == ( MN_NEG | MN_FLOAT ) )  stack[n - 1] = ( int32_t )( ( uint32_t ) b ^ UINT32_C( 0x80000000 ) );
+        else if ( MN_PARAMS( op ) ) {
+            /* conversions: the parameter is the depth of the value in the stack */
+            if ( arg < 0 || arg >= n || !eval_conversion( op, &stack[n - 1 - arg] ) ) return;
+        } else {
+            if ( n < 2 || base == MN_NEG || !eval_binary( op, stack[n - 2], stack[n - 1], &stack[n - 2] ) ) return;
+            n--;
+        }
+    }
+
+    if ( n != 1 ) return;
+    if ( res && res->constant ) set_constant_value( res, stack[0] );
+    if ( count < 2 ) return;
+
+    codeblock_setpos( code, start );
+    codeblock_add( code, MN_PUSH, stack[0] );
+}
+
+
 /* Step 15 */
 expresion_result compile_value() {
     CONSTANT * c;
@@ -2052,11 +2410,14 @@ expresion_result compile_value() {
 
         if ( token.type == IDENTIFIER ) {
             if ( token.code == identifier_minus ) { /* "-" */ /* "-2" (Negative) */
+                CODEBLOCK_POS start = { 0 };
+                if ( code ) start = codeblock_pos( code );
                 expresion_result part = compile_value();
                 if ( part.lvalue ) codeblock_add( code, mntype( part.type, 0 ) | MN_PTR, 0 );
                 BASETYPE t = mntype( part.type, 0 );
                 codeblock_add( code, ( ( t == MN_DOUBLE || t == MN_FLOAT ) ? t : 0 ) | MN_NEG, 0 );
                 res.type = part.type;
+            res.type = result_type( part.type, part.type );
                 if ( typedef_is_numeric( part.type ) ) {
                     res.constant = part.constant;
                     res.value    = -part.value;
@@ -2065,6 +2426,7 @@ expresion_result compile_value() {
                     } else {
                         res.fvalue   = -part.fvalue;
                     }
+                    fold_constant( start, &res );
                     return res;
                 }
                 compile_error( MSG_NUMBER_REQUIRED );
@@ -2116,7 +2478,14 @@ expresion_result compile_value() {
                 res.constant   = 1;
                 res.call       = 0;
                 res.value      = c->value;
-                res.fvalue     = *( double * ) &c->value;
+                if ( typedef_is_float( c->type ) ) {
+                    int32_t bits = ( int32_t ) c->value;    /* a float constant keeps its bits in the low word */
+                    float f;
+                    memcpy( &f, &bits, sizeof( f ) );
+                    res.fvalue = f;
+                } else {
+                    res.fvalue = *( double * ) &c->value;
+                }
                 res.type       = c->type;
                 return res;
             }
@@ -2138,7 +2507,7 @@ expresion_result compile_value() {
         int param_count;
 
         if ( sysproc_list ) {
-            if ( !code ) {
+            if ( !code || constant_context ) {
                 token_back();
                 compile_error( MSG_INVALID_INITIALIZER );
             }
@@ -2224,8 +2593,17 @@ expresion_result compile_value() {
 
 }
 
+static expresion_result compile_factor_code();
+
 /* Step 14 */
 expresion_result compile_factor() {
+    CODEBLOCK_POS start = code_here();
+    expresion_result res = compile_factor_code();
+    fold_constant( start, &res );
+    return res;
+}
+
+static expresion_result compile_factor_code() {
     expresion_result res, part;
     BASETYPE t;
 
@@ -2248,10 +2626,13 @@ expresion_result compile_factor() {
 
     if ( token.type == IDENTIFIER ) {
         if ( token.code == identifier_minus ) { /* "-" */ /* "-2" (Negative) */
+            CODEBLOCK_POS start = { 0 };
+            if ( code ) start = codeblock_pos( code );
             part = compile_factor();
             if ( part.lvalue ) codeblock_add( code, mntype( part.type, 0 ) | MN_PTR, 0 );
             codeblock_add( code, ( ( ( t = mntype( part.type, 0 ) ) == MN_DOUBLE || t == MN_FLOAT ) ? t : 0 ) | MN_NEG, 0 );
             res.type = part.type;
+            res.type = result_type( part.type, part.type );
             if ( typedef_is_numeric( part.type ) ) {
                 res.constant = part.constant;
                 res.value    = -part.value;
@@ -2260,6 +2641,7 @@ expresion_result compile_factor() {
                 } else {
                     res.fvalue   = -part.fvalue;
                 }
+                fold_constant( start, &res );
                 compile_factor_recursion_level--;
                 return res;
             }
@@ -2272,11 +2654,14 @@ expresion_result compile_factor() {
                 part.type = typedef_new( TYPE_QWORD );
             }
             codeblock_add( code, ( ( ( t = mntype( part.type, 0 ) ) == MN_DOUBLE || t == MN_FLOAT ) ? t : 0 ) | MN_NOT, 0 );
+            /* the result is an INT whatever the operand is, as for the comparisons */
+            if ( t == MN_DOUBLE ) codeblock_add( code, MN_DOUBLE2INT, 0 );
+            if ( t == MN_FLOAT ) codeblock_add( code, MN_FLOAT2INT, 0 );
             if ( typedef_is_numeric( part.type ) || typedef_is_pointer( part.type ) ) {
                 res.constant = part.constant;
-                res.value    = !part.value;
-                res.fvalue   = ( double )!part.fvalue;
-                res.type     = part.type;
+                res.value    = ( t == MN_DOUBLE || t == MN_FLOAT ) ? !part.fvalue : !part.value;
+                res.fvalue   = ( double ) res.value;
+                res.type     = typedef_new( TYPE_INT );
                 compile_factor_recursion_level--;
                 return res;
             }
@@ -2292,10 +2677,12 @@ expresion_result compile_factor() {
 
             if ( ( t = mntype( part.type, 0 ) ) == MN_DOUBLE || t == MN_FLOAT ) compile_error( MSG_INTEGER_REQUIRED );
 
-            codeblock_add( code, mntype( part.type, 0 ) | MN_BNOT, 0 );
+            /* the complement of an 8 or 16-bit value is not cut: ~((BYTE) 2) is -3 */
+            codeblock_add( code, integer_operation( part.type, part.type, mntype( part.type, 0 ) ) | MN_BNOT, 0 );
+            part.type = result_type( part.type, part.type );
             if ( typedef_is_numeric( part.type ) ) {
                 res.constant = part.constant;
-                res.value    = ~part.value;
+                res.value    = complement_of( part.type, part.value );
                 res.type     = part.type /*typedef_new( TYPE_INT )*/;
                 compile_factor_recursion_level--;
                 return res;
@@ -2445,7 +2832,8 @@ expresion_result compile_factor() {
 
 /* Step 13 */
 expresion_result compile_operand() {
-    expresion_result left = compile_factor(), right, res;
+    CODEBLOCK_POS start = code_here();
+    expresion_result left = compile_factor(), right = { 0 }, res = { 0 };
     int64_t op, t;
 
     for (;;) {
@@ -2457,8 +2845,9 @@ expresion_result compile_operand() {
             right = compile_factor();
             if ( right.lvalue ) codeblock_add( code, mntype( right.type, 0 ) | MN_PTR, 0 );
 
+            TYPEDEF lt = left.type, rt = right.type;
             t = check_numeric_types( &left, &right );
-            codeblock_add( code, MN_MUL | t, 0 );
+            codeblock_add( code, MN_MUL | integer_operation( lt, rt, t ), 0 );
 
             res.constant = ( right.constant && left.constant );
 
@@ -2466,8 +2855,9 @@ expresion_result compile_operand() {
                 res.value  = 0.0;
                 res.type   = typedef_new( ( t == MN_DOUBLE ) ? TYPE_DOUBLE : TYPE_FLOAT );
                 res.fvalue = left.fvalue * right.fvalue;
+                if ( t == MN_FLOAT ) res.fvalue = ( float ) res.fvalue; /* float constants use float precision */
             } else {
-                res.type   = typedef_new( TYPE_INT );
+                res.type   = result_type( lt, rt );
                 res.value  = left.value * right.value;
                 res.fvalue = 0.0;
             }
@@ -2476,6 +2866,7 @@ expresion_result compile_operand() {
             res.asignation = 0;
             res.call       = 0;
 
+            fold_constant( start, &res );
             left = res;
             continue;
         } else if ( token.type == IDENTIFIER && ( token.code == identifier_divide || token.code == identifier_mod ) ) { /* "/" or "%" */
@@ -2488,39 +2879,20 @@ expresion_result compile_operand() {
 //            if ( op == MN_MOD && ( typedef_base( right.type ) == TYPE_DOUBLE || typedef_base( right.type ) == TYPE_FLOAT ) ) compile_error( MSG_INTEGER_REQUIRED );
             if ( right.lvalue ) codeblock_add( code, mntype( right.type, 0 ) | MN_PTR, 0 );
 
+            TYPEDEF lt = left.type, rt = right.type;
             t = check_numeric_types( &left, &right );
-            codeblock_add( code, op | t, 0 );
+            /* "%" must not cut its right operand to the type of the other one */
+            if ( op == MN_MOD && t != MN_FLOAT && t != MN_DOUBLE ) codeblock_add( code, op | integer_operation( lt, rt, MN_QWORD | ( t & MN_UNSIGNED ) ), 0 );
+            else                                                   codeblock_add( code, op | integer_operation( lt, rt, t ), 0 );
             res.constant   = ( right.constant && left.constant );
             res.value      = 0;
             res.fvalue     = 0.0;
             res.lvalue     = 0;
             res.asignation = 0;
             res.call       = 0;
-            switch ( t ) {
-                case    MN_FLOAT:
-                    res.type = typedef_new( TYPE_FLOAT );
-                    break;
-
-                case    MN_DOUBLE:
-                    res.type = typedef_new( TYPE_DOUBLE );
-                    break;
-
-                case    MN_QWORD:
-                    res.type = typedef_new( TYPE_INT );
-                    break;
-
-                case    MN_DWORD:
-                    res.type = typedef_new( TYPE_INT32 );
-                    break;
-
-                case    MN_WORD:
-                    res.type = typedef_new( TYPE_WORD );
-                    break;
-
-                case    MN_BYTE:
-                    res.type = typedef_new( TYPE_BYTE );
-                    break;
-            }
+            if ( t == MN_FLOAT )       res.type = typedef_new( TYPE_FLOAT );
+            else if ( t == MN_DOUBLE ) res.type = typedef_new( TYPE_DOUBLE );
+            else                       res.type = result_type( lt, rt );
 
             if ( res.constant ) {
                 if ( t == MN_DOUBLE ) {
@@ -2530,17 +2902,17 @@ expresion_result compile_operand() {
                     res.value = 0;
                 } else if ( t == MN_FLOAT ) {
                     if ( op == MN_MOD ) compile_error( MSG_NUMBER_REQUIRED );
-                    res.fvalue = left.fvalue / right.fvalue;
+                    res.fvalue = ( float )( left.fvalue / right.fvalue );
                     res.type = typedef_new( TYPE_FLOAT );
                     res.value = 0;
                 } else {
                     if ( right.value == 0 ) { compile_error( MSG_DIVIDE_BY_ZERO ); return left; /* Return avoid scan-build warning */ }
                     res.value = op == MN_MOD ? left.value % right.value : left.value / right.value;
-                    res.type = typedef_new( TYPE_INT );
                     res.fvalue = 0.0;
                 }
             }
 
+            fold_constant( start, &res );
             left = res;
             continue;
         }
@@ -2548,12 +2920,14 @@ expresion_result compile_operand() {
         break;
     }
 
+    fold_constant( start, &left );
     return left;
 }
 
 /* Step 12 */
 expresion_result compile_operation() {
-    expresion_result left = compile_operand(), right, res;
+    CODEBLOCK_POS start = code_here();
+    expresion_result left = compile_operand(), right = { 0 }, res = { 0 };
     int64_t op, t;
 
     for (;;) {
@@ -2583,6 +2957,7 @@ expresion_result compile_operation() {
             res.call       = 0;
             res.type       = left.type;
 
+            fold_constant( start, &res );
             left = res;
             continue;
         }
@@ -2635,12 +3010,14 @@ expresion_result compile_operation() {
                 res.call       = 0;
                 res.type       = typedef_new( TYPE_STRING );
 
+                fold_constant( start, &res );
                 left = res;
                 continue;
             }
 
             if ( right.lvalue ) codeblock_add( code, mntype( right.type, 0 ) | MN_PTR, 0 );
 
+            TYPEDEF lt = left.type, rt = right.type;
             t = check_numeric_types( &left, &right );
             if ( t != MN_FLOAT && t != MN_DOUBLE ) t = MN_QWORD;
 
@@ -2654,12 +3031,14 @@ expresion_result compile_operation() {
                 res.value  = 0.0;
                 res.type   = typedef_new( ( t == MN_DOUBLE ) ? TYPE_DOUBLE : TYPE_FLOAT );
                 res.fvalue = ( op == MN_ADD ) ? left.fvalue + right.fvalue : left.fvalue - right.fvalue;
+                if ( t == MN_FLOAT ) res.fvalue = ( float ) res.fvalue; /* float constants use float precision */
             } else {
                 res.fvalue = 0.0;
-                res.type   = left.type /*typedef_new( TYPE_INT )*/;
+                res.type   = result_type( lt, rt );
                 res.value  = ( op == MN_ADD ) ? left.value + right.value : left.value - right.value;
             }
 
+            fold_constant( start, &res );
             left = res;
             continue;
         }
@@ -2667,12 +3046,14 @@ expresion_result compile_operation() {
         break;
     }
 
+    fold_constant( start, &left );
     return left;
 }
 
 /* Step 11 */
 expresion_result compile_rotation() {
-    expresion_result left = compile_operation(), right, res;
+    CODEBLOCK_POS start = code_here();
+    expresion_result left = compile_operation(), right = { 0 }, res = { 0 };
     BASETYPE t;
     int64_t op;
 
@@ -2685,19 +3066,21 @@ expresion_result compile_rotation() {
             right = compile_operation();
             if ( right.lvalue ) codeblock_add( code, mntype( right.type, 0 ) | MN_PTR, 0 );
 
+            TYPEDEF lt = left.type, rt = right.type;
             t = check_numeric_types( &left, &right );
-            codeblock_add( code, op | mntype( left.type, 0 ), 0 );
+            codeblock_add( code, op | ( is_integer_value( lt ) ? integer_operation( lt, lt, 0 ) : mntype( left.type, 0 ) ), 0 );
 
             res.constant   = ( right.constant && left.constant );
 
             if ( t == MN_FLOAT || t == MN_DOUBLE ) compile_error( MSG_INTEGER_REQUIRED );
 
-            res.type       = left.type /*typedef_new( TYPE_QWORD ) */;
+            res.type       = result_type( lt, lt );
             res.value      = ( op == MN_ROR ? ( left.value >> right.value ) : ( left.value << right.value ) );
             res.lvalue     = 0;
             res.asignation = 0;
             res.call       = 0;
 
+            fold_constant( start, &res );
             left = res;
             continue;
         }
@@ -2706,12 +3089,14 @@ expresion_result compile_rotation() {
         break;
     }
 
+    fold_constant( start, &left );
     return left;
 }
 
 /* Step 10 */
 expresion_result compile_comparison_1() {
-    expresion_result left = compile_rotation(), right, res;
+    CODEBLOCK_POS start = code_here();
+    expresion_result left = compile_rotation(), right = { 0 }, res = { 0 };
     int64_t op, t;
 
     for (;;) {
@@ -2732,11 +3117,14 @@ expresion_result compile_comparison_1() {
             if ( right.lvalue && ( right.type.chunk[0].type != TYPE_ARRAY || right.type.chunk[1].type != TYPE_CHAR ) )
                 codeblock_add( code, mntype( right.type, 0 ) | MN_PTR, 0 );
 
+            TYPEDEF left_type = left.type, right_type = right.type;
             t = check_numeric_or_string_types( &left, &right );
-            if ( t != MN_FLOAT && t != MN_DOUBLE && t != MN_STRING ) t = MN_QWORD;
+            if ( t != MN_FLOAT && t != MN_DOUBLE && t != MN_STRING ) {
+                t = MN_QWORD;
+            }
 
-            if ( ( typedef_is_unsigned( left.type ) || typedef_is_unsigned( right.type ) ) &&
-                 ( typedef_is_integer( left.type ) && typedef_is_integer( right.type ) ) ) is_unsigned = MN_UNSIGNED;
+            if ( ( typedef_base( left_type ) == TYPE_QWORD || typedef_base( right_type ) == TYPE_QWORD ) &&
+                 ( typedef_is_integer( left_type ) && typedef_is_integer( right_type ) ) ) is_unsigned = MN_UNSIGNED;
 
             res.value = 0;
             if ( op == identifier_gt ) {  /* ">" */
@@ -2773,6 +3161,7 @@ expresion_result compile_comparison_1() {
             res.call       = 0;
             res.constant   = ( right.constant && left.constant );
             res.type       = typedef_new( TYPE_INT );
+            fold_constant( start, &res );
             left = res;
             continue;
         }
@@ -2780,12 +3169,14 @@ expresion_result compile_comparison_1() {
         break;
     }
 
+    fold_constant( start, &left );
     return left;
 }
 
 /* Step 9 */
 expresion_result compile_comparison_2() {
-    expresion_result left = compile_comparison_1(), right, res;
+    CODEBLOCK_POS start = code_here();
+    expresion_result left = compile_comparison_1(), right = { 0 }, res = { 0 };
     int64_t op, t;
 
     for (;;) {
@@ -2804,8 +3195,11 @@ expresion_result compile_comparison_2() {
             if ( right.lvalue && ( right.type.chunk[0].type != TYPE_ARRAY || right.type.chunk[1].type != TYPE_CHAR ) )
                 codeblock_add( code, mntype( right.type, 0 ) | MN_PTR, 0 );
 
+            TYPEDEF left_type = left.type, right_type = right.type;
             t = check_numeric_or_string_types( &left, &right );
-            if ( t != MN_FLOAT && t != MN_DOUBLE && t != MN_STRING ) t = MN_QWORD;
+            if ( t != MN_FLOAT && t != MN_DOUBLE && t != MN_STRING ) {
+                t = MN_QWORD;
+            }
 
 //            if ( typedef_is_unsigned( left.type ) && typedef_is_unsigned( right.type ) ) is_unsigned = MN_UNSIGNED;
 
@@ -2831,6 +3225,7 @@ expresion_result compile_comparison_2() {
             res.call       = 0;
             res.constant   = ( right.constant && left.constant );
             res.type       = typedef_new( TYPE_INT );
+            fold_constant( start, &res );
             left = res;
             continue;
         }
@@ -2838,12 +3233,14 @@ expresion_result compile_comparison_2() {
         break;
     }
 
+    fold_constant( start, &left );
     return left;
 }
 
 /* Step 8 */
 expresion_result compile_bitwise_and() {
-    expresion_result left = compile_comparison_2(), right, res;
+    CODEBLOCK_POS start = code_here();
+    expresion_result left = compile_comparison_2(), right = { 0 }, res = { 0 };
 
     for (;;) {
         token_next();
@@ -2851,6 +3248,7 @@ expresion_result compile_bitwise_and() {
             if ( left.lvalue ) codeblock_add( code, mntype( left.type, 0 ) | MN_PTR, 0 );
             right = compile_comparison_2();
             if ( right.lvalue ) codeblock_add( code, mntype( right.type, 0 ) | MN_PTR, 0 );
+            TYPEDEF lt = left.type, rt = right.type;
             check_integer_types( &left, &right );
 
             codeblock_add( code, MN_BAND, 0 );
@@ -2860,8 +3258,9 @@ expresion_result compile_bitwise_and() {
             res.call       = 0;
             res.constant   = ( right.constant && left.constant );
             res.value      = ( left.value & right.value );
-            res.type       = left.type /* typedef_new( TYPE_INT )*/;
+            res.type       = result_type( lt, rt );
 
+            fold_constant( start, &res );
             left = res;
             continue;
         }
@@ -2870,12 +3269,14 @@ expresion_result compile_bitwise_and() {
         break;
     }
 
+    fold_constant( start, &left );
     return left;
 }
 
 /* Step 7 */
 expresion_result compile_bitwise_xor() {
-    expresion_result left = compile_bitwise_and(), right, res;
+    CODEBLOCK_POS start = code_here();
+    expresion_result left = compile_bitwise_and(), right = { 0 }, res = { 0 };
 
     for (;;) {
         token_next();
@@ -2883,6 +3284,7 @@ expresion_result compile_bitwise_xor() {
             if ( left.lvalue ) codeblock_add( code, mntype( left.type, 0 ) | MN_PTR, 0 );
             right = compile_bitwise_and();
             if ( right.lvalue ) codeblock_add( code, mntype( right.type, 0 ) | MN_PTR, 0 );
+            TYPEDEF lt = left.type, rt = right.type;
             check_integer_types( &left, &right );
 
             codeblock_add( code, MN_BXOR, 0 );
@@ -2892,8 +3294,9 @@ expresion_result compile_bitwise_xor() {
             res.call       = 0;
             res.constant   = ( right.constant && left.constant );
             res.value      = ( left.value ^ right.value );
-            res.type       = left.type /* typedef_new( TYPE_INT )*/;
+            res.type       = result_type( lt, rt );
 
+            fold_constant( start, &res );
             left = res;
             continue;
         }
@@ -2902,12 +3305,14 @@ expresion_result compile_bitwise_xor() {
         break;
     }
 
+    fold_constant( start, &left );
     return left;
 }
 
 /* Step 6 */
 expresion_result compile_bitwise_or() {
-    expresion_result left = compile_bitwise_xor(), right, res;
+    CODEBLOCK_POS start = code_here();
+    expresion_result left = compile_bitwise_xor(), right = { 0 }, res = { 0 };
 
     for (;;) {
         token_next();
@@ -2915,6 +3320,7 @@ expresion_result compile_bitwise_or() {
             if ( left.lvalue ) codeblock_add( code, mntype( left.type, 0 ) | MN_PTR, 0 );
             right = compile_bitwise_xor();
             if ( right.lvalue ) codeblock_add( code, mntype( right.type, 0 ) | MN_PTR, 0 );
+            TYPEDEF lt = left.type, rt = right.type;
             check_integer_types( &left, &right );
 
             codeblock_add( code, MN_BOR, 0 );
@@ -2924,8 +3330,9 @@ expresion_result compile_bitwise_or() {
             res.call       = 0;
             res.constant   = ( right.constant && left.constant );
             res.value      = ( left.value | right.value );
-            res.type       = left.type /*typedef_new( TYPE_INT )*/;
+            res.type       = result_type( lt, rt );
 
+            fold_constant( start, &res );
             left = res;
             continue;
         }
@@ -2934,19 +3341,21 @@ expresion_result compile_bitwise_or() {
         break;
     }
 
+    fold_constant( start, &left );
     return left;
 }
 
 
 /* Step 5 */
 expresion_result compile_logical_and() {
-    expresion_result left = compile_bitwise_or(), right, res;
-    int et1;
+    CODEBLOCK_POS start = code_here();
+    expresion_result left = compile_bitwise_or(), right = { 0 }, res = { 0 };
+    int et1 = 0;
 
     for (;;) {
         token_next();
         if ( token.type == IDENTIFIER && token.code == identifier_and ) { /* "AND" or "&&" */
-            et1 = codeblock_label_add( code, -1 );
+            if ( code ) et1 = codeblock_label_add( code, -1 );
 
             if ( left.lvalue ) codeblock_add( code, MN_PTR | mntype( left.type, 0 ), 0 );
             check_integer_type( &left );
@@ -2957,7 +3366,7 @@ expresion_result compile_logical_and() {
 
             codeblock_add( code, MN_AND, 0 );
 
-            codeblock_label_set( code, et1, code->current );
+            if ( code ) codeblock_label_set( code, et1, code->current );
 
             res.lvalue     = 0;
             res.asignation = 0;
@@ -2966,6 +3375,7 @@ expresion_result compile_logical_and() {
             res.value      = ( left.value && right.value );
             res.type       = typedef_new( TYPE_INT );
 
+            fold_constant( start, &res );
             left = res;
             continue;
         }
@@ -2974,12 +3384,14 @@ expresion_result compile_logical_and() {
         break;
     }
 
+    fold_constant( start, &left );
     return left;
 }
 
 /* Step 4 */
 expresion_result compile_logical_xor() {
-    expresion_result left = compile_logical_and(), right, res;
+    CODEBLOCK_POS start = code_here();
+    expresion_result left = compile_logical_and(), right = { 0 }, res = { 0 };
 
     for (;;) {
         token_next();
@@ -2998,6 +3410,7 @@ expresion_result compile_logical_xor() {
             res.value      = (( left.value != 0 ) ^( right.value != 0 ) );
             res.type       = typedef_new( TYPE_INT );
 
+            fold_constant( start, &res );
             left = res;
             continue;
         }
@@ -3006,19 +3419,21 @@ expresion_result compile_logical_xor() {
         break;
     }
 
+    fold_constant( start, &left );
     return left;
 }
 
 /* Step 3 */
 expresion_result compile_logical_or() {
-    expresion_result left = compile_logical_xor(), right, res;
-    int et1, et2;
+    CODEBLOCK_POS start = code_here();
+    expresion_result left = compile_logical_xor(), right = { 0 }, res = { 0 };
+    int et1 = 0, et2 = 0;
 
     for (;;) {
         token_next();
         if ( token.type == IDENTIFIER && token.code == identifier_or ) { /* "OR" or "||" */
-            et1 = codeblock_label_add( code, -1 );
-            et2 = codeblock_label_add( code, -1 );
+            if ( code ) et1 = codeblock_label_add( code, -1 );
+            if ( code ) et2 = codeblock_label_add( code, -1 );
 
             if ( left.lvalue ) codeblock_add( code,  mntype( left.type, 0 ) | MN_PTR, 0 );
             check_integer_type( &left );
@@ -3028,7 +3443,7 @@ expresion_result compile_logical_or() {
             codeblock_add( code, MN_PUSH, 1 );
             codeblock_add( code, MN_JUMP, et2 );
 
-            codeblock_label_set( code, et1, code->current );
+            if ( code ) codeblock_label_set( code, et1, code->current );
 
             right = compile_logical_xor();
             if ( right.lvalue ) codeblock_add( code, mntype( right.type, 0 ) | MN_PTR, 0 );
@@ -3036,7 +3451,7 @@ expresion_result compile_logical_or() {
 
             codeblock_add( code, MN_OR, 0 );
 
-            codeblock_label_set( code, et2, code->current );
+            if ( code ) codeblock_label_set( code, et2, code->current );
 
             res.lvalue     = 0;
             res.asignation = 0;
@@ -3045,6 +3460,7 @@ expresion_result compile_logical_or() {
             res.value      = ( left.value || right.value );
             res.type       = typedef_new( TYPE_INT );
 
+            fold_constant( start, &res );
             left = res;
             continue;
         }
@@ -3053,10 +3469,23 @@ expresion_result compile_logical_or() {
         break;
     }
 
+    fold_constant( start, &left );
     return left;
 }
 
 /* Step 2 */
+static int is_real_value( TYPEDEF type ) {
+    return typedef_is_double( type ) || typedef_is_float( type );
+}
+
+/* Common type of the two branches of "?:" when one of them is real, else TYPE_UNDEFINED */
+static BASETYPE real_branch_type( TYPEDEF left, TYPEDEF right ) {
+    if ( !is_real_value( left ) && !is_real_value( right ) ) return TYPE_UNDEFINED;
+    if ( !is_real_value( left ) && !is_integer_value( left ) ) return TYPE_UNDEFINED;
+    if ( !is_real_value( right ) && !is_integer_value( right ) ) return TYPE_UNDEFINED;
+    return ( typedef_is_double( left ) || typedef_is_double( right ) ) ? TYPE_DOUBLE : TYPE_FLOAT;
+}
+
 expresion_result compile_ternarycond() {
     CODEBLOCK_POS pos = { 0 };
 
@@ -3079,15 +3508,21 @@ expresion_result compile_ternarycond() {
                 if ( code ) pos = codeblock_pos( code );
                 token_next();
                 if ( token.type != IDENTIFIER || token.code != identifier_colon ) compile_error( MSG_EXPECTED, ":" ); /* ":" */
-                res = compile_expresion( 0, 0, 0, right.type.chunk[0].type );
+                res = compile_expresion( 0, 0, 0, TYPE_UNDEFINED );
                 codeblock_setpos( code, pos );
+                BASETYPE common = real_branch_type( right.type, res.type );
+                if ( common != TYPE_UNDEFINED ) right = convert_result_type( right, common );
+                else res.type = right.type;
             } else {
                 if ( code ) pos = codeblock_pos( code );
                 right = compile_expresion( 0, 0, 0, TYPE_UNDEFINED );
                 codeblock_setpos( code, pos );
                 token_next();
                 if ( token.type != IDENTIFIER || token.code != identifier_colon ) compile_error( MSG_EXPECTED, ":" ); /* ":" */
-                res = compile_expresion( 0, 0, 0, right.type.chunk[0].type );
+                res = compile_expresion( 0, 0, 0, TYPE_UNDEFINED );
+                BASETYPE common = real_branch_type( right.type, res.type );
+                res = convert_result_type( res, common != TYPE_UNDEFINED ? common : right.type.chunk[0].type );
+                if ( common != TYPE_UNDEFINED ) right.type = res.type;
             }
         } else {
             int et1, et2;
@@ -3103,9 +3538,28 @@ expresion_result compile_ternarycond() {
 
             if ( token.type != IDENTIFIER || token.code != identifier_colon ) compile_error( MSG_EXPECTED, ":" ); /* ":" */
 
-            res = compile_expresion( 0, 0, 0, right.type.chunk[0].type );
+            res = compile_expresion( 0, 0, 0, TYPE_UNDEFINED );
+            BASETYPE common = real_branch_type( right.type, res.type );
+            res = convert_result_type( res, common != TYPE_UNDEFINED ? common : right.type.chunk[0].type );
             codeblock_add( code, MN_NOP, 0 );
-            codeblock_label_set( code, et2, code->current );
+
+            if ( common != TYPE_UNDEFINED && typedef_base( right.type ) != common ) {
+                /* the true branch is converted after its jump */
+                int et3 = codeblock_label_add( code, -1 );
+                codeblock_add( code, MN_JUMP, et3 );
+                codeblock_label_set( code, et2, code->current );
+                right = convert_result_type( right, common );
+                codeblock_label_set( code, et3, code->current );
+            } else {
+                codeblock_label_set( code, et2, code->current );
+            }
+        }
+
+        /* Branches of different integer types: the result takes the common type */
+        if ( is_integer_value( right.type ) && source_type >= TYPE_INT && source_type <= TYPE_BYTE &&
+             source_type != typedef_base( right.type ) ) {
+            right.type = result_type( right.type, typedef_new( source_type ) );
+            res.type = right.type;
         }
 
         if ( base.constant && res.constant && right.constant ) {
@@ -3449,6 +3903,7 @@ expresion_result compile_subexpresion() {
                     for ( int nvar = 0 ; nvar < right.type.varspace->count ; nvar++ ) {
                         DCB_TYPEDEF dcbtype;
                         dcb_settype( &dcbtype, &right.type.varspace->vars[nvar].type );
+                        c_backend_mark_type( globaldata->current );
                         memcpy(( uint8_t* )globaldata->bytes + globaldata->current, &dcbtype, sizeof( DCB_TYPEDEF ) );
                         globaldata->current += sizeof( DCB_TYPEDEF );
                     }
@@ -3557,6 +4012,15 @@ void compile_convert_constant( expresion_result * res, BASETYPE t ) {
 expresion_result compile_expresion( int need_constant, int need_lvalue, int discart_code, BASETYPE t ) {
     expresion_result res;
     CODEBLOCK_POS pos = { 0 };
+    int temporary_code = !code;
+
+    if ( temporary_code ) {
+        if ( !constant_code.data ) codeblock_init( &constant_code );
+        constant_code.current = constant_code.previous = constant_code.previous2 = 0;
+        constant_code.label_count = 0;
+        code = &constant_code;
+        constant_context = 1;
+    }
 
     if ( code ) pos = codeblock_pos( code );
 
@@ -3587,28 +4051,26 @@ expresion_result compile_expresion( int need_constant, int need_lvalue, int disc
 
     /* Type conversions */
 
+    source_type = typedef_base( res.type );
     if ( t != TYPE_UNDEFINED ) res = convert_result_type( res, t );
 
     /* Constant data optimization */
 
     if ( res.constant ) {
+        fold_constant( pos, &res ); /* the type conversion above may have added code */
         if ( code ) codeblock_setpos( code, pos );
-        if ( typedef_is_double( res.type ) ) {
-            codeblock_add( code, MN_PUSH, *( int64_t * )&res.fvalue );
-        } else if ( typedef_is_float( res.type ) ) {
-            float f = ( float ) res.fvalue;
-            codeblock_add( code, MN_PUSH, *( int32_t * )&f );
-        } else if ( typedef_base( res.type ) == TYPE_STRING ) {
-            codeblock_add( code, MN_PUSH | MN_STRING, res.value );
-        } else {
-            codeblock_add( code, MN_PUSH, res.value );
-        }
+        push_constant( res );
     }
 
     if ( need_lvalue && !res.lvalue ) compile_error( MSG_VARIABLE_REQUIRED );
     if ( need_constant && !res.constant ) compile_error( MSG_CONSTANT_EXP );
 
     if ( discart_code && code ) codeblock_setpos( code, pos );
+
+    if ( temporary_code ) {
+        code = NULL;
+        constant_context = 0;
+    }
 
     return res;
 }
@@ -3744,6 +4206,7 @@ void compile_block( PROCDEF * p ) {
                 if ( token.type != IDENTIFIER || token.code != identifier_semicolon ) { /* ";" */
                     token_back();
                     compile_expresion( 0, 0, 0, typedef_base( p->type ) );
+                    emit_return_cut( typedef_base( p->type ) );
                     codeblock_add( code, MN_RETURN, 0 );
                     compile_sentence_end();
                 } else {

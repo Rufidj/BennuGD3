@@ -30,6 +30,7 @@
  * libbgdcore - sensores (acelerometro, giroscopio...). Port de libbginput/i_sensors.c de BGD2.
  */
 #include <string.h>
+#include <bgdcore/unaligned.h>
 #include <SDL.h>
 #include <bgdcore/bgdcore.h>
 #include "../internal.h"
@@ -52,7 +53,7 @@ void bgc__sensors_process(void) {
             SDL_SensorID id = e.sensor.which;
             for (i = 0; i < BGC_MAX_SENSORS; i++) {
                 if (sensors[i].active && sensors[i].instance_id == id) {
-                    for (j = 0; j < BGC_MAX_SENSOR_VALUES; j++) sensors[i].values[j] = e.sensor.data[j];
+                    for (j = 0; j < BGC_MAX_SENSOR_VALUES; j++) bgc_st_float((uint8_t *)sensors[i].values + j * sizeof(float), e.sensor.data[j]);
                     break;
                 }
             }

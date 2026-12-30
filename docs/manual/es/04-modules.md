@@ -240,6 +240,192 @@ El cuerpo de una función del `.bgdn` es código en C que se coloca en el progra
 | `double bgdn_dbl(int64_t b)`, `int64_t bgdn_bits(double d)` | Un `double` transportado en un entero de 64 bits |
 | `float bgdn_f(int64_t b)`, `int64_t bgdn_fb(float f)` | Un `float` transportado en un entero de 64 bits |
 | `bgdn_i64`, `bgdn_u64`, `bgdn_i32`, `bgdn_u32`, `bgdn_i16`, `bgdn_u16` | Tipos enteros para leer y escribir variables del programa, que pueden no estar alineadas |
+| `bgc_ld_double(p)`, `bgc_ld_float(p)`, `bgc_st_double(p, d)`, `bgc_st_float(p, f)` | Leer y escribir un `double` o un `float` del programa a través de un puntero, que puede no estar alineado: en PlayStation 3 `*(double *) p` detiene el programa (`<bgdcore/unaligned.h>`, que `native.h` ya incluye) |
+
+## Leer y escribir un `STRUCT` del programa
+
+Una función de un módulo puede recibir un `STRUCT` o `TYPE` del programa por su dirección (`&e`) y trabajar con sus campos. Dos reglas:
+
+1. **El struct de C va sin huecos.** En BGDScript cada campo empieza donde termina el anterior. C deja huecos para alinear los campos, así que su struct se declara con `__attribute__(( packed ))`. Hace falta en todas las plataformas: sin él, C lee los campos en otras posiciones y obtiene valores equivocados.
+2. **Un `double` o un `float` se lee y se escribe con `bgc_ld_double`, `bgc_ld_float`, `bgc_st_double` y `bgc_st_float`**, de `<bgdcore/unaligned.h>`. Sin huecos, un campo puede estar en cualquier dirección, y una PlayStation 3 detiene el programa al leer o escribir un decimal en una dirección que no es múltiplo de 4.
+
+`packed` es del compilador de C. En BGDScript no hay que escribir nada: todos los `STRUCT` ya son así. Solo se usa en los structs que se comparten con el programa; los que el módulo usa por su cuenta se declaran como siempre.
+
+Posiciones de los campos del ejemplo de abajo:
+
+| Campo | BGDScript | C con `packed` | C sin `packed` |
+|---|---|---|---|
+| `byte kind` | 0 | 0 | 0 |
+| `double speed` | 1 | 1 | 8 |
+| `float angle` | 9 | 9 | 16 |
+| `float path[3]` | 13 | 13 | 20 |
+| Tamaño | 29 | 29 | 40 |
+
+El tipo de C de cada campo:
+
+| BGDScript | C |
+|---|---|
+| `byte` | `uint8_t` |
+| `int8` | `int8_t` |
+| `short`, `int16` | `int16_t` |
+| `word`, `uint16` | `uint16_t` |
+| `int32` | `int32_t` |
+| `dword`, `uint32` | `uint32_t` |
+| `int`, `int64` | `int64_t` |
+| `uint64` | `uint64_t` |
+| `float` | `float` |
+| `double` | `double` |
+
+Un array tiene un elemento más que el número entre corchetes: `float path[3]` en BGDScript es `float path[4]` en C. Un campo `string` no es un texto de C: la *string* se pasa a la función como un argumento propio.
+
+### Ejemplo completo
+
+`enemy.h`:
+
+```c
+#ifndef ENEMY_H
+#define ENEMY_H
+#include <stdint.h>
+
+/* Los mismos campos que t_enemy en BGDScript, en el mismo orden */
+typedef struct __attribute__(( packed )) {
+    uint8_t kind;
+    double  speed;
+    float   angle;
+    float   path[4];
+} t_enemy;
+
+void  enemy_faster( void * p );
+float enemy_path_length( void * p );
+#endif
+```
+
+`enemy.c`:
+
+```c
+#include <stddef.h>
+#include <stdlib.h>
+#include <bgdcore/unaligned.h>
+#include "enemy.h"
+
+/* Una funcion de biblioteca que lee el array directamente */
+static float sum( const float * v, int n ) {
+    float r = 0;
+    for ( int i = 0; i < n; i++ ) r += v[i];
+    return r;
+}
+
+void enemy_faster( void * p ) {
+    uint8_t * e = p;
+    uint8_t * speed = e + offsetof( t_enemy, speed );
+    uint8_t * angle = e + offsetof( t_enemy, angle );
+
+    ( (t_enemy *) p )->kind = 2;                              /* enteros: directamente */
+    bgc_st_double( speed, bgc_ld_double( speed ) * 2.0 );     /* DOUBLE */
+    bgc_st_float( angle, bgc_ld_float( angle ) + 90.0f );     /* FLOAT */
+}
+
+float enemy_path_length( void * p ) {
+    float * copy;
+    float * v = bgc_float_array( (float *)( (uint8_t *) p + offsetof( t_enemy, path ) ), 4, &copy );
+    float r = v ? sum( v, 4 ) : 0;                            /* NULL: sin memoria */
+    free( copy );
+    return r;
+}
+```
+
+`libmod_enemy.c`:
+
+```c
+#include "bgddl.h"
+#include "arrange.h"
+#include "enemy.h"
+
+BGD_ABI_EXPORT_COMPATIBLE
+
+static int64_t mod_faster( INSTANCE * my, int64_t * params ) {
+    enemy_faster( (void *)(intptr_t) params[0] );
+    return 0;
+}
+
+static int64_t mod_path_length( INSTANCE * my, int64_t * params ) {
+    int64_t r = 0;
+    *_STACK_FPTR( float, &r ) = enemy_path_length( (void *)(intptr_t) params[0] );
+    return r;
+}
+
+DLSYSFUNCS __bgdexport( libmod_enemy, functions_exports )[] = {
+    FUNC( "ENEMY_FASTER"     , "P", TYPE_INT  , mod_faster      ),
+    FUNC( "ENEMY_PATH_LENGTH", "P", TYPE_FLOAT, mod_path_length ),
+    FUNC( 0                  , 0  , 0         , 0               )
+};
+```
+
+`libmod_enemy.bgdn`:
+
+```
+@source     enemy.c
+@includedir .
+@include    "enemy.h"
+
+ENEMY_FASTER       P : ( enemy_faster( (void *)(intptr_t) $0 ), 0 )
+ENEMY_PATH_LENGTH  P : enemy_path_length( (void *)(intptr_t) $0 )
+```
+
+`demo.prg`:
+
+```bgd
+import "libmod_misc";
+import "libmod_enemy";
+
+type t_enemy
+    byte kind;        // posicion 0
+    double speed;     // posicion 1
+    float angle;      // posicion 9
+    float path[3];    // posicion 13: 4 elementos
+end
+
+process main()
+private
+    t_enemy e;
+    int i;
+begin
+    e.kind = 1; e.speed = 1.5; e.angle = 45;
+    for ( i = 0; i < 4; i++ ) e.path[i] = i + 0.5; end
+
+    enemy_faster( &e );
+    say( sizeof( t_enemy ) + " " + e.kind + " " + e.speed + " " + e.angle );
+    say( enemy_path_length( &e ) );
+end
+```
+
+
+El módulo se compila y se ejecuta como en [Un módulo mínimo](#un-módulo-mínimo), con estos nombres de archivo. El programa interpretado y el nativo escriben:
+
+```
+29 2 3 135
+8
+```
+
+
+### Qué falla en PlayStation 3
+
+| Código | En PlayStation 3 |
+|---|---|
+| `e->kind = 2` (enteros de un struct `packed`) | Correcto |
+| `bgc_st_double( speed, bgc_ld_double( speed ) * 2.0 )` | Correcto |
+| `*(double *) p` | Detiene el programa |
+| `memcpy( &d, p, 8 )`, con `d` un `double` | Puede detener el programa: el compilador lo convierte en la lectura anterior |
+| `e->speed *= 2.0`, con `e` un struct `packed` | Puede detener el programa: depende de las instrucciones que elija el compilador |
+| `double * d = &e->speed;` y después `*d` | Detiene el programa. El compilador avisa con `-Waddress-of-packed-member` |
+
+El mismo código funciona en PC, y también en el emulador RPCS3, que no lo detecta: el fallo solo aparece en una consola real.
+
+Los argumentos de `params` están siempre alineados, así que `*(double *) &params[i]` es correcto.
+
+### Arrays de `FLOAT`
+
+`float * bgc_float_array( float * v, int64_t n, float ** copy )` da un array de `n` decimales a un código que lo lee directamente, como una biblioteca. Devuelve el mismo `v` o, en PlayStation 3 y solo si `v` no está alineado, una copia. Al final se llama siempre a `free( copy )`: `copy` vale `NULL` cuando no hubo copia. La función devuelve `NULL` si no hay memoria. Es solo para leer: lo que se escriba en la copia no llega al programa.
 
 ## Con una biblioteca externa
 

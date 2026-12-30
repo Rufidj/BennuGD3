@@ -141,6 +141,7 @@
 #define MSG_CAST_SUFFIX                         "the conversion applies after the '.', '[]', '++' or '--' that follows; use () if you meant another order"
 #define MSG_CONVERSION                          "Unsupported data type cast"
 #define MSG_PROC_ALREADY_DEFINED                "Process/function already defined"
+#define MSG_NAME_OF_SYSTEM_FUNCTION             "\"%s\" is a system function: a process or function cannot have its name"
 #define MSG_PROC_ALREADY_DECLARED               "Process/function already declared"
 #define MSG_NAME_ALREADY_USED_AS_TYPE           "Name already used for a type"
 #define MSG_FRAME_REQUIRES_INT                  "FRAME requires an INT return value type"

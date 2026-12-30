@@ -568,6 +568,10 @@ static void import_module( const char * filename ) {
     if ( functions_exports ) {
         while ( functions_exports->name ) {
             sysproc_add( functions_exports->name, functions_exports->paramtypes, functions_exports->type, functions_exports->func );
+            /* The import may come after the program has already used the name */
+            int64_t id = identifier_search_or_add( functions_exports->name );
+            PROCDEF * proc = procdef_search( id );
+            if ( proc && ( proc->defined || proc->declared ) ) compile_error( MSG_NAME_OF_SYSTEM_FUNCTION, identifier_name( id ) );
             functions_exports++;
         }
     }
@@ -663,10 +667,18 @@ void compile_constants() {
         token_next();
         if ( token.type != IDENTIFIER || token.code != identifier_equal ) compile_error( MSG_EXPECTED, "=" );
 
-        res = compile_expresion( 1, 0, 0, 0 );
+        res = compile_expresion( 1, 0, 1, 0 );
         if ( !typedef_is_double( res.type ) && !typedef_is_float( res.type ) && !typedef_is_string( res.type ) && !typedef_is_integer( res.type ) ) compile_error( MSG_INVALID_TYPE );
 
-        constants_add( code, res.type, typedef_base( res.type ) == TYPE_DOUBLE ? *( int64_t * ) &res.fvalue : res.value );
+        int64_t value = res.value;
+        if ( typedef_base( res.type ) == TYPE_DOUBLE ) {
+            value = *( int64_t * ) &res.fvalue;
+        } else if ( typedef_base( res.type ) == TYPE_FLOAT ) {
+            float f = ( float ) res.fvalue;
+            value = *( int32_t * ) &f;
+        }
+
+        constants_add( code, res.type, value );
 
         token_next();
         if ( token.type == IDENTIFIER && token.code == identifier_semicolon ) continue;
@@ -938,6 +950,9 @@ void compile_process() {
     if ( token.type != IDENTIFIER || token.code < reserved_words ) compile_error( MSG_PROCESS_NAME_EXP );
 
     if ( segment_by_name( token.code ) ) compile_error( MSG_NAME_ALREADY_USED_AS_TYPE );
+
+    /* A call by this name would always reach the system function, never this one */
+    if ( sysproc_get( token.code ) ) compile_error( MSG_NAME_OF_SYSTEM_FUNCTION, identifier_name( token.code ) );
 
     /* Create the process if it is not defined already */
     if ( !( proc = procdef_search( token.code ) ) ) proc = procdef_new( procdef_getid(), token.code );

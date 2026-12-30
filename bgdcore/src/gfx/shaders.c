@@ -26,6 +26,7 @@
 /* --------------------------------------------------------------------------- */
 
 #include <bgdcore/gfx.h>
+#include <bgdcore/unaligned.h>
 #include "gfx_priv.h"
 #include <SDL.h>
 
@@ -439,6 +440,15 @@ static float scalar_float( const void * values ) {
     return v.f;
 }
 
+#ifdef BGC_GFX_SDL_GPU
+/* n_values vectors of `size` floats, from an array of the program */
+static void set_uniform_floats( bgc_shader_param * param, int size ) {
+    float * copy, * v = bgc_float_array( ( float * ) param->values, ( int64_t ) param->n_values * size, &copy );
+    if ( v ) GPU_SetUniformfv( param->location, size, param->n_values, v );
+    free( copy );
+}
+#endif
+
 /**
  * @brief Applies settings using bgc_shader_parameters to a shader program.
  *
@@ -534,23 +544,27 @@ void bgc_gfx_shader_apply_parameters( bgc_shader_parameters* params ) {
                 break;
 
             case BGC_UNIFORM_FLOAT_ARRAY:
-                GPU_SetUniformfv( param->location, 1, param->n_values, ( float * ) param->values );
+                set_uniform_floats( param, 1 );
                 break;
 
             case BGC_UNIFORM_FLOAT2_ARRAY:
-                GPU_SetUniformfv( param->location, 2, param->n_values, ( float * ) param->values );
+                set_uniform_floats( param, 2 );
                 break;
 
             case BGC_UNIFORM_FLOAT3_ARRAY:
-                GPU_SetUniformfv( param->location, 3, param->n_values, ( float * ) param->values );
+                set_uniform_floats( param, 3 );
                 break;
 
             case BGC_UNIFORM_FLOAT4_ARRAY:
-                GPU_SetUniformfv( param->location, 4, param->n_values, ( float * ) param->values );
+                set_uniform_floats( param, 4 );
                 break;
 
             case BGC_UNIFORM_MATRIX:
-                GPU_SetUniformMatrixfv( param->location, param->num_matrices, param->num_rows, param->num_columns, ( GPU_bool ) param->transpose, param->values );
+                {
+                    float * copy, * v = bgc_float_array( ( float * ) param->values, ( int64_t ) param->num_matrices * param->num_rows * param->num_columns, &copy );
+                    if ( v ) GPU_SetUniformMatrixfv( param->location, param->num_matrices, param->num_rows, param->num_columns, ( GPU_bool ) param->transpose, v );
+                    free( copy );
+                }
                 break;
 
             default:

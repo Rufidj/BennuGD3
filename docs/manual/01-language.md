@@ -83,6 +83,26 @@ i = (int) "12";        // 12
 
 `sizeof(type_or_variable)` returns a size in bytes.
 
+### Types in expressions
+
+An operation between integers is computed in 64 bits, whatever the types of its operands. The result is an `int`, or a `uint` (`uint64`) when one of the operands is a `uint`. When one of them is a `float` or a `double`, the result has that real type.
+
+The value is not cut in the middle of an expression. It is cut only when it is stored in a smaller variable or parameter, converted with `(type)`, or returned by a function of a smaller type.
+
+```bgd
+byte x = 200, y = 200;
+dword a = 4000000000;
+uint u = 1;
+
+say(x + y);            // 400
+say((byte) (x + y));   // 144, the same as storing it in a byte
+say(a + a);            // 8000000000
+say(u - 2);            // 18446744073709551615: a uint is involved
+say(-5 < u);           // 0: compared as unsigned
+```
+
+The comparisons and `!` give an `int`. A constant expression gives the same value as the same expression with variables, and a `const` the same as the expression written in its place.
+
 ### Declarations
 
 ```bgd

@@ -5,6 +5,7 @@
  * types (POINTS/LINES/RECTANGLES) only exist with ENABLE_MULTIDRAW; their position is that of the first element.
  */
 #include <bgdcore/gfx.h>
+#include <bgdcore/unaligned.h>
 #include "gfx_priv.h"
 #include <stdlib.h>
 #include <string.h>
@@ -399,7 +400,7 @@ static bgc_drawing * drawing_poly( int type, int64_t n, float * vertices, int64_
         d->data = vertices;
         d->preallocated = 1;
         d->close_loop = close_loop;
-        if ( n > 0 && vertices ) { d->x1 = ( int64_t ) vertices[0]; d->y1 = ( int64_t ) vertices[1]; }
+        if ( n > 0 && vertices ) { d->x1 = ( int64_t ) bgc_ld_float( vertices ); d->y1 = ( int64_t ) bgc_ld_float( ( uint8_t * ) vertices + sizeof( float ) ); }
     }
     return drawing_register( d );
 }
@@ -475,8 +476,11 @@ void bgc_gfx_drawing_move( bgc_drawing * d, int64_t x, int64_t y ) {
         case D_POLYGON_FILLED:
         case D_POLYLINE:
             if ( d->data ) {
-                float * p = ( float * ) d->data;
-                for ( i = 0; i < d->data_size; i++, p += 2 ) { p[0] += ( float ) incx; p[1] += ( float ) incy; }
+                uint8_t * p = ( uint8_t * ) d->data;        /* array of the program: may not be aligned */
+                for ( i = 0; i < d->data_size; i++, p += 2 * sizeof( float ) ) {
+                    bgc_st_float( p, bgc_ld_float( p ) + ( float ) incx );
+                    bgc_st_float( p + sizeof( float ), bgc_ld_float( p + sizeof( float ) ) + ( float ) incy );
+                }
             }
             break;
     }

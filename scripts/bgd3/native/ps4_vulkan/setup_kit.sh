@@ -1,5 +1,5 @@
 #!/bin/sh
-# Prepara BGD_PS4_KIT en un equipo nuevo: ps4-kit (con el parche de BGD3), sysroot, libc++, Mesa y glslang.
+# Prepara BGD_PS4_KIT en un equipo nuevo: ps4-kit (nuestro fork), sysroot, libc++, Mesa y glslang.
 # Tarda bastante y descarga mas de 1 GB. Requisitos: los de ps4-kit (clang/lld/llvm 21, cmake, ninja, meson...).
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../../../.." && pwd)
@@ -14,9 +14,9 @@ for t in clang-$CLANG_VER clang++-$CLANG_VER ld.lld-$CLANG_VER llvm-ar-$CLANG_VE
     ln -sfn "$src" "$BGD_PS4_KIT/tools/$t"
 done
 if [ ! -d "$PS4_KIT_DIR" ]; then
-    git clone https://github.com/iHaiDeeZ/ps4-kit "$PS4_KIT_DIR"
-    git -C "$PS4_KIT_DIR" checkout 9c4db0d
-    git -C "$PS4_KIT_DIR" apply "$ROOT/vendor/patches/ps4-kit-bgd3.patch"
+    # Our fork of iHaiDeeZ/ps4-kit, branch bgd3. vendor/patches/ps4-kit-bgd3.patch keeps the same changes over 9c4db0d
+    git clone https://github.com/SplinterGU/ps4-kit "$PS4_KIT_DIR"
+    git -C "$PS4_KIT_DIR" checkout f5b45116d96c0ce59188d4493c6b0112008c4d81
 fi
 chmod +x "$PS4_KIT_DIR"/toolchain/*.sh "$PS4_KIT_DIR"/gpu/*.sh "$PS4_KIT_DIR"/scripts/*.sh   # vienen sin permiso de ejecucion
 bash "$PS4_KIT_DIR/toolchain/build-libcxx.sh"      # tambien prepara el sysroot

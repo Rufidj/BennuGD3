@@ -29,6 +29,7 @@
 /* --------------------------------------------------------------------------- */
 
 #include <bgdcore/gfx.h>
+#include <bgdcore/unaligned.h>
 #include <bgdcore/text.h>
 #include "gfx_priv.h"
 #include <stdlib.h>
@@ -292,13 +293,13 @@ static const char * get_text( TEXT * text ) {
             return buffer;
 
         case BGC_TEXT_DOUBLE: {
-                char * aux = buffer + ( sprintf( buffer, "%lf", *( double * )text->var ) - 1 );
+                char * aux = buffer + ( sprintf( buffer, "%lf", bgc_ld_double( text->var ) ) - 1 );
                 while ( *aux == '0' && *( aux - 1 ) != '.' ) *aux-- = '\0';
                 return buffer;
             }
 
         case BGC_TEXT_FLOAT: {
-                char * aux = buffer + ( sprintf( buffer, "%f", *( float * )text->var ) - 1 );
+                char * aux = buffer + ( sprintf( buffer, "%f", bgc_ld_float( text->var ) ) - 1 );
                 while ( *aux == '0' && *( aux - 1 ) != '.' ) *aux-- = '\0';
                 return buffer;
             }

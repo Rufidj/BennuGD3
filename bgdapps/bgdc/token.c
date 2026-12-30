@@ -1182,6 +1182,8 @@ void token_next() {
 
             token.code = 0LL; /* for ints values */
 
+            unsigned char * number_start = ( unsigned char * ) source_ptr;
+
             /* Calculate the number value */
 
             while ( ISNUM( *source_ptr ) || ( base > 10 && ISXNUM( *source_ptr ) ) ) {
@@ -1215,42 +1217,33 @@ void token_next() {
                 if ( !ISNUM( *source_ptr ) ) {
                     source_ptr--;
                 } else {
-                    double dec = 0.1;
-                    while ( ISNUM( *source_ptr ) ) {
-                        num = num + dec * ( *source_ptr++ - '0' );
-                        dec /= 10.0;
-                    }
+                    while ( ISNUM( *source_ptr ) ) source_ptr++;
                     token.type  = FLOAT;
-                    token.value = num;
                 }
             }
 
             /* Skip the base sufix */
 
             if ( ( *source_ptr == 'e' || *source_ptr == 'E' ) && base == 10 ) {
-                int exponent_sign = 1;
                 source_ptr++;
-                if ( *source_ptr == '-' ) {
-                    exponent_sign = -1;
-                    source_ptr++;
-                } else if ( *source_ptr == '+' ) {
-                    source_ptr++;
-                }
-
-                int exponent = 0;
-
-                while ( ISNUM( *source_ptr ) ) {
-                    ch = *source_ptr;
-                    exponent = exponent * 10 + ( ch - '0' );
-                    source_ptr++;
-                }
-
-                if ( exponent_sign == -1 ) exponent = -exponent;
-
-                num = num * pow(10,exponent);
+                if ( *source_ptr == '-' || *source_ptr == '+' ) source_ptr++;
+                while ( ISNUM( *source_ptr ) ) source_ptr++;
 
                 token.type  = FLOAT;
-                token.value = num;
+            }
+
+            /* Convert the whole real literal at once: adding it digit by digit accumulates rounding errors */
+            if ( token.type == FLOAT ) {
+                size_t len = ( unsigned char * ) source_ptr - number_start;
+                char * text = malloc( len + 1 );          /* strndup is missing on Windows */
+                if ( !text ) {
+                    fprintf( stdout, "token_next: out of memory\n" );
+                    exit( 1 );
+                }
+                memcpy( text, number_start, len );
+                text[ len ] = 0;
+                token.value = strtod( text, NULL );
+                free( text );
             }
 
             if ( base == 16 && ( *source_ptr == 'h' || *source_ptr == 'H' ) ) source_ptr++;

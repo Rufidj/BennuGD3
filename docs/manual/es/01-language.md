@@ -83,6 +83,26 @@ i = (int) "12";        // 12
 
 `sizeof(tipo_o_variable)` devuelve un tamaño en bytes.
 
+### Tipos en las expresiones
+
+Una operación entre enteros se calcula en 64 bits, sean cuales sean los tipos de sus operandos. El resultado es un `int`, o un `uint` (`uint64`) cuando uno de los operandos es `uint`. Cuando uno de ellos es `float` o `double`, el resultado tiene ese tipo real.
+
+El valor no se recorta en medio de una expresión. Solo se recorta cuando se guarda en una variable o parámetro más chico, se convierte con `(tipo)` o lo devuelve una función de un tipo más chico.
+
+```bgd
+byte x = 200, y = 200;
+dword a = 4000000000;
+uint u = 1;
+
+say(x + y);            // 400
+say((byte) (x + y));   // 144, lo mismo que guardarlo en un byte
+say(a + a);            // 8000000000
+say(u - 2);            // 18446744073709551615: interviene un uint
+say(-5 < u);           // 0: se compara sin signo
+```
+
+Las comparaciones y `!` dan un `int`. Una expresión constante da el mismo valor que la misma expresión con variables, y un `const` lo mismo que la expresión escrita en su lugar.
+
 ### Declaraciones
 
 ```bgd

@@ -30,6 +30,7 @@
  * libbgdcore - mandos. Port de libbginput/i_joy.c de BGD2 (sin el codigo del hardware Caanoo / GP2X, que necesita I2C).
  */
 #include <stdio.h>
+#include <bgdcore/unaligned.h>
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
@@ -616,9 +617,9 @@ static int64_t joy_get_sensor( int64_t joy, SDL_SensorType type, float * x, floa
     }
     if ( SDL_GameControllerGetSensorData( gc, type, data, 3 ) ) return -1;
 
-    if ( x ) *x = data[ 0 ];
-    if ( y ) *y = data[ 1 ];
-    if ( z ) *z = data[ 2 ];
+    if ( x ) bgc_st_float( x, data[ 0 ] );
+    if ( y ) bgc_st_float( y, data[ 1 ] );
+    if ( z ) bgc_st_float( z, data[ 2 ] );
     return 0;
 }
 #endif
@@ -640,9 +641,9 @@ static int64_t joy_get_sixaxis( int64_t joy, int gyro, float * x, float * y, flo
     if ( gyro ) data[ 1 ] = ( raw[ 3 ] - 512 ) / 123.0f * 1.57079633f;
     else for ( i = 0; i < 3; i++ ) data[ i ] = -( raw[ i ] - 512 ) / 113.0f * 9.80665f;
 
-    if ( x ) *x = data[ 0 ];
-    if ( y ) *y = data[ 1 ];
-    if ( z ) *z = data[ 2 ];
+    if ( x ) bgc_st_float( x, data[ 0 ] );
+    if ( y ) bgc_st_float( y, data[ 1 ] );
+    if ( z ) bgc_st_float( z, data[ 2 ] );
     return 0;
 }
 #endif

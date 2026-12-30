@@ -292,6 +292,11 @@ SDL_PixelFormat * bgc_gfx_get_system_pixel_format( void ) {
 /* --------------------------------------------------------------------------- */
 
 int bgc_gfx_set_icon( bgc_graph * map ) {
+#ifdef __lv2ppu__
+    /* No window, no icon. Reading the texture back made a real PS3 wait 10 s or more for the RSX, with the screen black. */
+    (void) map;
+    return 1;
+#endif
     if ( bgc_gfx_gWindow ) {
 #ifdef BGC_GFX_SDL_RENDERER
         bgc_gfx_bitmap_update_surface( map );

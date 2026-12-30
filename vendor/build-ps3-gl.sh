@@ -14,8 +14,13 @@ unset AS CC CXX CPP AR LD STRIP OBJCOPY CFLAGS CXXFLAGS LDFLAGS
 export PS3DEV PSL1GHT="${PSL1GHT:-$PS3DEV}"
 export PATH="$W/bin:$W/py2/bin:$PS3DEV/bin:$PS3DEV/ppu/bin:$PATH"
 J=$(nproc)
-RSXGL_COMMIT=835ecd3
-SDL2_COMMIT=b81fbad4489918f5ed9c9c052238d7a25da9bab9
+# RSXGL and the PS3 SDL2 come from our forks (branch bgd3), with our changes as commits. patches/rsxgl-ps3-bgd3.patch and
+# patches/sdl2*psl1ght*.patch keep the same changes over the original commits: keep them in step with the forks.
+RSXGL_URL=https://github.com/SplinterGU/RSXGL.git
+RSXGL_COMMIT=b8672df11684b8a07a95d067c5474e659115ab3b
+RSXGL_BASE=835ecd3b39b0fc96bd09a31b5fe1e93c090bf5f3      # gzorin/RSXGL
+SDL2_URL=https://github.com/SplinterGU/SDL_PSL1GHT
+SDL2_COMMIT=43ea64ba5a343d4df311b1f26525944654eef25d     # over shagkur/SDL_PSL1GHT b81fbad4489918f5ed9c9c052238d7a25da9bab9
 mkdir -p "$W/dl" "$W/bin" "$W/log" "$W/install/ppu/lib"
 
 run() { log=$W/log/$1.log; shift; "$@" > "$log" 2>&1 || { echo "FAILED, see $log"; tail -15 "$log" | cut -c1-200; exit 1; }; }
@@ -46,9 +51,17 @@ if [ ! -f "$W/py2/lib/python2.7/site-packages/libxml2.py" ]; then
     run xml-install make install
 fi
 
-# the steps below are skipped when their result exists: a RSXGL built with an older patch would be kept without notice
-if [ -d "$W/rsxgl" ] && ! git -C "$W/rsxgl" apply --reverse --check "$HERE/patches/rsxgl-ps3-bgd3.patch" 2>/dev/null; then
-    echo "RSXGL in $W/rsxgl does not have the current patches/rsxgl-ps3-bgd3.patch. To build it again, move these aside:"
+# the steps below are skipped when their result exists: an older RSXGL would be kept without notice
+rsxgl_current() {
+    case $(git -C "$W/rsxgl" rev-parse HEAD 2>/dev/null) in
+        $RSXGL_COMMIT) return 0 ;;
+        # cloned before the fork existed: the original with the patch applied
+        $RSXGL_BASE) git -C "$W/rsxgl" apply --reverse --check "$HERE/patches/rsxgl-ps3-bgd3.patch" 2>/dev/null ;;
+        *) return 1 ;;
+    esac
+}
+if [ -d "$W/rsxgl" ] && ! rsxgl_current; then
+    echo "RSXGL in $W/rsxgl is not the current version ($RSXGL_COMMIT). To build it again, move these aside:"
     echo "  mv $W/rsxgl $W/rsxgl.old; mv $W/rsxgl-build $W/rsxgl-build.old"
     echo "  mv $W/install/ppu/lib/libGL.a $W/install/ppu/lib/libGL.a.old"
     echo "and run this script (or ./build.sh ps3) again."
@@ -59,9 +72,8 @@ fi
 if [ ! -f "$W/install/ppu/lib/libGL.a" ]; then
     echo "== RSXGL"
     if [ ! -d "$W/rsxgl" ]; then
-        run rsxgl-clone git clone https://github.com/gzorin/rsxgl.git "$W/rsxgl"
+        run rsxgl-clone git clone $RSXGL_URL "$W/rsxgl"
         run rsxgl-checkout git -C "$W/rsxgl" checkout -q $RSXGL_COMMIT
-        run rsxgl-patch git -C "$W/rsxgl" apply "$HERE/patches/rsxgl-ps3-bgd3.patch"
     fi
     mkdir -p "$W/rsxgl-build"
     cd "$W/rsxgl"
@@ -74,28 +86,26 @@ if [ ! -f "$W/install/ppu/lib/libGL.a" ]; then
     # libGL and libEGL again with the old C++ ABI, the one of the PS3 toolchain libraries
     cxx=$(sed -n 's/^CXX = //p' src/library/Makefile)
     touch "$W"/rsxgl/src/library/*.c "$W"/rsxgl/src/library/*.cc
-    run rsxgl-abi make -C src/library CXX="$cxx -D_GLIBCXX_USE_CXX11_ABI=0"
+    cc=$(sed -n 's/^CC = //p' src/library/Makefile)
+    run rsxgl-abi-clean make -C src/library clean
+    run rsxgl-abi make -C src/library CC="$cc" CXX="$cxx -D_GLIBCXX_USE_CXX11_ABI=0"
     cp src/library/libGL.a src/library/libEGL.a "$W/install/ppu/lib/"
 fi
 
-# 3. SDL2 for PS3 with our patches
+# 3. SDL2 for PS3
 if [ ! -f "$W/sdl2/lib/libSDL2.a" ]; then
     echo "== SDL2"
     if [ ! -d "$W/sdl2-src" ]; then
-        fetch sdl2_psl1ght.tar.gz https://github.com/shagkur/SDL_PSL1GHT/archive/$SDL2_COMMIT.tar.gz
+        fetch sdl2_psl1ght-$SDL2_COMMIT.tar.gz $SDL2_URL/archive/$SDL2_COMMIT.tar.gz
         mkdir -p "$W/sdl2-src"
-        tar -xzf "$W/dl/sdl2_psl1ght.tar.gz" --strip-components=1 -C "$W/sdl2-src"
-        for p in sdl2_psl1ght-cmdbuf-wrap sdl2-psl1ght-teclado-pantalla-completa sdl2-psl1ght-opengl-hint \
-                 sdl2-psl1ght-joystick-events sdl2-psl1ght-joystick-sensors; do
-            case $p in sdl2_psl1ght-cmdbuf-wrap) n=0 ;; *) n=1 ;; esac
-            run sdl2-patch-$p patch -d "$W/sdl2-src" -p$n -i "$HERE/patches/$p.patch"
-        done
+        tar -xzf "$W/dl/sdl2_psl1ght-$SDL2_COMMIT.tar.gz" --strip-components=1 -C "$W/sdl2-src"
     fi
     cd "$W/sdl2-src"
     run sdl2-autogen ./autogen.sh
     run sdl2-configure ./configure --prefix="$W/sdl2" --host=powerpc64-ps3-elf --enable-atomic=yes \
         --enable-video-psl1ght=yes --enable-joystick=yes --enable-audio=yes
-    run sdl2-make make -j"$J"
+    run sdl2-clean make clean
+    run sdl2-make make -j"$J" CC=powerpc64-ps3-elf-gcc
     run sdl2-install make install
 fi
 
