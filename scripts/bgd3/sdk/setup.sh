@@ -20,8 +20,8 @@ REPO=${BGD3_REPO:-https://github.com/SplinterGU/BennuGD3}
 NDK_VERSION=27.0.12077973
 CMDLINE_TOOLS=https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip
 PACBREW=https://pacman.mydedibox.fr/pacbrew/packages
-PS4SDL=https://github.com/PacBrew/SDL
-PS4SDL_COMMIT=bf797a5
+PS4SDL=https://github.com/SplinterGU/SDL_PS4      # our fork of PacBrew/SDL, branch bgd3
+PS4SDL_COMMIT=b2148d325e529ff07b4f8b3167f1db5190f271ed
 PS3TOOLCHAIN=https://github.com/ps3dev/ps3toolchain
 PS3TOOLCHAIN_COMMIT=de85d7d
 OSXCROSS_REPO=https://github.com/tpoechtrager/osxcross
@@ -158,12 +158,12 @@ p_ps4() {
         mkdir -p "$TC/src" && tar -xzf "$TC/dl/libtheora-1.1.1.tar.gz" -C "$TC/src" || return 1
         bash "$SRC/scripts/bgd3/native/ps4_theora.sh" "$TC/src/libtheora-1.1.1" "$TC/src/theora-ps4" || return 1
     fi
-    # PacBrew's SDL2 has no USB keyboard, mouse or controller sensors: BGD3 patches and rebuilds it (the original is kept)
+    # PacBrew's SDL2 has no USB keyboard, mouse or controller sensors: BGD3 builds its fork (the original is kept)
     if ! grep -q SceMouse "$OPENORBIS/usr/lib/pkgconfig/sdl2.pc"; then
         mkdir -p "$TC/src"
-        [ -d "$TC/src/SDL-ps4" ] || git clone -b ps4 "$PS4SDL" "$TC/src/SDL-ps4" || return 1
-        git -C "$TC/src/SDL-ps4" checkout -q $PS4SDL_COMMIT || return 1
-        bash "$SRC/scripts/bgd3/native/ps4_sdl2_input.sh" "$TC/src/SDL-ps4" || return 1
+        [ -d "$TC/src/SDL_PS4" ] || git clone -b bgd3 "$PS4SDL" "$TC/src/SDL_PS4" || return 1
+        git -C "$TC/src/SDL_PS4" checkout -q $PS4SDL_COMMIT || return 1
+        bash "$SRC/scripts/bgd3/native/ps4_sdl2_input.sh" "$TC/src/SDL_PS4" || return 1
     fi
     if [ ! -f "$BGD_PS4_KIT/glslang/lib/libglslang.a" ]; then
         sh "$SRC/scripts/bgd3/native/ps4_vulkan/setup_kit.sh" || return 1
