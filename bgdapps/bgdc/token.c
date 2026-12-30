@@ -1234,11 +1234,14 @@ void token_next() {
 
             /* Convert the whole real literal at once: adding it digit by digit accumulates rounding errors */
             if ( token.type == FLOAT ) {
-                char * text = strndup( ( char * ) number_start, ( unsigned char * ) source_ptr - number_start );
+                size_t len = ( unsigned char * ) source_ptr - number_start;
+                char * text = malloc( len + 1 );          /* strndup is missing on Windows */
                 if ( !text ) {
                     fprintf( stdout, "token_next: out of memory\n" );
                     exit( 1 );
                 }
+                memcpy( text, number_start, len );
+                text[ len ] = 0;
                 token.value = strtod( text, NULL );
                 free( text );
             }
