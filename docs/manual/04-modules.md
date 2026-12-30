@@ -242,6 +242,191 @@ there for it:
 | `bgdn_i64`, `bgdn_u64`, `bgdn_i32`, `bgdn_u32`, `bgdn_i16`, `bgdn_u16` | Integer types to read and write variables of the program, which may not be aligned |
 | `bgc_ld_double(p)`, `bgc_ld_float(p)`, `bgc_st_double(p, d)`, `bgc_st_float(p, f)` | Read and write a `double` or a `float` of the program through a pointer, which may not be aligned: on PlayStation 3 `*(double *) p` stops the program (`<bgdcore/unaligned.h>`, already included by `native.h`) |
 
+## Reading and writing a `STRUCT` of the program
+
+A function of a module can receive a `STRUCT` or `TYPE` of the program by its address (`&e`) and work on its fields. Two rules:
+
+1. **The struct of C has no gaps.** In BGDScript each field begins where the previous one ends. C leaves gaps to align the fields, so its struct is declared with `__attribute__(( packed ))`. This is needed on every platform: without it, C reads the fields from other positions and gets wrong values.
+2. **A `double` or a `float` is read and written with `bgc_ld_double`, `bgc_ld_float`, `bgc_st_double` and `bgc_st_float`**, of `<bgdcore/unaligned.h>`. Without gaps, a field can be at any address, and a PlayStation 3 stops the program when it reads or writes a decimal at an address that is not a multiple of 4.
+
+`packed` belongs to the C compiler. In BGDScript there is nothing to write: every `STRUCT` is already like that. It is only for the structs shared with the program; the ones the module uses on its own are declared as usual.
+
+Positions of the fields of the example below:
+
+| Field | BGDScript | C with `packed` | C without `packed` |
+|---|---|---|---|
+| `byte kind` | 0 | 0 | 0 |
+| `double speed` | 1 | 1 | 8 |
+| `float angle` | 9 | 9 | 16 |
+| `float path[3]` | 13 | 13 | 20 |
+| Size | 29 | 29 | 40 |
+
+The C type of each field:
+
+| BGDScript | C |
+|---|---|
+| `byte` | `uint8_t` |
+| `int8` | `int8_t` |
+| `short`, `int16` | `int16_t` |
+| `word`, `uint16` | `uint16_t` |
+| `int32` | `int32_t` |
+| `dword`, `uint32` | `uint32_t` |
+| `int`, `int64` | `int64_t` |
+| `uint64` | `uint64_t` |
+| `float` | `float` |
+| `double` | `double` |
+
+An array has one more element than the number in its brackets: `float path[3]` in BGDScript is `float path[4]` in C. A `string` field is not a C text: pass the string to the function as an argument of its own.
+
+### Complete example
+
+`enemy.h`:
+
+```c
+#ifndef ENEMY_H
+#define ENEMY_H
+#include <stdint.h>
+
+/* The same fields as t_enemy in BGDScript, in the same order */
+typedef struct __attribute__(( packed )) {
+    uint8_t kind;
+    double  speed;
+    float   angle;
+    float   path[4];
+} t_enemy;
+
+void  enemy_faster( void * p );
+float enemy_path_length( void * p );
+#endif
+```
+
+`enemy.c`:
+
+```c
+#include <stddef.h>
+#include <stdlib.h>
+#include <bgdcore/unaligned.h>
+#include "enemy.h"
+
+/* A library function that reads the array directly */
+static float sum( const float * v, int n ) {
+    float r = 0;
+    for ( int i = 0; i < n; i++ ) r += v[i];
+    return r;
+}
+
+void enemy_faster( void * p ) {
+    uint8_t * e = p;
+    uint8_t * speed = e + offsetof( t_enemy, speed );
+    uint8_t * angle = e + offsetof( t_enemy, angle );
+
+    ( (t_enemy *) p )->kind = 2;                              /* integers: directly */
+    bgc_st_double( speed, bgc_ld_double( speed ) * 2.0 );     /* DOUBLE */
+    bgc_st_float( angle, bgc_ld_float( angle ) + 90.0f );     /* FLOAT */
+}
+
+float enemy_path_length( void * p ) {
+    float * copy;
+    float * v = bgc_float_array( (float *)( (uint8_t *) p + offsetof( t_enemy, path ) ), 4, &copy );
+    float r = v ? sum( v, 4 ) : 0;                            /* NULL: no memory */
+    free( copy );
+    return r;
+}
+```
+
+`libmod_enemy.c`:
+
+```c
+#include "bgddl.h"
+#include "arrange.h"
+#include "enemy.h"
+
+BGD_ABI_EXPORT_COMPATIBLE
+
+static int64_t mod_faster( INSTANCE * my, int64_t * params ) {
+    enemy_faster( (void *)(intptr_t) params[0] );
+    return 0;
+}
+
+static int64_t mod_path_length( INSTANCE * my, int64_t * params ) {
+    int64_t r = 0;
+    *_STACK_FPTR( float, &r ) = enemy_path_length( (void *)(intptr_t) params[0] );
+    return r;
+}
+
+DLSYSFUNCS __bgdexport( libmod_enemy, functions_exports )[] = {
+    FUNC( "ENEMY_FASTER"     , "P", TYPE_INT  , mod_faster      ),
+    FUNC( "ENEMY_PATH_LENGTH", "P", TYPE_FLOAT, mod_path_length ),
+    FUNC( 0                  , 0  , 0         , 0               )
+};
+```
+
+`libmod_enemy.bgdn`:
+
+```
+@source     enemy.c
+@includedir .
+@include    "enemy.h"
+
+ENEMY_FASTER       P : ( enemy_faster( (void *)(intptr_t) $0 ), 0 )
+ENEMY_PATH_LENGTH  P : enemy_path_length( (void *)(intptr_t) $0 )
+```
+
+`demo.prg`:
+
+```bgd
+import "libmod_misc";
+import "libmod_enemy";
+
+type t_enemy
+    byte kind;        // position 0
+    double speed;     // position 1
+    float angle;      // position 9
+    float path[3];    // position 13: 4 elements
+end
+
+process main()
+private
+    t_enemy e;
+    int i;
+begin
+    e.kind = 1; e.speed = 1.5; e.angle = 45;
+    for ( i = 0; i < 4; i++ ) e.path[i] = i + 0.5; end
+
+    enemy_faster( &e );
+    say( sizeof( t_enemy ) + " " + e.kind + " " + e.speed + " " + e.angle );
+    say( enemy_path_length( &e ) );
+end
+```
+
+
+The module is built and run as in [A minimal module](#a-minimal-module), with these file names. The interpreted program and the native one write:
+
+```
+29 2 3 135
+8
+```
+
+
+### What fails on PlayStation 3
+
+| Code | On PlayStation 3 |
+|---|---|
+| `e->kind = 2` (integers of a `packed` struct) | Correct |
+| `bgc_st_double( speed, bgc_ld_double( speed ) * 2.0 )` | Correct |
+| `*(double *) p` | Stops the program |
+| `memcpy( &d, p, 8 )`, with `d` a `double` | Can stop the program: the compiler turns it into the read above |
+| `e->speed *= 2.0`, with `e` a `packed` struct | Can stop the program: it depends on the instructions the compiler chooses |
+| `double * d = &e->speed;` and then `*d` | Stops the program. The compiler warns with `-Waddress-of-packed-member` |
+
+The same code works on a PC, and also in the RPCS3 emulator, which does not detect it: the failure only shows on a real console.
+
+The arguments in `params` are always aligned, so `*(double *) &params[i]` is correct.
+
+### Arrays of `FLOAT`
+
+`float * bgc_float_array( float * v, int64_t n, float ** copy )` gives an array of `n` floats to code that reads it directly, such as a library. It returns `v` itself or, on PlayStation 3 and only if `v` is not aligned, a copy. `free( copy )` is always called at the end: `copy` is `NULL` when no copy was made. The function returns `NULL` if there is no memory. It is only for reading: what is written in the copy does not reach the program.
+
 ## With an external library
 
 The example in `examples/24-user-module/` is a module that uses a library of its own (`extlib/`). The manifest adds it with `@includedir extlib/include`, `@libdir extlib/lib` and `@lib mini`. It is built from that folder:

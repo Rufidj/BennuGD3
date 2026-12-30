@@ -2,6 +2,7 @@
 
 | Version | Date | Changes |
 |---|---|---|
+| 1.9 | 2026-12-29 | Reading and writing the structs of the program from a module in C |
 | 1.8 | 2026-12-28 | The type of integer expressions, and where their value is cut |
 | 1.7 | 2026-12-26 | The ready-made SDK of each release: download and use |
 | 1.6 | 2026-12-26 | An SDK in one folder (`setup.sh`), web included |

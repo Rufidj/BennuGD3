@@ -2,6 +2,7 @@
 
 | Versión | Fecha | Cambios |
 |---|---|---|
+| 1.9 | 2026-12-29 | Leer y escribir los structs del programa desde un módulo en C |
 | 1.8 | 2026-12-28 | El tipo de las expresiones enteras, y dónde se recorta su valor |
 | 1.7 | 2026-12-26 | El SDK ya armado de cada *release*: descarga y uso |
 | 1.6 | 2026-12-26 | Un SDK en una carpeta (`setup.sh`), con la web incluida |
