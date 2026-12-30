@@ -162,7 +162,7 @@ if(G3D_TESTS)
     target_compile_definitions(g3d_engine PRIVATE G3D_NATIVE)
     set(G3D_TESTS_CPU
         test_ids test_wld_format test_wld_layers test_wld_edit test_wad test_build test_bsp test_math test_erosion test_water_field test_water_manual test_water_no_flood
-        test_water_obstacle test_water_placed_persists)
+        test_water_obstacle test_water_placed_persists test_water_swe)
     set(G3D_TESTS_GPU
         test_scatter test_water_beach test_water_caustics test_water_falls_mesh
         test_water_falls_scale test_water_fft test_water_foam_excess
@@ -183,8 +183,8 @@ if(G3D_TESTS)
     target_link_options(test_water_splash PRIVATE -Wl,--wrap=g3d_particles_burst)
     set_tests_properties(${G3D_TESTS_CPU} PROPERTIES LABELS cpu TIMEOUT 120)
     set_tests_properties(${G3D_TESTS_GPU} PROPERTIES LABELS gpu TIMEOUT 300)
-    # benches run by hand (not in ctest): bench_instances gl|vk [trees] [frames] [capture.ppm]; demo_gi [frames] [capture.ppm]
-    foreach(t bench_instances demo_gi)
+    # benches run by hand (not in ctest): bench_instances gl|vk [trees] [frames] [capture.ppm]; demo_gi, demo_river [frames] [capture.ppm]
+    foreach(t bench_instances demo_gi demo_river)
         add_executable(${t} EXCLUDE_FROM_ALL ${G3D_SRC}/tests/${t}.c ${G3D_SRC}/tests/g3d_test_support.c)
         g3d_target(${t})
         target_link_libraries(${t} g3d_engine bgdrtm bgdcore)
