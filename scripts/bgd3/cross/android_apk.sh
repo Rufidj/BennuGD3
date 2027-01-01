@@ -7,6 +7,7 @@
 #                 un .so   -> el libmain.so del programa compilado desde C; {abi} se sustituye por cada ABI
 # Publicar: BGD_KEYSTORE (fichero de claves), BGD_KEYALIAS (bgd3), BGD_KEYSTORE_PASS, BGD_KEY_PASS (si es distinta)
 # Datos: BGD_APP_NAME, BGD_VERSION (1.0), BGD_VERSION_CODE (1), BGD_ICON (png), BGD_ADMOB_APP_ID (el de prueba)
+# Pruebas: BGD_ANDROID_ENV="A=1;B=x" variables de entorno para el juego (meta-data SDL_ENV.*)
 # Variables: ANDROID_HOME (~/Android/Sdk), BUILD_TOOLS (35.0.0), PLATFORM (android-36), WORK (carpeta temporal)
 set -e
 R=$(cd "$(dirname "$0")/../../.." && pwd)
@@ -44,7 +45,30 @@ T=$R/android_template/app/src/main
 # Java: SDL + una Activity propia (sin Ads/IAP)
 rm -rf "$W/src"; mkdir -p "$W/src"; cp -r $T/java/org "$W/src/"; rm -f "$W/src/org/libsdl/app/"{AdsModule,IAPModule}.java
 mkdir -p "$W/src/${PKG//.//}"
-printf 'package %s;\nimport org.libsdl.app.SDLActivity;\npublic class Activity_%s extends SDLActivity { }\n' "$PKG" "$NAME" > "$W/src/${PKG//.//}/Activity_$NAME.java"
+# (Android 9+: la pantalla entera, tambien la franja de la camara/notch; si no, queda una banda gris a un lado)
+cat > "$W/src/${PKG//.//}/Activity_$NAME.java" <<JAVA
+package $PKG;
+import org.libsdl.app.SDLActivity;
+public class Activity_$NAME extends SDLActivity {
+    @Override protected void onCreate(android.os.Bundle b) {
+        if (android.os.Build.VERSION.SDK_INT >= 28) {
+            android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.layoutInDisplayCutoutMode = 1;   /* LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES */
+            getWindow().setAttributes(lp);
+        }
+        super.onCreate(b);
+        // la plantilla deja el sitio de las barras y del notch (Android 15+); el juego va a pantalla completa: solo las barras
+        if (android.os.Build.VERSION.SDK_INT >= 35 && mLayout != null) {
+            mLayout.setOnApplyWindowInsetsListener((v, insets) -> {
+                android.graphics.Insets i = insets.getInsets(android.view.WindowInsets.Type.systemBars());
+                v.setPadding(i.left, i.top, i.right, i.bottom);
+                return insets;
+            });
+            mLayout.requestApplyInsets();
+        }
+    }
+}
+JAVA
 javac -source 8 -target 8 -cp "$AJ" -d "$W/cls" $(find "$W/src" -name '*.java') 2>&1 | grep -v "^Note\|warning" || true
 $BT/d8 --min-api 21 --lib "$AJ" --output "$W/dex" $(find "$W/cls" -name '*.class')
 # manifiesto y recursos
@@ -56,6 +80,17 @@ s=s.replace('<uses-permission android:name="com.google.android.gms.permission.AD
 s=re.sub(r'<meta-data\s+android:name="com.google.android.gms.ads.APPLICATION_ID".*?/>','',s,flags=re.S)
 s=s.replace('android:name="SDLActivity"','android:name="%s.Activity_%s"'%(pkg,name)).replace('android:name="Activity_hello"','android:name="%s.Activity_%s"'%(pkg,name))
 s=s.replace('<application ','<uses-sdk android:minSdkVersion="21" android:targetSdkVersion="%s"/>\n    <application '%sys.argv[5],1)
+# a game (Android 8+): the system's game mode / the maker's game booster can give it the performance profile
+if 'android:appCategory' not in s: s=s.replace('<application ','<application android:appCategory="game" ',1)
+# BGD_ANDROID_ENV="A=1;B=x": environment variables for the game (SDL reads the SDL_ENV.* meta-data at start), for tests
+import os, html
+env=[kv.split('=',1) for kv in os.environ.get('BGD_ANDROID_ENV','').split(';') if '=' in kv]
+# the back button goes to the game as _ESC and does not close the activity (closing it from the system, the game was left
+# half way); the game decides (BGD_ANDROID_ENV="SDL_ANDROID_TRAP_BACK_BUTTON=0" gives the system's back)
+if not any(k.strip()=='SDL_ANDROID_TRAP_BACK_BUTTON' for k,v in env): env.append(['SDL_ANDROID_TRAP_BACK_BUTTON','1'])
+if env:
+    md=''.join('\n        <meta-data android:name="SDL_ENV.%s" android:value="%s"/>'%(html.escape(k.strip()),html.escape(v)) for k,v in env)
+    s=re.sub(r'(<application[^>]*>)',lambda m:m.group(1)+md,s,count=1,flags=re.S)
 open(sys.argv[2],'w',encoding='utf-8').write(s)
 P
 rm -rf "$W/res"; mkdir -p "$W/res"; cp -r $T/res/. "$W/res/"
@@ -63,7 +98,9 @@ LABEL=$(printf '%s' "${BGD_APP_NAME:-$NAME}" | sed -e 's/&/\&amp;/g' -e 's/</\&l
 printf '<resources><string name="app_name">%s</string></resources>\n' "$LABEL" > "$W/res/values/strings.xml"
 [ -z "$BGD_ICON" ] || for i in "$W"/res/mipmap-*/ic_launcher.png; do cp "$BGD_ICON" "$i"; done
 $BT/aapt2 compile --dir "$W/res" -o "$W/res.zip"
-$BT/aapt2 link -o "$W/base.apk" -I "$AJ" --manifest "$W/AndroidManifest.xml" "$W/res.zip"
+# BGD_DEBUGGABLE=1 (pruebas): APK depurable (adb shell run-as <paquete> para leer sus ficheros)
+DBG=; [ "$BGD_DEBUGGABLE" = 1 ] && DBG=--debug-mode
+$BT/aapt2 link -o "$W/base.apk" -I "$AJ" $DBG --manifest "$W/AndroidManifest.xml" "$W/res.zip"
 # bibliotecas nativas
 rm -rf "$W/stage"; mkdir -p "$W/stage/assets"
 for ABI in $ABIS; do
@@ -77,6 +114,15 @@ for ABI in $ABIS; do
         *) cp $R/build/$TR/bin/*.so "$L/" ;;
     esac
     case $SO in *.dcb3) cp "$SO" "$W/stage/assets/game.dcb3";; *.dcb) cp "$SO" "$W/stage/assets/game.dcb";; *.so) cp "$SO" "$L/libmain.so";; *) echo "el 4o argumento debe ser un .dcb3 o un .so: $SO" >&2; exit 1;; esac
+    # BGD_LIBS_DROP="libmod3_ads.so libmod3_iap.so ...": bibliotecas que el juego no usa, fuera del APK
+    for D in $BGD_LIBS_DROP; do rm -f "$L/$D"; done
+    # BGD_STRIP=1 (publicar): sin la informacion de depuracion, el APK pesa mucho menos
+    if [ "$BGD_STRIP" = 1 ]; then
+        ST=$(ls -d "${ANDROID_NDK:-$S/ndk/*}"/toolchains/llvm/prebuilt/*/bin/llvm-strip 2>/dev/null | tail -1)
+        [ -x "$ST" ] || ST=$(ls -d "$S"/ndk/*/toolchains/llvm/prebuilt/*/bin/llvm-strip 2>/dev/null | tail -1)
+        [ -x "$ST" ] || { echo "error: no encuentro llvm-strip del NDK (define ANDROID_NDK)" >&2; exit 1; }
+        for F in "$L"/*.so; do "$ST" --strip-unneeded "$F"; done
+    fi
 done
 [ -n "$ASSETS" ] && cp -r "$ASSETS"/. "$W/stage/assets/"
 # lista de ficheros para glob/dir_open: el contenido de un APK no se puede recorrer como una carpeta

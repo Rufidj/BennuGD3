@@ -339,6 +339,9 @@ build_target() {
                     -DSDL2_IMAGE_LIBRARY=$PREFIX_JNI/lib/libSDL2_image.so \
                     -DSDL2_MIXER_INCLUDE_DIR=$PREFIX_JNI/include/SDL2 \
                     -DSDLMIXER_LIBRARY=$PREFIX_JNI/lib/libSDL2_mixer.so \
+                    -DFREETYPE_LIBRARY=$PREFIX_JNI/lib/libfreetype.a \
+                    -DFREETYPE_INCLUDE_DIR_ft2build=$PREFIX_JNI/include/freetype2 \
+                    -DFREETYPE_INCLUDE_DIR_freetype2=$PREFIX_JNI/include/freetype2 \
                     -DBUILD_TARGET=interpreter"
                 ;;
 
@@ -358,6 +361,9 @@ build_target() {
                     -DSDL2_IMAGE_LIBRARY=$PREFIX_JNI/lib/libSDL2_image.so \
                     -DSDL2_MIXER_INCLUDE_DIR=$PREFIX_JNI/include/SDL2 \
                     -DSDLMIXER_LIBRARY=$PREFIX_JNI/lib/libSDL2_mixer.so \
+                    -DFREETYPE_LIBRARY=$PREFIX_JNI/lib/libfreetype.a \
+                    -DFREETYPE_INCLUDE_DIR_ft2build=$PREFIX_JNI/include/freetype2 \
+                    -DFREETYPE_INCLUDE_DIR_freetype2=$PREFIX_JNI/include/freetype2 \
                     -DBUILD_TARGET=interpreter"
                 ;;
 
@@ -377,6 +383,9 @@ build_target() {
                     -DSDL2_IMAGE_LIBRARY=$PREFIX_JNI/lib/libSDL2_image.so \
                     -DSDL2_MIXER_INCLUDE_DIR=$PREFIX_JNI/include/SDL2 \
                     -DSDLMIXER_LIBRARY=$PREFIX_JNI/lib/libSDL2_mixer.so \
+                    -DFREETYPE_LIBRARY=$PREFIX_JNI/lib/libfreetype.a \
+                    -DFREETYPE_INCLUDE_DIR_ft2build=$PREFIX_JNI/include/freetype2 \
+                    -DFREETYPE_INCLUDE_DIR_freetype2=$PREFIX_JNI/include/freetype2 \
                     -DBUILD_TARGET=interpreter"
                 ;;
 
@@ -396,6 +405,9 @@ build_target() {
                     -DSDL2_IMAGE_LIBRARY=$PREFIX_JNI/lib/libSDL2_image.so \
                     -DSDL2_MIXER_INCLUDE_DIR=$PREFIX_JNI/include/SDL2 \
                     -DSDLMIXER_LIBRARY=$PREFIX_JNI/lib/libSDL2_mixer.so \
+                    -DFREETYPE_LIBRARY=$PREFIX_JNI/lib/libfreetype.a \
+                    -DFREETYPE_INCLUDE_DIR_ft2build=$PREFIX_JNI/include/freetype2 \
+                    -DFREETYPE_INCLUDE_DIR_freetype2=$PREFIX_JNI/include/freetype2 \
                     -DBUILD_TARGET=interpreter"
                 ;;
 

@@ -224,13 +224,14 @@ int64_t __wrap_bgc_gfx_text_height( int64_t fontid, const unsigned char * text )
 static int64_t libmod_extra_ttf_load( INSTANCE * my, int64_t * params ) {
     const char * fn = ( const char * ) string_get( params[ 0 ] );
     int64_t id = -1;
-    FILE * fp = fn && *fn ? fopen( fn, "rb" ) : NULL;
+    /* SDL_RWops: also reads from the APK on Android (stdio cannot) */
+    SDL_RWops * fp = fn && *fn ? SDL_RWFromFile( fn, "rb" ) : NULL;
     string_discard( params[ 0 ] );
     if ( !fp ) return -1;
-    fseek( fp, 0, SEEK_END ); long len = ftell( fp ); fseek( fp, 0, SEEK_SET );
+    long len = ( long ) SDL_RWsize( fp );
     void * data = len > 0 ? malloc( ( size_t ) len ) : NULL;
-    if ( !data || fread( data, 1, ( size_t ) len, fp ) != ( size_t ) len ) { fclose( fp ); free( data ); return -1; }
-    fclose( fp );
+    if ( !data || SDL_RWread( fp, data, 1, ( size_t ) len ) != ( size_t ) len ) { SDL_RWclose( fp ); free( data ); return -1; }
+    SDL_RWclose( fp );
     if ( !g_ft && FT_Init_FreeType( &g_ft ) ) { free( data ); return -1; }
     FT_Face face;
     if ( FT_New_Memory_Face( g_ft, data, len, 0, &face ) ) { free( data ); return -1; }
