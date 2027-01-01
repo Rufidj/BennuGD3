@@ -6,7 +6,7 @@ no tiene. **No toca el core de BennuGD3** (`bgdcore`, `bgdapps`, ni los módulos
 
 | módulo | `import` | qué trae |
 |---|---|---|
-| `libmod_3d` | `"libmod_3d"` | el motor 3D (submódulo `src/` = [Rufidj/libmod_3d](https://github.com/Rufidj/libmod_3d), rama `vulkan`) |
+| `libmod_3d` | `"libmod_3d"` | el motor 3D (submódulo `engine/` = [Rufidj/libmod_3d](https://github.com/Rufidj/libmod_3d), rama `vulkan`) |
 | `libmod_netx` | `"libmod_netx"` | `NET_UDP_*` (UDP con destino por mensaje), `NET_UDP_STUN`, `NET_GETLOCALADDR`, chat de voz `NET_VOICE_*` (Opus) |
 | `libmod_video` | `"libmod_video"` | reproducción de vídeo y audio con FFmpeg (`VIDEO_*`), igual que en BennuGD2 |
 | `libmod_extra` | `"libmod_extra"` | `TTF_LOAD` / `TTF_SET_SIZE` (FreeType), `SYSTEM_KEYBOARD_*`, capturas con `BGD_SHOT` |
@@ -18,7 +18,7 @@ módulos aparte para no cambiar los de BennuGD3, así que un juego de BennuGD2 q
 ## Compilar
 
 ```sh
-git submodule update --init bgdmodules/libmod_3d/src
+git submodule update --init bgdmodules/libmod_3d/engine
 ./build.sh linux
 ```
 
@@ -37,7 +37,7 @@ con `@wrap` a ese envoltorio, así que DCB y C nativo ejecutan exactamente el mi
 
 - `bgd2x/gen_native_wrap.py` genera el `.bgdn` (y los puntos de entrada `bgdn_w_*`) a partir de la tabla `FUNC` del módulo;
   `@init`/`@fini` si el módulo tiene `module_initialize`/`module_finalize`, y `@hook` por cada gancho de fotograma.
-- `libmod_3d` usa `src/bgd3/gen_native.py`, que además resuelve las variables locales del módulo (`$loc()`).
+- `libmod_3d` usa `engine/bgd3/gen_native.py` (el build genera su `.bgdn` y lo deja en `<bin>/bgdn/`), que además resuelve las variables locales del módulo (`$loc()`).
 - Los `.bgdn` están en el repo porque `bgdc` los recoge al configurar; el build los regenera si cambian las funciones.
 
 ## Límites conocidos
@@ -53,7 +53,7 @@ con `@wrap` a ese envoltorio, así que DCB y C nativo ejecutan exactamente el mi
   pueden distinguir sin el core y salen con la letra de `C3` (por ejemplo, ¡ sale como á). `BGD_TTF_UTF8=0` usa Latin-1 puro.
 - **Vídeo:** BennuGD3 crea la textura de un gráfico en el primer uso; `libmod_video` la crea al abrir el vídeo
   (`video_host.h`), porque escribe en ella directamente. Funciona con OpenGL y con Vulkan.
-- `libmod_3d/src/rhi/` (dentro del submódulo) es el mismo código que `modules/libbggpu` de BennuGD2 (solo la parte común; el
+- `libmod_3d/engine/rhi/` (dentro del submódulo) es el mismo código que `modules/libbggpu` de BennuGD2 (solo la parte común; el
   backend GL está en el motor); `src/tools/sync_rhi.sh` los compara.
 - **Compilaciones estáticas** (consolas, web): estos módulos no se compilan. `bgdapps/bgdi` enlaza como librería cada carpeta de
   `bgdmodules/`, así que dejan una librería vacía con su nombre (`bgd2x_empty_lib` en `bgd2x.cmake`) para que el intérprete
