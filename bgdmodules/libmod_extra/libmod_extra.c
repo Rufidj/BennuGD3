@@ -2,6 +2,7 @@
  * libmod_extra - funciones que BennuGD2 tiene y BennuGD3 todavia no, fuera de red y video:
  *   TTF_LOAD / TTF_SET_SIZE   fuentes TrueType (FreeType) como fuentes normales de BennuGD3
  *   SYSTEM_KEYBOARD_*         teclado del sistema; en PC no hay (devuelve -100 y el juego usa el suyo)
+ *   PCM_*                     sonido generado por el programa (cola de SDL con dispositivo propio)
  *   BGD_SHOT=N                capturas de pantalla cada N fotogramas (para probar un juego sin tocarlo)
  *
  * TTF: BennuGD3 dibuja el texto byte a byte con 256 glifos (ISO-8859-1 / CP850; BGC_CHARSET_UTF8 esta declarado pero no
@@ -276,6 +277,78 @@ static int64_t libmod_extra_syskb_text( INSTANCE * my, int64_t * params ) {
 static int64_t libmod_extra_syskb_close( INSTANCE * my, int64_t * params ) { g_fake = 0; return 0; }
 
 /* ------------------------------------------------------------------------------------------------------------------ */
+/* PCM: sonido generado por el programa (sintetizadores, trackers, emuladores). Cada PCM_OPEN abre un dispositivo de     */
+/* audio propio con la cola de SDL (SDL_QueueAudio): no usa SDL_mixer, asi que MUSIC_PLAY y SOUND_PLAY siguen sonando.   */
+/* Muestras de 16 bits con signo, intercaladas si hay 2 canales.                                                         */
+
+#define PCM_MAX 8
+static SDL_AudioDeviceID g_pcm[ PCM_MAX ];
+
+static int pcm_slot( int64_t h ) { return ( h >= 1 && h <= PCM_MAX && g_pcm[ h - 1 ] ) ? ( int ) h - 1 : -1; }
+
+/* PCM_OPEN(frecuencia, canales): devuelve un identificador (1..8) o 0 si no se pudo abrir */
+static int64_t libmod_extra_pcm_open( INSTANCE * my, int64_t * params ) {
+    int64_t rate = params[ 0 ], ch = params[ 1 ];
+    int i;
+    if ( rate < 8000 || rate > 192000 || ch < 1 || ch > 2 ) return 0;
+    for ( i = 0; i < PCM_MAX && g_pcm[ i ]; i++ ) ;
+    if ( i == PCM_MAX ) return 0;
+    if ( !SDL_WasInit( SDL_INIT_AUDIO ) && SDL_InitSubSystem( SDL_INIT_AUDIO ) < 0 ) {
+        fprintf( stderr, "PCM_OPEN: %s\n", SDL_GetError() );
+        return 0;
+    }
+    SDL_AudioSpec want, have;
+    SDL_zero( want );
+    want.freq = ( int ) rate; want.format = AUDIO_S16SYS; want.channels = ( Uint8 ) ch;
+    want.samples = 512;                               /* poca latencia: el programa mantiene la cola llena */
+    SDL_AudioDeviceID d = SDL_OpenAudioDevice( NULL, 0, &want, &have, 0 );   /* sin cambios: SDL convierte si hace falta */
+    if ( !d ) { fprintf( stderr, "PCM_OPEN: %s\n", SDL_GetError() ); return 0; }
+    SDL_PauseAudioDevice( d, 0 );
+    g_pcm[ i ] = d;
+    return i + 1;
+}
+
+/* PCM_PUSH(id, puntero, bytes): anade muestras a la cola; 1 si ha ido bien */
+static int64_t libmod_extra_pcm_push( INSTANCE * my, int64_t * params ) {
+    int s = pcm_slot( params[ 0 ] );
+    void * data = ( void * )( intptr_t ) params[ 1 ];
+    int64_t n = params[ 2 ];
+    if ( s < 0 || !data || n <= 0 ) return 0;
+    return SDL_QueueAudio( g_pcm[ s ], data, ( Uint32 ) n ) == 0;
+}
+
+/* PCM_QUEUED(id): bytes que aun esperan en la cola (para no quedarse corto ni acumular retraso) */
+static int64_t libmod_extra_pcm_queued( INSTANCE * my, int64_t * params ) {
+    int s = pcm_slot( params[ 0 ] );
+    return s < 0 ? 0 : ( int64_t ) SDL_GetQueuedAudioSize( g_pcm[ s ] );
+}
+
+/* PCM_CLEAR(id): vacia la cola (al pausar o cambiar de pista) */
+static int64_t libmod_extra_pcm_clear( INSTANCE * my, int64_t * params ) {
+    int s = pcm_slot( params[ 0 ] );
+    if ( s < 0 ) return 0;
+    SDL_ClearQueuedAudio( g_pcm[ s ] );
+    return 1;
+}
+
+/* PCM_PAUSE(id, 1/0) */
+static int64_t libmod_extra_pcm_pause( INSTANCE * my, int64_t * params ) {
+    int s = pcm_slot( params[ 0 ] );
+    if ( s < 0 ) return 0;
+    SDL_PauseAudioDevice( g_pcm[ s ], params[ 1 ] ? 1 : 0 );
+    return 1;
+}
+
+/* PCM_CLOSE(id) */
+static int64_t libmod_extra_pcm_close( INSTANCE * my, int64_t * params ) {
+    int s = pcm_slot( params[ 0 ] );
+    if ( s < 0 ) return 0;
+    SDL_CloseAudioDevice( g_pcm[ s ] );
+    g_pcm[ s ] = 0;
+    return 1;
+}
+
+/* ------------------------------------------------------------------------------------------------------------------ */
 /* BGD_SHOT=N (como en BennuGD2): cada N fotogramas guarda la pantalla en $BGD_SHOT_DIR/shot_K.png (K = 1, 2...).      */
 
 void libmod_extra_shot_frame( void ) {
@@ -301,6 +374,7 @@ void __bgdexport( libmod_extra, module_initialize )( void ) {
 void __bgdexport( libmod_extra, module_finalize )( void ) {
     for ( int i = 0; i < BGC_MAX_FONTS; i++ ) if ( g_face[ i ] ) { FT_Done_Face( g_face[ i ] ); free( g_data[ i ] ); g_face[ i ] = NULL; g_data[ i ] = NULL; }
     if ( g_ft ) { FT_Done_FreeType( g_ft ); g_ft = NULL; }
+    for ( int i = 0; i < PCM_MAX; i++ ) if ( g_pcm[ i ] ) { SDL_CloseAudioDevice( g_pcm[ i ] ); g_pcm[ i ] = 0; }
 }
 
 #ifndef BGDN_NATIVE

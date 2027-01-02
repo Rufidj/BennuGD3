@@ -9,11 +9,37 @@ no tiene. **No toca el core de BennuGD3** (`bgdcore`, `bgdapps`, ni los módulos
 | `libmod_3d` | `"libmod_3d"` | el motor 3D (submódulo `engine/` = [Rufidj/libmod_3d](https://github.com/Rufidj/libmod_3d), rama `vulkan`) |
 | `libmod_netx` | `"libmod_netx"` | `NET_UDP_*` (UDP con destino por mensaje), `NET_UDP_STUN`, `NET_GETLOCALADDR`, chat de voz `NET_VOICE_*` (Opus) |
 | `libmod_video` | `"libmod_video"` | reproducción de vídeo y audio con FFmpeg (`VIDEO_*`), igual que en BennuGD2 |
-| `libmod_extra` | `"libmod_extra"` | `TTF_LOAD` / `TTF_SET_SIZE` (FreeType), `SYSTEM_KEYBOARD_*`, capturas con `BGD_SHOT` |
+| `libmod_extra` | `"libmod_extra"` | `TTF_LOAD` / `TTF_SET_SIZE` (FreeType), `SYSTEM_KEYBOARD_*`, capturas con `BGD_SHOT`, sonido generado con `PCM_*` |
 
 En BennuGD2 `NET_UDP_*`, `TTF_*` y `SYSTEM_KEYBOARD_*` están dentro de `libmod_net`, `libmod_gfx` y `libmod_misc`. Aquí van en
 módulos aparte para no cambiar los de BennuGD3, así que un juego de BennuGD2 que los use necesita además
 `import "libmod_netx";` y/o `import "libmod_extra";`.
+
+## Sonido generado (`PCM_*`, en `libmod_extra`)
+
+Para sintetizadores, trackers o emuladores: el programa calcula las muestras y las va metiendo en una cola. Cada `PCM_OPEN`
+abre un dispositivo de audio propio de SDL, así que no usa SDL_mixer y `MUSIC_PLAY` / `SOUND_PLAY` siguen sonando a la vez.
+Muestras de 16 bits con signo (`short`), intercaladas izquierda/derecha si hay 2 canales.
+
+| función | qué hace |
+|---|---|
+| `int PCM_OPEN(int frecuencia, int canales)` | abre la salida (1 o 2 canales); devuelve un id (1..8) o 0 |
+| `int PCM_PUSH(int id, pointer datos, int bytes)` | añade muestras a la cola |
+| `int PCM_QUEUED(int id)` | bytes que aún esperan: mantenerla entre 2 y 4 fotogramas evita cortes y retraso |
+| `int PCM_CLEAR(int id)` | vacía la cola |
+| `int PCM_PAUSE(int id, int pausa)` | 1 pausa, 0 sigue |
+| `int PCM_CLOSE(int id)` | cierra la salida |
+
+```bgd
+import "libmod_extra";
+short muestras[734];                           // 735 muestras = 1/60 s a 44100 Hz
+int pcm = pcm_open(44100, 1);
+loop
+    // ... rellenar muestras ...
+    if (pcm_queued(pcm) < 735 * 2 * 4) pcm_push(pcm, &muestras, 735 * 2); end
+    frame;
+end
+```
 
 ## Compilar
 

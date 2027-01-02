@@ -18,6 +18,24 @@ void libmod_extra_shot_frame( void );
 @end
 @hook -10000 libmod_extra_shot_frame()
 
+@helper bgdn_w_libmod_extra_pcm_clear
+int64_t bgdn_w_libmod_extra_pcm_clear( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_extra_pcm_close
+int64_t bgdn_w_libmod_extra_pcm_close( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_extra_pcm_open
+int64_t bgdn_w_libmod_extra_pcm_open( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_extra_pcm_pause
+int64_t bgdn_w_libmod_extra_pcm_pause( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_extra_pcm_push
+int64_t bgdn_w_libmod_extra_pcm_push( bgc_instance * me, int64_t * p );
+@end
+@helper bgdn_w_libmod_extra_pcm_queued
+int64_t bgdn_w_libmod_extra_pcm_queued( bgc_instance * me, int64_t * p );
+@end
 @helper bgdn_w_libmod_extra_syskb_close
 int64_t bgdn_w_libmod_extra_syskb_close( bgc_instance * me, int64_t * p );
 @end
@@ -47,3 +65,9 @@ SYSTEM_KEYBOARD_STATUS         -          : @wrap libmod_extra_syskb_status
 SYSTEM_KEYBOARD_OK             -          : @wrap libmod_extra_syskb_ok
 SYSTEM_KEYBOARD_TEXT           -          : @wrap libmod_extra_syskb_text
 SYSTEM_KEYBOARD_CLOSE          -          : @wrap libmod_extra_syskb_close
+PCM_OPEN                       II         : @wrap libmod_extra_pcm_open
+PCM_PUSH                       IPI        : @wrap libmod_extra_pcm_push
+PCM_QUEUED                     I          : @wrap libmod_extra_pcm_queued
+PCM_CLEAR                      I          : @wrap libmod_extra_pcm_clear
+PCM_PAUSE                      II         : @wrap libmod_extra_pcm_pause
+PCM_CLOSE                      I          : @wrap libmod_extra_pcm_close

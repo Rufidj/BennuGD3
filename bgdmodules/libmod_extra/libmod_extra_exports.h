@@ -11,6 +11,12 @@ DLSYSFUNCS __bgdexport( libmod_extra, functions_exports )[] = {
     FUNC( "SYSTEM_KEYBOARD_OK"      , ""     , TYPE_INT    , libmod_extra_syskb_ok      ),
     FUNC( "SYSTEM_KEYBOARD_TEXT"    , ""     , TYPE_STRING , libmod_extra_syskb_text    ),
     FUNC( "SYSTEM_KEYBOARD_CLOSE"   , ""     , TYPE_INT    , libmod_extra_syskb_close   ),
+    FUNC( "PCM_OPEN"                , "II"   , TYPE_INT    , libmod_extra_pcm_open      ),
+    FUNC( "PCM_PUSH"                , "IPI"  , TYPE_INT    , libmod_extra_pcm_push      ),
+    FUNC( "PCM_QUEUED"              , "I"    , TYPE_INT    , libmod_extra_pcm_queued    ),
+    FUNC( "PCM_CLEAR"               , "I"    , TYPE_INT    , libmod_extra_pcm_clear     ),
+    FUNC( "PCM_PAUSE"               , "II"   , TYPE_INT    , libmod_extra_pcm_pause     ),
+    FUNC( "PCM_CLOSE"               , "I"    , TYPE_INT    , libmod_extra_pcm_close     ),
     FUNC( 0, 0, 0, 0 )
 };
 
